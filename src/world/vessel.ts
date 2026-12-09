@@ -83,10 +83,19 @@ export interface NoiseSignature {
   tonals: Tonal[];
 }
 
+/** Rudder angle (degrees) that gives the fastest turn. Real subs use about 30-35. */
+export const FULL_RUDDER_DEG = 30;
+
 /** What a sub is currently trying to do. */
 export interface VesselOrders {
   speedKnots: number;
+  /** Course to steer to automatically. Used when `rudderDeg` is null. */
   headingDeg: number;
+  /**
+   * Fixed rudder angle (negative = left, positive = right), or null to let the
+   * autopilot steer to `headingDeg`. A fixed rudder keeps turning in circles.
+   */
+  rudderDeg: number | null;
   depth: number;
 }
 
@@ -135,6 +144,7 @@ export class Vessel implements Position {
     this.orders = {
       speedKnots: options.start.speedKnots,
       headingDeg: this.headingDeg,
+      rudderDeg: null,
       depth: options.start.depth,
     };
   }
@@ -166,8 +176,14 @@ export class Vessel implements Position {
     // Steering: the rudder needs water flowing past it, so turning is weaker when slow.
     const rudderEffect = clamp(this.speedKnots / p.fullRudderSpeedKnots, 0, 1);
     const maxTurn = p.maxTurnRateDeg * rudderEffect;
-    const headingError = headingDifference(this.headingDeg, this.orders.headingDeg);
-    this.turnRateDeg = clamp(headingError * 0.5, -maxTurn, maxTurn);
+    if (this.orders.rudderDeg === null) {
+      // Autopilot: turn toward the ordered course, easing off as it gets close.
+      const headingError = headingDifference(this.headingDeg, this.orders.headingDeg);
+      this.turnRateDeg = clamp(headingError * 0.5, -maxTurn, maxTurn);
+    } else {
+      // Manual rudder: turn rate is proportional to rudder angle.
+      this.turnRateDeg = clamp(this.orders.rudderDeg / FULL_RUDDER_DEG, -1, 1) * maxTurn;
+    }
     this.headingDeg = normalizeHeading(this.headingDeg + this.turnRateDeg * dt);
 
     // Depth: diving planes work with speed; ballast alone is slow.

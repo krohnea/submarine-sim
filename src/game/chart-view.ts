@@ -1,0 +1,160 @@
+/**
+ * chart-view.ts — the player's navigation chart.
+ *
+ * Plain-language summary:
+ *   Like a real navigator's chart: it shows the charted seafloor (depth
+ *   colours and contour lines), but NOT where anyone really is. On it:
+ *     - your estimated position (dead reckoning) and estimated track, which
+ *       slowly drift from the truth because of the unseen current
+ *     - the bearing lines you've marked from the sonar, drawn from where you
+ *       thought you were at the time
+ *     - the cursor bearing as a faint dashed line from your current estimate
+ *     - your report pin, and earlier reports that didn't find anything
+ *   Clicking the chart moves the report pin.
+ */
+
+import { degToRad } from "../world/index.ts";
+import { renderBathymetry } from "../ui/bathymetry.ts";
+import { trackCanvasSize, type SizedCanvas } from "../ui/canvas.ts";
+import { COLORS } from "../ui/palette.ts";
+import type { Game } from "./game.ts";
+
+const LINE_LENGTH_METRES = 40_000;
+
+export class ChartView {
+  game: Game;
+  /** Where the player has placed the report pin, in map metres. */
+  pin: { x: number; y: number } | null = null;
+  /** Bearing cursor from the waterfall, drawn as a preview line. */
+  cursorBearing: number | null = null;
+  onPin: () => void = () => {};
+  private readonly surface: SizedCanvas;
+  private readonly chart = document.createElement("canvas");
+
+  constructor(canvas: HTMLCanvasElement, game: Game) {
+    this.game = game;
+    renderBathymetry(this.chart, game.world.terrain, { resolution: 480, brightness: 0.78 });
+    this.surface = trackCanvasSize(canvas, () => this.draw());
+    canvas.addEventListener("pointerdown", (e) => {
+      const size = this.game.world.terrain.sizeMetres;
+      this.pin = { x: (e.offsetX / this.surface.width) * size, y: (1 - e.offsetY / this.surface.height) * size };
+      this.onPin();
+      this.draw();
+    });
+  }
+
+  private toScreen(x: number, y: number): [number, number] {
+    const size = this.game.world.terrain.sizeMetres;
+    return [(x / size) * this.surface.width, (1 - y / size) * this.surface.height];
+  }
+
+  private line(fromX: number, fromY: number, bearingDeg: number): void {
+    const { ctx } = this.surface;
+    const b = degToRad(bearingDeg);
+    const [ax, ay] = this.toScreen(fromX, fromY);
+    const [bx, by] = this.toScreen(fromX + Math.sin(b) * LINE_LENGTH_METRES, fromY + Math.cos(b) * LINE_LENGTH_METRES);
+    ctx.beginPath();
+    ctx.moveTo(ax, ay);
+    ctx.lineTo(bx, by);
+    ctx.stroke();
+  }
+
+  draw(): void {
+    const { ctx, width, height } = this.surface;
+    const { navigation, mission, own } = this.game;
+    ctx.clearRect(0, 0, width, height);
+    ctx.drawImage(this.chart, 0, 0, width, height);
+
+    // Grid every 2 km, labelled in km, so positions can be read off.
+    const size = this.game.world.terrain.sizeMetres;
+    ctx.strokeStyle = COLORS.gridLine;
+    ctx.fillStyle = "rgba(230, 238, 240, 0.5)";
+    ctx.font = "10px 'IBM Plex Sans', system-ui, sans-serif";
+    for (let km = 4; km < size / 1000; km += 4) {
+      const [gx, gy] = this.toScreen(km * 1000, km * 1000);
+      ctx.beginPath();
+      ctx.moveTo(gx, 0);
+      ctx.lineTo(gx, height);
+      ctx.moveTo(0, gy);
+      ctx.lineTo(width, gy);
+      ctx.stroke();
+      ctx.fillText(`${km}`, gx + 2, height - 3);
+      ctx.fillText(`${km}`, 2, gy - 2);
+    }
+
+    // Bearing lines, oldest faintest.
+    ctx.lineWidth = 1.5;
+    mission.marks.forEach((m, i) => {
+      const age = mission.marks.length - 1 - i;
+      ctx.strokeStyle = `rgba(200, 230, 111, ${Math.max(0.35, 0.95 - age * 0.15)})`;
+      this.line(m.fromX, m.fromY, m.bearingDeg);
+      const [mx, my] = this.toScreen(m.fromX, m.fromY);
+      ctx.fillStyle = COLORS.layerLine;
+      ctx.beginPath();
+      ctx.arc(mx, my, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Cursor preview line.
+    if (this.cursorBearing !== null) {
+      ctx.strokeStyle = "rgba(200, 230, 111, 0.4)";
+      ctx.setLineDash([3, 5]);
+      this.line(navigation.x, navigation.y, this.cursorBearing + 0.5);
+      ctx.setLineDash([]);
+    }
+
+    // Estimated track and position.
+    ctx.strokeStyle = "rgba(244, 247, 242, 0.55)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    navigation.track.forEach((p, i) => {
+      const [tx, ty] = this.toScreen(p.x, p.y);
+      if (i === 0) ctx.moveTo(tx, ty);
+      else ctx.lineTo(tx, ty);
+    });
+    const [ox, oy] = this.toScreen(navigation.x, navigation.y);
+    ctx.lineTo(ox, oy);
+    ctx.stroke();
+    ctx.save();
+    ctx.translate(ox, oy);
+    ctx.rotate(degToRad(own.headingDeg));
+    ctx.fillStyle = COLORS.player;
+    ctx.strokeStyle = "rgba(4, 14, 20, 0.9)";
+    ctx.beginPath();
+    ctx.moveTo(0, -10);
+    ctx.lineTo(5.5, 6);
+    ctx.lineTo(0, 3);
+    ctx.lineTo(-5.5, 6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    // Earlier reports that found nothing.
+    ctx.strokeStyle = "rgba(230, 238, 240, 0.6)";
+    for (const r of mission.reports.filter((r) => !r.found)) {
+      const [rx, ry] = this.toScreen(r.x, r.y);
+      ctx.beginPath();
+      ctx.moveTo(rx - 4, ry - 4);
+      ctx.lineTo(rx + 4, ry + 4);
+      ctx.moveTo(rx + 4, ry - 4);
+      ctx.lineTo(rx - 4, ry + 4);
+      ctx.stroke();
+    }
+
+    // Report pin.
+    if (this.pin) {
+      const [px, py] = this.toScreen(this.pin.x, this.pin.y);
+      ctx.strokeStyle = COLORS.enemy;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(px, py, 7, 0, Math.PI * 2);
+      ctx.moveTo(px - 11, py);
+      ctx.lineTo(px + 11, py);
+      ctx.moveTo(px, py - 11);
+      ctx.lineTo(px, py + 11);
+      ctx.stroke();
+      ctx.lineWidth = 1;
+    }
+  }
+}

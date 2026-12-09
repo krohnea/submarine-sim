@@ -1,0 +1,501 @@
+<!doctype html>
+<!--
+  index.html — page layout for the playable prototype ("find the circling sub").
+
+  Plain-language summary:
+    This file describes WHERE things go and how they look: the sonar
+    waterfall, the chart, the helm and gauges, and the briefing/debrief
+    panels. All behaviour lives in the TypeScript files next to it (start at
+    main.ts). The build script (scripts/build.mjs) pastes the compiled code
+    in at the APP_SCRIPT marker, producing one self-contained file.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Find the circling sub</title>
+    <meta
+      name="claude:search"
+      content="A playable submarine sonar prototype. You command a submarine using only instruments: a passive sonar waterfall display, a navigation chart, compass, depth and speed gauges. Mark bearings to a hidden enemy submarine, triangulate on the chart and report its position. Like a sonar-room or submarine simulator training exercise."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /*
+  VOICE: a control room at night; calm, exact, only what the crew would see.
+  IDEA: a sonar console beside a navigator's plotting table.
+  PICTURE: the live sonar waterfall, large, in the centre of the first screen.
+  COLOUR and TYPE: deep sea-green ground, teal phosphor sonar, lime for marks and orders, coral for warnings; IBM Plex Sans, tabular numbers.
+  LAYOUT: chart left, waterfall centre, helm and gauges right; stacks on narrow screens with the waterfall first.
+*/
+      :root {
+        color-scheme: dark;
+        --bg: #0b1a1e;
+        --panel: #10252b;
+        --line: rgba(230, 238, 240, 0.12);
+        --ink: #e6eef0;
+        --muted: #8fa6ad;
+        --lime: #c8e66f;
+        --coral: #ff7a59;
+        --teal: #6fd3c1;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          15px/1.5 "IBM Plex Sans",
+          system-ui,
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+        overflow-x: clip;
+      }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 20px;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px max(2vw, 12px);
+        border-bottom: 1px solid var(--line);
+      }
+      h1 {
+        font-size: clamp(20px, 2.4vw, 28px);
+        line-height: 1.05;
+        margin: 0;
+        font-weight: 600;
+      }
+      .bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+      }
+      .clock {
+        font-size: 20px;
+        font-weight: 500;
+        margin-right: 6px;
+        min-width: 5.5ch;
+      }
+      button {
+        font: inherit;
+        font-size: 14px;
+        color: var(--ink);
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        min-height: 40px;
+        padding: 0 11px;
+        cursor: pointer;
+      }
+      button:hover {
+        border-color: rgba(230, 238, 240, 0.35);
+      }
+      button[aria-pressed="true"] {
+        background: var(--ink);
+        color: var(--bg);
+        border-color: var(--ink);
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      button.primary {
+        background: var(--lime);
+        color: #0b1a1e;
+        border-color: var(--lime);
+        font-weight: 600;
+      }
+      button:focus-visible,
+      input:focus-visible {
+        outline: 2px solid var(--lime);
+        outline-offset: 2px;
+      }
+      main {
+        display: grid;
+        grid-template-columns: minmax(260px, 1fr) minmax(0, 1.5fr) minmax(270px, 330px);
+        gap: 12px;
+        padding: 12px max(2vw, 12px);
+        max-width: 1600px;
+        margin: 0 auto;
+      }
+      section {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 10px 12px;
+      }
+      h2 {
+        font-size: 14px;
+        font-weight: 600;
+        margin: 0 0 6px;
+        color: var(--ink);
+      }
+      .sub {
+        color: var(--muted);
+        font-size: 13px;
+        margin: 0 0 6px;
+      }
+      .col {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .fig {
+        position: relative;
+      }
+      .fig canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        touch-action: manipulation;
+      }
+      .wf {
+        height: clamp(380px, calc(100vh - 230px), 900px);
+        cursor: crosshair;
+      }
+      .chart {
+        aspect-ratio: 1;
+        cursor: crosshair;
+      }
+      .compass {
+        height: 170px;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+      }
+      .row button {
+        flex: 1 1 auto;
+      }
+      .grid3 {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+      }
+      .readout {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .gauge {
+        background: #0c1d22;
+        border-radius: 6px;
+        padding: 6px 8px;
+      }
+      .gauge b {
+        display: block;
+        font-size: 20px;
+        font-weight: 500;
+        line-height: 1.2;
+      }
+      .gauge span {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .light {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #33464b;
+        margin-right: 6px;
+        vertical-align: middle;
+      }
+      .light.on {
+        background: var(--coral);
+        box-shadow: 0 0 8px var(--coral);
+      }
+      .meter {
+        height: 6px;
+        background: #0c1d22;
+        border-radius: 3px;
+        overflow: hidden;
+        margin-top: 4px;
+      }
+      .meter i {
+        display: block;
+        height: 100%;
+        width: 0;
+        background: var(--coral);
+      }
+      label.rud {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 8px;
+        align-items: center;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      input[type="range"] {
+        width: 100%;
+        accent-color: var(--lime);
+        height: 30px;
+      }
+      .alert {
+        background: var(--coral);
+        color: #1b0d08;
+        font-weight: 600;
+        border-radius: 6px;
+        padding: 6px 10px;
+      }
+      .msg {
+        font-size: 13px;
+        color: var(--lime);
+        min-height: 1.5em;
+        margin: 6px 0 0;
+      }
+      .overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(5, 12, 14, 0.82);
+        display: grid;
+        place-items: center;
+        padding: 16px;
+        z-index: 10;
+        overflow: auto;
+      }
+      .overlay[hidden] {
+        display: none;
+      }
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        max-width: 720px;
+        width: 100%;
+        padding: 22px clamp(16px, 3vw, 28px);
+        max-height: calc(100vh - 32px);
+        overflow: auto;
+      }
+      .card h2 {
+        font-size: clamp(22px, 3vw, 30px);
+        line-height: 1.1;
+        margin: 0 0 10px;
+      }
+      .card ol {
+        padding-left: 1.3em;
+        margin: 8px 0;
+      }
+      .card li {
+        margin: 4px 0;
+      }
+      .card p {
+        margin: 8px 0;
+      }
+      .tips {
+        color: var(--muted);
+        font-size: 14px;
+      }
+      kbd {
+        font: inherit;
+        font-size: 12px;
+        border: 1px solid var(--line);
+        border-radius: 4px;
+        padding: 0 5px;
+      }
+      .debrief-map {
+        position: relative;
+        aspect-ratio: 1;
+        max-width: 520px;
+        margin: 10px auto;
+      }
+      .debrief-map canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      @media (max-width: 1100px) {
+        main {
+          grid-template-columns: minmax(0, 1fr) minmax(270px, 330px);
+        }
+        .wfcol {
+          grid-column: 1/-1;
+          order: -1;
+        }
+        .wf {
+          height: min(60vh, 520px);
+        }
+      }
+      @media (max-width: 700px) {
+        main {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Find the circling sub</h1>
+      <div class="bar" role="group" aria-label="Time controls">
+        <span class="clock" id="clock" title="Mission time">0:00:00</span>
+        <button type="button" id="pause">Pause</button>
+        <button type="button" data-time="1" title="Real time">1×</button>
+        <button type="button" data-time="4">4×</button>
+        <button type="button" data-time="8">8×</button>
+        <button type="button" data-time="16">16×</button>
+        <button type="button" id="help">Guide</button>
+      </div>
+    </header>
+
+    <main>
+      <div class="col">
+        <section aria-labelledby="h-chart">
+          <h2 id="h-chart">Chart</h2>
+          <p class="sub">Your estimated position, track and bearing lines. Click to place the report pin.</p>
+          <div class="fig chart"><canvas id="chart" aria-label="Navigation chart"></canvas></div>
+          <p class="sub" style="margin-top: 6px">Pin: <span id="pin-position">none</span></p>
+          <div class="row">
+            <button type="button" id="report" class="primary" disabled>Report contact at pin</button>
+          </div>
+          <p class="msg" id="report-result" role="status"></p>
+        </section>
+      </div>
+
+      <div class="col wfcol">
+        <section aria-labelledby="h-sonar">
+          <h2 id="h-sonar">Passive sonar: waterfall</h2>
+          <p class="sub">
+            Across: true bearing. Down: time, newest at top. Bright = loud. Coral strip = your baffles (deaf zone).
+          </p>
+          <div class="fig wf"><canvas id="waterfall" aria-label="Sonar waterfall display"></canvas></div>
+          <div class="row" style="margin-top: 8px">
+            <span>Cursor bearing: <b id="cursor-bearing">click the waterfall</b></span>
+            <button type="button" id="mark" class="primary" title="Keyboard: M">Mark bearing</button>
+            <button type="button" id="undo-mark">Undo mark</button>
+          </div>
+        </section>
+      </div>
+
+      <div class="col">
+        <div class="alert" id="aground" hidden>AGROUND. Order a shallower depth to float free.</div>
+        <section aria-labelledby="h-nav">
+          <h2 id="h-nav">Heading</h2>
+          <div class="fig compass"><canvas id="compass" aria-label="Compass"></canvas></div>
+          <p class="sub" id="steer-mode" style="text-align: center; margin: 4px 0 8px"></p>
+          <div class="row" role="group" aria-label="Change course">
+            <button type="button" data-course-step="-10">−10°</button>
+            <button type="button" data-course-step="-1">−1°</button>
+            <button type="button" data-course-step="1">+1°</button>
+            <button type="button" data-course-step="10">+10°</button>
+          </div>
+          <label class="rud" style="margin-top: 6px"
+            >Rudder
+            <input type="range" id="rudder" step="5" value="0" aria-label="Rudder angle, left negative, right positive"
+          /></label>
+          <div class="row"><button type="button" id="hold-course">Hold current course</button></div>
+        </section>
+
+        <section aria-labelledby="h-helm">
+          <h2 id="h-helm">Speed and depth</h2>
+          <div class="readout">
+            <div class="gauge"><span>Speed</span><b id="speed"></b><span id="speed-order"></span></div>
+            <div class="gauge"><span>Depth</span><b id="depth"></b><span id="depth-order"></span></div>
+          </div>
+          <p class="sub" style="margin: 8px 0 4px">Engine order</p>
+          <div class="grid3" role="group" aria-label="Engine order">
+            <button type="button" data-knots="0">Stop</button>
+            <button type="button" data-knots="4">⅓</button>
+            <button type="button" data-knots="8">⅔</button>
+            <button type="button" data-knots="12">Std</button>
+            <button type="button" data-knots="18">Full</button>
+            <button type="button" data-knots="25">Flank</button>
+          </div>
+          <p class="sub" style="margin: 8px 0 4px">Depth order</p>
+          <div class="grid3" role="group" aria-label="Depth order">
+            <button type="button" data-depth="50">50</button>
+            <button type="button" data-depth="100">100</button>
+            <button type="button" data-depth="150">150</button>
+            <button type="button" data-depth="250">250</button>
+            <button type="button" data-depth-step="-10">−10</button>
+            <button type="button" data-depth-step="10">+10</button>
+          </div>
+        </section>
+
+        <section aria-labelledby="h-gauges">
+          <h2 id="h-gauges">Ship's status</h2>
+          <div class="readout">
+            <div class="gauge">
+              <span>Own noise</span><b id="own-noise"></b><span><i class="light" id="cav-light"></i>cavitation</span>
+            </div>
+            <div class="gauge">
+              <span>Sonar deafened by</span><b id="deafening"></b>
+              <div class="meter"><i id="deaf-meter"></i></div>
+            </div>
+            <div class="gauge"><span>Hull pressure</span><b id="pressure"></b></div>
+            <div class="gauge">
+              <span>Chart depth here</span><b id="chart-depth"></b><span>at estimated position</span>
+            </div>
+          </div>
+          <p class="sub" style="margin: 8px 0 0">Estimated position: <span id="position"></span></p>
+        </section>
+      </div>
+    </main>
+
+    <div class="overlay" id="briefing" role="dialog" aria-modal="true" aria-labelledby="brief-title">
+      <div class="card">
+        <h2 id="brief-title">Mission: find the circling sub</h2>
+        <p>
+          An enemy submarine is patrolling somewhere in this 24 km area, driving a slow circle and making steady noise.
+          You can't see it. Find it by listening, then report its position within 1 km.
+        </p>
+        <ol>
+          <li>
+            <b>Listen.</b> The waterfall shows sound from every direction. Random speckle is sea noise. A sound source
+            makes a steady bright streak at its bearing.
+          </li>
+          <li>
+            <b>Mark.</b> Click the streak to put the cursor on it, then press <b>Mark bearing</b> (<kbd>M</kbd>). A line
+            appears on the chart: the enemy is somewhere along it.
+          </li>
+          <li>
+            <b>Move and mark again.</b> Drive a few kilometres across the line and mark again. Where the lines cross is
+            your estimate.
+          </li>
+          <li><b>Report.</b> Click that spot on the chart and press <b>Report contact at pin</b>.</li>
+        </ol>
+        <p class="tips">
+          <b>Real-world tips.</b> Going fast makes you loud and deafens your sonar; cavitation (shallow and fast) is
+          worst. You can't hear behind you (the coral strip on the waterfall). Sound doesn't cross the temperature layer
+          at about 60 m well, and ridges block it. The chart shows where you <i>think</i> you are; an unseen current
+          slowly pushes you off. Watch the charted depth so you don't run aground.
+        </p>
+        <p class="tips">
+          Keyboard: <kbd>←</kbd> <kbd>→</kbd> course 5°, <kbd>↑</kbd> <kbd>↓</kbd> engine order, <kbd>M</kbd> mark,
+          <kbd>Space</kbd> pause.
+        </p>
+        <div class="row" style="margin-top: 14px">
+          <button type="button" id="start" class="primary">Take command</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay" id="debrief" role="dialog" aria-modal="true" aria-labelledby="debrief-title" hidden>
+      <div class="card">
+        <h2 id="debrief-title">Contact found</h2>
+        <p id="debrief-text"></p>
+        <p class="tips">
+          What really happened: the true seafloor, your real track (white), the enemy's circle (coral), and the straight
+          sound path between you.
+        </p>
+        <div class="debrief-map">
+          <canvas id="debrief-map" aria-label="After-action map showing the true positions"></canvas>
+        </div>
+        <div class="row"><button type="button" id="again" class="primary">Play again</button></div>
+      </div>
+    </div>
+    <!-- APP_SCRIPT -->
+  </body>
+</html>

@@ -12,8 +12,8 @@
  */
 
 import type { World } from "../world/index.ts";
-import { trackCanvasSize, type SizedCanvas } from "./canvas.ts";
-import { COLORS } from "./palette.ts";
+import { trackCanvasSize, type SizedCanvas } from "../ui/canvas.ts";
+import { COLORS } from "../ui/palette.ts";
 
 interface Series {
   title: string;

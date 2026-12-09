@@ -153,10 +153,12 @@ export const CIRCLING_SUB_SCENARIO: Scenario = {
       id: "player",
       name: "Your sub",
       side: "player",
-      x: 5_000,
-      y: 6_000,
+      // South end of the map, east of the ridge: the enemy is faintly
+      // audible from here, but only after diving below the layer.
+      x: 11_500,
+      y: 2_500,
       depth: 50,
-      headingDeg: 60,
+      headingDeg: 0,
       speedKnots: 4,
       performance: ATTACK_SUB_PERFORMANCE,
       noise: PLAYER_SUB_NOISE,

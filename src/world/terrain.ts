@@ -5,7 +5,7 @@
  * Plain-language summary:
  *   The seafloor is stored as a grid of depth measurements (one every 100 m
  *   by default), like a real survey chart but complete and exact. Between
- *   grid points, depths are blended smoothly. Sensors will later ask this
+ *   grid points, depths are blended smoothly. Sensors ask this
  *   file questions such as "how deep is it here?", "what is the bottom made
  *   of?" and "does the seafloor block a straight line between two points?".
  *

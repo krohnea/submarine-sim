@@ -15,8 +15,9 @@
  */
 
 import { BOTTOM_TYPES, CircleController, bearingTo, type Position, type Vessel, type World } from "../world/index.ts";
-import { trackCanvasSize, type SizedCanvas } from "./canvas.ts";
-import { BOTTOM_COLORS, COLORS, depthColor } from "./palette.ts";
+import { trackCanvasSize, type SizedCanvas } from "../ui/canvas.ts";
+import { renderBathymetry } from "../ui/bathymetry.ts";
+import { COLORS } from "../ui/palette.ts";
 
 /** Pixel resolution of the cached seafloor image (independent of screen size). */
 const CHART_RESOLUTION = 600;
@@ -50,51 +51,10 @@ export class MapView {
 
   /** Redraw the cached seafloor image (call after toggling bottom-type colours). */
   renderChart(): void {
-    const terrain = this.world.terrain;
-    const n = CHART_RESOLUTION;
-    this.chart.width = n;
-    this.chart.height = n;
-    const ctx = this.chart.getContext("2d")!;
-    const image = ctx.createImageData(n, n);
-    const metresPerPixel = terrain.sizeMetres / n;
-    const depths = new Float32Array(n * n);
-    for (let py = 0; py < n; py++) {
-      for (let px = 0; px < n; px++) {
-        // Image row 0 is the top (north) of the map.
-        depths[py * n + px] = terrain.depthAt((px + 0.5) * metresPerPixel, (n - py - 0.5) * metresPerPixel);
-      }
-    }
-    for (let py = 0; py < n; py++) {
-      for (let px = 0; px < n; px++) {
-        const i = py * n + px;
-        const depth = depths[i];
-        let [r, g, b] = depthColor(depth, terrain.maxDepth);
-        if (this.showBottomType) {
-          const type = terrain.bottomTypeAt((px + 0.5) * metresPerPixel, (n - py - 0.5) * metresPerPixel);
-          const [br, bg, bb] = BOTTOM_COLORS[type];
-          const shade = 1 - (depth / terrain.maxDepth) * 0.55;
-          [r, g, b] = [br * shade, bg * shade, bb * shade];
-        }
-        // Hill shading: light from the north-west makes slopes readable.
-        // A slope that rises toward the south-east faces the light (brighter).
-        const east = depths[py * n + Math.min(n - 1, px + 1)];
-        const south = depths[Math.min(n - 1, py + 1) * n + px];
-        const light = Math.max(-0.35, Math.min(0.35, (depth - east + (depth - south)) * 0.012));
-        const factor = 1 + light;
-        // Contour line where this pixel and its neighbour fall in different 100 m bands.
-        const band = Math.floor(depth / 100);
-        const isContour = band !== Math.floor(east / 100) || band !== Math.floor(south / 100);
-        const isMajor =
-          isContour &&
-          (Math.floor(depth / 500) !== Math.floor(east / 500) || Math.floor(depth / 500) !== Math.floor(south / 500));
-        const contourDim = isMajor ? 0.45 : isContour ? 0.72 : 1;
-        image.data[i * 4] = r * factor * contourDim;
-        image.data[i * 4 + 1] = g * factor * contourDim;
-        image.data[i * 4 + 2] = b * factor * contourDim;
-        image.data[i * 4 + 3] = 255;
-      }
-    }
-    ctx.putImageData(image, 0, 0);
+    renderBathymetry(this.chart, this.world.terrain, {
+      resolution: CHART_RESOLUTION,
+      showBottomType: this.showBottomType,
+    });
   }
 
   /** Draw one frame: seafloor image plus everything that moves. */

@@ -12,7 +12,7 @@
  *      the simulation's true cost on this computer.
  *
  *   This page is a developer tool. In the real game the player never sees
- *   it; they only get instruments (step 3).
+ *   it; they only get instruments (src/game).
  */
 
 import { CIRCLING_SUB_SCENARIO, World, bearingTo, clamp } from "../world/index.ts";
