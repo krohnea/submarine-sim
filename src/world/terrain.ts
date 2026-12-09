@@ -1,0 +1,209 @@
+/**
+ * terrain.ts — the hidden seafloor: how deep the water is everywhere on the
+ * map, and what the bottom is made of (rock, sand or mud).
+ *
+ * Plain-language summary:
+ *   The seafloor is stored as a grid of depth measurements (one every 100 m
+ *   by default), like a real survey chart but complete and exact. Between
+ *   grid points, depths are blended smoothly. Sensors will later ask this
+ *   file questions such as "how deep is it here?", "what is the bottom made
+ *   of?" and "does the seafloor block a straight line between two points?".
+ *
+ *   The terrain is built once from the scenario recipe: a gentle slope,
+ *   random bumps, plus named features (ridges, seamounts, canyons).
+ */
+
+import { ValueNoise } from "./random.ts";
+import type { CanyonSpec, RidgeSpec, Scenario, SeamountSpec } from "./scenario.ts";
+import { clamp, lerp, type Position } from "./units.ts";
+
+/**
+ * What the seafloor is made of. This decides how strongly it echoes sound.
+ * `reflectionLossDb` is how much quieter an echo off this bottom is
+ * (bigger = softer bottom, weaker echo). Values are typical textbook
+ * figures for moderate grazing angles, rounded.
+ */
+export const BOTTOM_TYPES = [
+  { id: 0, name: "mud", reflectionLossDb: 15 },
+  { id: 1, name: "sand", reflectionLossDb: 8 },
+  { id: 2, name: "rock", reflectionLossDb: 3 },
+] as const;
+export type BottomTypeId = 0 | 1 | 2;
+export const BOTTOM_MUD: BottomTypeId = 0;
+export const BOTTOM_SAND: BottomTypeId = 1;
+export const BOTTOM_ROCK: BottomTypeId = 2;
+
+/** Result of checking a straight line through the water against the seafloor. */
+export interface TerrainLineCheck {
+  /** True if the seafloor rises above the line somewhere between the two points. */
+  blocked: boolean;
+  /** Where the line first hits the seafloor, if it does. */
+  firstHit: Position | null;
+  /** Smallest gap (metres) between the line and the seafloor beneath it. Negative = buried. */
+  minimumClearance: number;
+}
+
+export class Terrain {
+  readonly sizeMetres: number;
+  readonly cellMetres: number;
+  /** Number of grid points along each side (cells + 1). */
+  readonly gridPoints: number;
+  /** Seafloor depth at each grid point, row by row from the south edge. */
+  readonly depths: Float32Array;
+  /** Bottom material at each grid point (see BOTTOM_TYPES). */
+  readonly bottomTypes: Uint8Array;
+  readonly minDepth: number;
+  readonly maxDepth: number;
+
+  constructor(scenario: Scenario) {
+    this.sizeMetres = scenario.sizeMetres;
+    this.cellMetres = scenario.terrainCellMetres;
+    this.gridPoints = Math.round(this.sizeMetres / this.cellMetres) + 1;
+    const n = this.gridPoints;
+    this.depths = new Float32Array(n * n);
+    this.bottomTypes = new Uint8Array(n * n);
+
+    const noise = new ValueNoise(scenario.seed);
+    let min = Infinity;
+    let max = -Infinity;
+    for (let row = 0; row < n; row++) {
+      for (let col = 0; col < n; col++) {
+        const x = col * this.cellMetres;
+        const y = row * this.cellMetres;
+        const depth = generateDepth(scenario, noise, x, y);
+        this.depths[row * n + col] = depth;
+        min = Math.min(min, depth);
+        max = Math.max(max, depth);
+      }
+    }
+    this.minDepth = min;
+    this.maxDepth = max;
+    this.classifyBottom();
+  }
+
+  /** True if (x, y) lies on the map. */
+  contains(x: number, y: number): boolean {
+    return x >= 0 && y >= 0 && x <= this.sizeMetres && y <= this.sizeMetres;
+  }
+
+  /** Seafloor depth (metres) at any map point, blended smoothly between grid points. */
+  depthAt(x: number, y: number): number {
+    const n = this.gridPoints;
+    const gx = clamp(x / this.cellMetres, 0, n - 1.000001);
+    const gy = clamp(y / this.cellMetres, 0, n - 1.000001);
+    const col = Math.floor(gx);
+    const row = Math.floor(gy);
+    const fx = gx - col;
+    const fy = gy - row;
+    const i = row * n + col;
+    const south = lerp(this.depths[i], this.depths[i + 1], fx);
+    const north = lerp(this.depths[i + n], this.depths[i + n + 1], fx);
+    return lerp(south, north, fy);
+  }
+
+  /** Bottom material at the grid point nearest (x, y). */
+  bottomTypeAt(x: number, y: number): BottomTypeId {
+    const n = this.gridPoints;
+    const col = clamp(Math.round(x / this.cellMetres), 0, n - 1);
+    const row = clamp(Math.round(y / this.cellMetres), 0, n - 1);
+    return this.bottomTypes[row * n + col] as BottomTypeId;
+  }
+
+  /** Steepness of the seafloor at (x, y), as metres of depth change per metre across. */
+  slopeAt(x: number, y: number): number {
+    const d = this.cellMetres;
+    const dx = (this.depthAt(x + d, y) - this.depthAt(x - d, y)) / (2 * d);
+    const dy = (this.depthAt(x, y + d) - this.depthAt(x, y - d)) / (2 * d);
+    return Math.hypot(dx, dy);
+  }
+
+  /**
+   * Walks a straight line between two points in the water and checks whether
+   * the seafloor gets in the way. This is the basis for "terrain shadowing"
+   * (a sub behind a ridge goes quiet). Real sound bends with the water layers;
+   * that bending will be layered on top of this check when sonar is built.
+   */
+  checkLine(from: Position, to: Position, stepMetres = 25): TerrainLineCheck {
+    const length = Math.hypot(to.x - from.x, to.y - from.y);
+    const steps = Math.max(1, Math.ceil(length / stepMetres));
+    let minimumClearance = Infinity;
+    let firstHit: Position | null = null;
+    for (let s = 0; s <= steps; s++) {
+      const t = s / steps;
+      const x = lerp(from.x, to.x, t);
+      const y = lerp(from.y, to.y, t);
+      const depth = lerp(from.depth, to.depth, t);
+      const clearance = this.depthAt(x, y) - depth;
+      if (clearance < minimumClearance) minimumClearance = clearance;
+      if (clearance < 0 && !firstHit) firstHit = { x, y, depth };
+    }
+    return { blocked: firstHit !== null, firstHit, minimumClearance };
+  }
+
+  /**
+   * Decide each grid point's bottom material from its shape, following how
+   * real seafloors tend to look: steep slopes and peaks are bare rock, shallow
+   * areas collect sand, and deep flat basins collect soft mud.
+   */
+  private classifyBottom(): void {
+    const n = this.gridPoints;
+    for (let row = 0; row < n; row++) {
+      for (let col = 0; col < n; col++) {
+        const x = col * this.cellMetres;
+        const y = row * this.cellMetres;
+        const depth = this.depths[row * n + col];
+        const slope = this.slopeAt(x, y);
+        let type: BottomTypeId;
+        if (slope > 0.12 || depth < 130) type = BOTTOM_ROCK;
+        else if (depth < 320 || slope > 0.05) type = BOTTOM_SAND;
+        else type = BOTTOM_MUD;
+        this.bottomTypes[row * n + col] = type;
+      }
+    }
+  }
+}
+
+/** The seafloor depth recipe: general slope + random bumps + each named feature. */
+function generateDepth(scenario: Scenario, noise: ValueNoise, x: number, y: number): number {
+  const westToEast = x / scenario.sizeMetres;
+  let depth = lerp(scenario.baseDepthWest, scenario.baseDepthEast, westToEast);
+  depth += noise.fractal(x, y, scenario.roughnessFeatureSize, 4) * scenario.roughnessAmplitude;
+  for (const canyon of scenario.canyons) depth = applyCanyon(depth, canyon, scenario, x, y);
+  for (const ridge of scenario.ridges) depth = applyRidge(depth, ridge, x, y);
+  for (const mount of scenario.seamounts) depth = applySeamount(depth, mount, x, y);
+  return Math.max(scenario.minimumDepth, depth);
+}
+
+/** Smooth bell-shaped bump: 1 at distance 0, fading to ~0 at about 1.7 x halfWidth. */
+const bell = (distance: number, halfWidth: number) => Math.exp(-((distance / halfWidth) ** 2));
+
+function applyRidge(depth: number, ridge: RidgeSpec, x: number, y: number): number {
+  // Distance from (x, y) to the ridge's centre line, and how far along the line we are.
+  const dx = ridge.end.x - ridge.start.x;
+  const dy = ridge.end.y - ridge.start.y;
+  const lengthSq = dx * dx + dy * dy;
+  const along = clamp(((x - ridge.start.x) * dx + (y - ridge.start.y) * dy) / lengthSq, 0, 1);
+  const nearestX = ridge.start.x + dx * along;
+  const nearestY = ridge.start.y + dy * along;
+  const across = Math.hypot(x - nearestX, y - nearestY);
+
+  let crest = ridge.crestDepth;
+  if (ridge.gap) {
+    // Lower the crest smoothly inside the saddle.
+    const alongMetres = Math.abs(along - ridge.gap.alongFraction) * Math.sqrt(lengthSq);
+    crest = lerp(crest, Math.max(crest, ridge.gap.depth), bell(alongMetres, ridge.gap.width / 2));
+  }
+  // Blend from the surrounding depth up to the crest depth.
+  return Math.min(depth, lerp(depth, crest, bell(across, ridge.halfWidth)));
+}
+
+function applySeamount(depth: number, mount: SeamountSpec, x: number, y: number): number {
+  const distance = Math.hypot(x - mount.x, y - mount.y);
+  return Math.min(depth, lerp(depth, mount.summitDepth, bell(distance, mount.radius / 1.5)));
+}
+
+function applyCanyon(depth: number, canyon: CanyonSpec, scenario: Scenario, x: number, y: number): number {
+  const t = x / scenario.sizeMetres;
+  const centreY = lerp(canyon.westY, canyon.eastY, t) + Math.sin(t * Math.PI * 3) * canyon.meander;
+  return depth + canyon.extraDepth * bell(Math.abs(y - centreY), canyon.halfWidth);
+}

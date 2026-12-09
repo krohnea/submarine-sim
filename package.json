@@ -1,0 +1,20 @@
+{
+  "name": "submarine-sim",
+  "version": "0.1.0",
+  "description": "Browser submarine simulator: a hidden, truly simulated ocean read only through instruments.",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "tsc -p .",
+    "test": "node --test tests/*.test.ts",
+    "bench": "node scripts/bench.ts",
+    "format": "prettier --write src tests scripts"
+  },
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "esbuild": "^0.25.12",
+    "typescript": "5.8"
+  },
+  "private": true,
+  "type": "module"
+}

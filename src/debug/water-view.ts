@@ -1,0 +1,120 @@
+/**
+ * water-view.ts — three small charts of the water column: temperature,
+ * salinity and speed of sound, all against depth.
+ *
+ * Plain-language summary:
+ *   Oceanographers draw water properties with depth going DOWN the page, like
+ *   a real dive. The three charts share one depth scale so you can read
+ *   across: where temperature drops sharply (the thermocline), sound slows
+ *   down. The top of the sound-speed curve is the "sonic layer depth". Both
+ *   subs are marked at their depths so you can see which side of the layer
+ *   each one is on.
+ */
+
+import type { World } from "../world/index.ts";
+import { trackCanvasSize, type SizedCanvas } from "./canvas.ts";
+import { COLORS } from "./palette.ts";
+
+interface Series {
+  title: string;
+  unit: string;
+  value: (depth: number) => number;
+  color: string;
+}
+
+const MARGIN = { left: 44, right: 10, top: 30, bottom: 22 };
+
+export class WaterView {
+  /** The world being shown. main.ts swaps in a fresh one on restart. */
+  world: World;
+  private readonly surface: SizedCanvas;
+  private readonly series: Series[];
+
+  constructor(canvas: HTMLCanvasElement, world: World) {
+    this.world = world;
+    this.series = [
+      { title: "Temperature", unit: "°C", value: (d) => this.world.water.temperatureAt(d), color: "#ffb38a" },
+      { title: "Salinity", unit: "ppt", value: (d) => this.world.water.salinityAt(d), color: "#c8e66f" },
+      { title: "Sound speed", unit: "m/s", value: (d) => this.world.water.soundSpeedAt(d), color: "#6fd3c1" },
+    ];
+    this.surface = trackCanvasSize(canvas, () => this.draw());
+  }
+
+  draw(): void {
+    const { ctx, width, height } = this.surface;
+    ctx.clearRect(0, 0, width, height);
+    const maxDepth = 600;
+    const plotH = height - MARGIN.top - MARGIN.bottom;
+    const sy = (d: number) => MARGIN.top + (d / maxDepth) * plotH;
+    const gap = 14;
+    const panelW = (width - MARGIN.left - MARGIN.right - gap * (this.series.length - 1)) / this.series.length;
+
+    // Shared depth scale and the sonic layer line across all three panels.
+    ctx.font = "11px system-ui, sans-serif";
+    ctx.fillStyle = COLORS.inkMuted;
+    for (let d = 0; d <= maxDepth; d += 100) ctx.fillText(`${d} m`, 2, sy(d) + 4);
+
+    this.series.forEach((s, index) => {
+      const x0 = MARGIN.left + index * (panelW + gap);
+      let min = Infinity;
+      let max = -Infinity;
+      for (let d = 0; d <= maxDepth; d += 2) {
+        const v = s.value(d);
+        min = Math.min(min, v);
+        max = Math.max(max, v);
+      }
+      const span = max - min || 1;
+      min -= span * 0.08;
+      max += span * 0.08;
+      const sx = (v: number) => x0 + ((v - min) / (max - min)) * panelW;
+
+      ctx.fillStyle = "rgba(230, 238, 240, 0.04)";
+      ctx.fillRect(x0, MARGIN.top, panelW, plotH);
+      ctx.strokeStyle = COLORS.gridLine;
+      for (let d = 100; d < maxDepth; d += 100) {
+        ctx.beginPath();
+        ctx.moveTo(x0, sy(d));
+        ctx.lineTo(x0 + panelW, sy(d));
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = COLORS.layerLine;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(x0, sy(this.world.water.sonicLayerDepth));
+      ctx.lineTo(x0 + panelW, sy(this.world.water.sonicLayerDepth));
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.strokeStyle = s.color;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let d = 0; d <= maxDepth; d += 2) {
+        const x = sx(s.value(d));
+        if (d === 0) ctx.moveTo(x, sy(d));
+        else ctx.lineTo(x, sy(d));
+      }
+      ctx.stroke();
+      ctx.lineWidth = 1;
+
+      for (const vessel of this.world.vessels) {
+        if (vessel.depth > maxDepth) continue;
+        ctx.fillStyle = vessel.side === "enemy" ? COLORS.enemy : COLORS.player;
+        ctx.beginPath();
+        ctx.arc(sx(s.value(vessel.depth)), sy(vessel.depth), 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = COLORS.ink;
+      ctx.font = "600 12px system-ui, sans-serif";
+      ctx.fillText(s.title, x0, 13);
+      ctx.fillStyle = COLORS.inkMuted;
+      ctx.font = "11px system-ui, sans-serif";
+      ctx.fillText(s.unit, x0, 26);
+      const lo = (min + span * 0.08).toFixed(s.unit === "m/s" ? 0 : 1);
+      const hi = (max - span * 0.08).toFixed(s.unit === "m/s" ? 0 : 1);
+      ctx.fillText(lo, x0, height - 6);
+      ctx.fillText(hi, x0 + panelW - ctx.measureText(hi).width, height - 6);
+    });
+  }
+}
