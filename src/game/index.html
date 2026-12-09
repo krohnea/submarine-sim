@@ -243,6 +243,87 @@
         accent-color: var(--lime);
         height: 30px;
       }
+      /* Centred sliders (rudder, planes): filled from the centre outward, same
+         colour both ways. --fill-a/--fill-b are set by src/ui/centred-slider.ts. */
+      input.centred {
+        -webkit-appearance: none;
+        appearance: none;
+        background: transparent;
+        cursor: pointer;
+        --track: linear-gradient(
+          var(--dir, to right),
+          #2a3e44 var(--fill-a, 50%),
+          var(--lime) var(--fill-a, 50%),
+          var(--lime) var(--fill-b, 50%),
+          #2a3e44 var(--fill-b, 50%)
+        );
+      }
+      input.centred::-webkit-slider-runnable-track {
+        height: 8px;
+        border-radius: 4px;
+        background: var(--track);
+      }
+      input.centred::-moz-range-track {
+        height: 8px;
+        border-radius: 4px;
+        background: var(--track);
+      }
+      input.centred::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        width: 20px;
+        height: 20px;
+        margin-top: -6px;
+        border-radius: 50%;
+        background: var(--ink);
+        border: 2px solid var(--bg);
+      }
+      input.centred::-moz-range-thumb {
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: var(--ink);
+        border: 2px solid var(--bg);
+      }
+      .ends {
+        display: flex;
+        justify-content: space-between;
+        font-size: 12px;
+        color: var(--muted);
+        margin: -2px 0 6px;
+      }
+      /* Planes: a vertical slider, rise at the top, dive at the bottom. */
+      .depthctl {
+        display: grid;
+        grid-template-columns: 64px minmax(0, 1fr);
+        gap: 10px;
+        align-items: stretch;
+      }
+      .planes {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        font-size: 12px;
+        color: var(--muted);
+        gap: 2px;
+      }
+      input.vertical {
+        writing-mode: vertical-lr;
+        width: 30px;
+        height: 130px;
+        --dir: to bottom;
+      }
+      input.vertical::-webkit-slider-runnable-track {
+        width: 8px;
+        height: auto;
+      }
+      input.vertical::-webkit-slider-thumb {
+        margin-top: 0;
+        margin-left: -6px;
+      }
+      input.vertical::-moz-range-track {
+        width: 8px;
+        height: auto;
+      }
       .alert {
         background: var(--coral);
         color: #1b0d08;
@@ -393,8 +474,17 @@
           </div>
           <label class="rud" style="margin-top: 6px"
             >Rudder
-            <input type="range" id="rudder" step="5" value="0" aria-label="Rudder angle, left negative, right positive"
+            <input
+              type="range"
+              class="centred"
+              id="rudder"
+              min="-30"
+              max="30"
+              step="5"
+              value="0"
+              aria-label="Rudder angle, left negative, right positive"
           /></label>
+          <div class="ends" aria-hidden="true"><span>◀ Left 30°</span><span>0</span><span>Right 30° ▶</span></div>
           <div class="row"><button type="button" id="hold-course">Hold current course</button></div>
         </section>
 
@@ -413,15 +503,38 @@
             <button type="button" data-knots="18">Full</button>
             <button type="button" data-knots="25">Flank</button>
           </div>
-          <p class="sub" style="margin: 8px 0 4px">Depth order</p>
-          <div class="grid3" role="group" aria-label="Depth order">
-            <button type="button" data-depth="50">50</button>
-            <button type="button" data-depth="100">100</button>
-            <button type="button" data-depth="150">150</button>
-            <button type="button" data-depth="250">250</button>
-            <button type="button" data-depth-step="-10">−10</button>
-            <button type="button" data-depth-step="10">+10</button>
+          <div class="depthctl" style="margin-top: 8px">
+            <div class="planes">
+              <span>Rise</span>
+              <input
+                type="range"
+                class="centred vertical"
+                id="planes"
+                min="-20"
+                max="20"
+                step="5"
+                value="0"
+                aria-label="Diving planes: up to rise, down to dive"
+              />
+              <span>Dive</span>
+              <span style="color: var(--ink)">Planes</span>
+            </div>
+            <div>
+              <p class="sub" style="margin: 0 0 4px">Depth order (automatic)</p>
+              <div class="grid3" role="group" aria-label="Depth order">
+                <button type="button" data-depth="50">50</button>
+                <button type="button" data-depth="100">100</button>
+                <button type="button" data-depth="150">150</button>
+                <button type="button" data-depth="250">250</button>
+                <button type="button" data-depth-step="-10">−10</button>
+                <button type="button" data-depth-step="10">+10</button>
+              </div>
+              <div class="row" style="margin-top: 6px">
+                <button type="button" id="hold-depth">Hold current depth</button>
+              </div>
+            </div>
           </div>
+          <p class="sub" id="depth-mode" style="margin: 6px 0 0"></p>
         </section>
 
         <section aria-labelledby="h-gauges">
@@ -471,6 +584,12 @@
           worst. You can't hear behind you (the coral strip on the waterfall). Sound doesn't cross the temperature layer
           at about 60 m well, and ridges block it. The chart shows where you <i>think</i> you are; an unseen current
           slowly pushes you off. Watch the charted depth so you don't run aground.
+        </p>
+        <p class="tips">
+          <b>Steering and depth.</b> Order a course with the buttons or arrow keys (the autopilot steers), or take the
+          rudder yourself with the slider. For depth, order a depth (the autopilot holds it), or work the diving planes
+          yourself: up to rise, down to dive. Planes and rudder only bite when you're moving; at a stop, only slow
+          ballast changes work.
         </p>
         <p class="tips">
           Keyboard: <kbd>←</kbd> <kbd>→</kbd> course 5°, <kbd>↑</kbd> <kbd>↓</kbd> engine order, <kbd>M</kbd> mark,

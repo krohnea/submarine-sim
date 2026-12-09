@@ -4,8 +4,9 @@
  * Plain-language summary:
  *   1. Builds a Game (hidden world + your sensors + the mission).
  *   2. Connects the displays: sonar waterfall, chart, compass, gauges.
- *   3. Connects the controls: engine telegraph (speed), depth orders,
- *      rudder and course, time compression, bearing marks and reports.
+ *   3. Connects the controls: engine telegraph (speed), depth orders or
+ *      manual diving planes, course orders or manual rudder, time
+ *      compression, bearing marks and reports.
  *   4. Every screen refresh: moves the world forward by the real time that
  *      passed times the time compression, then redraws.
  *   5. Shows the briefing at the start and the debrief (with the hidden
@@ -16,7 +17,8 @@
  */
 
 import { MapView } from "../debug/map-view.ts";
-import { FULL_RUDDER_DEG, clamp, normalizeHeading, type World } from "../world/index.ts";
+import { paintCentredSlider, setCentredSlider } from "../ui/centred-slider.ts";
+import { FULL_PLANES_DEG, FULL_RUDDER_DEG, clamp, normalizeHeading, type World } from "../world/index.ts";
 import { ChartView } from "./chart-view.ts";
 import { CompassView } from "./compass-view.ts";
 import { Game } from "./game.ts";
@@ -132,27 +134,47 @@ function orderSpeed(knots: number): void {
 }
 for (const b of telegraphButtons) b.addEventListener("click", () => orderSpeed(Number(b.dataset.knots)));
 
+/** Order a depth for the autopilot to reach and hold (takes the planes off manual). */
 function orderDepth(depth: number): void {
   game.own.orders.depth = clamp(Math.round(depth), 20, 400);
+  game.own.orders.planesDeg = null;
+  setCentredSlider(planesSlider, 0);
 }
 for (const b of document.querySelectorAll<HTMLButtonElement>("[data-depth]")) {
   b.addEventListener("click", () => orderDepth(Number(b.dataset.depth)));
 }
 for (const b of document.querySelectorAll<HTMLButtonElement>("[data-depth-step]")) {
-  b.addEventListener("click", () => orderDepth(game.own.orders.depth + Number(b.dataset.depthStep)));
+  b.addEventListener("click", () => {
+    // From manual planes, step from the current depth rather than an old order.
+    const base = game.own.orders.planesDeg === null ? game.own.orders.depth : game.own.depth;
+    orderDepth(base + Number(b.dataset.depthStep));
+  });
 }
+byId("hold-depth").addEventListener("click", () => orderDepth(game.own.depth));
+
+// Diving planes (the sub's "elevator"): manual control of how fast it dives or rises.
+const planesSlider = byId<HTMLInputElement>("planes");
+planesSlider.max = String(FULL_PLANES_DEG);
+planesSlider.min = String(-FULL_PLANES_DEG);
+planesSlider.addEventListener("input", () => {
+  game.own.orders.planesDeg = Number(planesSlider.value);
+  paintCentredSlider(planesSlider);
+});
+paintCentredSlider(planesSlider);
 
 const rudderSlider = byId<HTMLInputElement>("rudder");
 rudderSlider.max = String(FULL_RUDDER_DEG);
 rudderSlider.min = String(-FULL_RUDDER_DEG);
 rudderSlider.addEventListener("input", () => {
   game.own.orders.rudderDeg = Number(rudderSlider.value);
+  paintCentredSlider(rudderSlider);
 });
+paintCentredSlider(rudderSlider);
 function steerCourse(course: number): void {
   const o = game.own.orders;
   o.headingDeg = normalizeHeading(Math.round(course));
   o.rudderDeg = null;
-  rudderSlider.value = "0";
+  setCentredSlider(rudderSlider, 0);
 }
 byId("hold-course").addEventListener("click", () => steerCourse(game.own.headingDeg));
 for (const b of document.querySelectorAll<HTMLButtonElement>("[data-course-step]")) {
@@ -230,7 +252,17 @@ function updateInstruments(): void {
   const budget = sonar.noiseBudget();
   setText("clock", clock(world.timeSeconds));
   setText("depth", `${own.depth.toFixed(0)} m`);
-  setText("depth-order", `ordered ${o.depth} m`);
+  const rate = own.verticalSpeedMps;
+  setText(
+    "depth-order",
+    Math.abs(rate) < 0.05 ? "steady" : `${rate > 0 ? "diving" : "rising"} ${Math.abs(rate * 60).toFixed(0)} m/min`,
+  );
+  setText(
+    "depth-mode",
+    o.planesDeg === null
+      ? `Autopilot holding ${o.depth} m`
+      : `Manual planes: ${o.planesDeg === 0 ? "level" : `${Math.abs(o.planesDeg)}° ${o.planesDeg > 0 ? "dive" : "rise"}`}${own.speedKnots < 1 ? " (no effect when stopped)" : ""}`,
+  );
   setText("speed", `${own.speedKnots.toFixed(1)} kn`);
   setText("speed-order", `ordered ${o.speedKnots} kn`);
   setText(
@@ -248,7 +280,8 @@ function updateInstruments(): void {
   byId("deaf-meter").style.width = `${clamp(budget.selfDeafeningDb * 4, 0, 100)}%`;
   byId("aground").hidden = !own.grounded;
   for (const b of telegraphButtons) b.setAttribute("aria-pressed", String(Number(b.dataset.knots) === o.speedKnots));
-  if (document.activeElement !== rudderSlider) rudderSlider.value = String(o.rudderDeg ?? 0);
+  setCentredSlider(rudderSlider, o.rudderDeg ?? 0);
+  setCentredSlider(planesSlider, o.planesDeg ?? 0);
 }
 
 // ---- main loop -----------------------------------------------------------------------

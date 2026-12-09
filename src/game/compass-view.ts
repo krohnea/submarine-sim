@@ -73,7 +73,8 @@ export class CompassView {
       own.orders.rudderDeg ??
       Math.max(-FULL_RUDDER_DEG, Math.min(FULL_RUDDER_DEG, headingDifference(own.headingDeg, own.orders.headingDeg)));
     const sweep = (rudder / FULL_RUDDER_DEG) * 0.6;
-    ctx.strokeStyle = rudder >= 0 ? "#6fd3c1" : "#ff9c7f";
+    // Same colour both ways: left and right rudder are equals.
+    ctx.strokeStyle = COLORS.layerLine;
     ctx.lineWidth = 4;
     ctx.beginPath();
     ctx.arc(cx, cy, r * 0.55, Math.PI / 2, Math.PI / 2 - sweep, sweep > 0);

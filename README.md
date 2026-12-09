@@ -36,7 +36,7 @@ one exception is the debrief after a win, which deliberately reveals the truth.
 | Seafloor | 24 × 24 km depth grid (one point every 100 m): a slope, random bumps, a ridge with a saddle, a seamount and a canyon. Each spot is rock, sand or mud. | `src/world/terrain.ts` |
 | Water | Temperature, salinity, pressure and sound speed at every depth. Three bands: mixed layer, thermocline, deep water. Sound speed uses the Mackenzie (1981) formula. One steady current. | `src/world/water.ts` |
 | Surface | Sea state 0–6 with wave height, wind and the background sea noise it makes (Knudsen curves). | `src/world/surface.ts` |
-| Submarines | True position, depth, heading, speed; realistic turn, dive and speed-change rates; drift with the current; running aground. Each makes noise: broadband hiss rising with speed, cavitation (louder above an onset speed that rises with depth), and steady hums ("tonals"). | `src/world/vessel.ts`, `src/world/hulls.ts` |
+| Submarines | True position, depth, heading, speed; steering by autopilot or fixed rudder, depth by autopilot or fixed diving planes; realistic turn, dive and speed-change rates; drift with the current; running aground. Each makes noise: broadband hiss rising with speed, cavitation (louder above an onset speed that rises with depth), and steady hums ("tonals"). | `src/world/vessel.ts`, `src/world/hulls.ts` |
 | Who drives | Your sub holds its orders (developer helm for now). The enemy drives a fixed circle, steering against the current. | `src/world/controllers.ts` |
 | The world | Ticks everything forward in fixed 0.1-second steps, keeps track history and an event log, and answers sensor questions such as "is the seafloor between these two points?". | `src/world/world.ts` |
 | The map recipe | All the numbers for the prototype map: feature positions, water layers, start positions. | `src/world/scenario.ts` |
@@ -71,7 +71,7 @@ in metres below the surface, compass degrees (0 = north).
 | Waterfall | Bearing across, time down, brightness = loudness. Click to set the bearing cursor. | `src/game/waterfall-view.ts` |
 | Chart | Charted seafloor, your estimated position and track, bearing lines, report pin. | `src/game/chart-view.ts` |
 | Compass | Heading card, ordered-course marker, rudder arc. | `src/game/compass-view.ts` |
-| Page and controls | Layout, briefing, debrief, helm buttons, keyboard. | `src/game/index.html`, `src/game/main.ts` |
+| Page and controls | Layout, briefing, debrief, keyboard. Helm: engine orders; course orders (autopilot) or manual rudder; depth orders (autopilot) or manual diving planes, the sub's "elevator". | `src/game/index.html`, `src/game/main.ts` |
 
 How a player wins: dive below the layer (about 60 m) so the enemy becomes
 audible, mark its bearing, drive a few kilometres across that line, mark again,

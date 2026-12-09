@@ -100,7 +100,7 @@ test("the enemy sub keeps driving its circle for two hours", () => {
 test("a sub turns, changes depth and speed toward its orders at realistic rates", () => {
   const world = freshWorld();
   const player = world.getVessel("player");
-  player.orders = { speedKnots: 10, headingDeg: 150, rudderDeg: null, depth: 120 };
+  player.orders = { speedKnots: 10, headingDeg: 150, rudderDeg: null, depth: 120, planesDeg: null };
   world.advance(5);
   assert.ok(player.depth < 60, "can't drop 70 m in 5 seconds");
   world.advance(180);
@@ -113,7 +113,7 @@ test("a fixed rudder turns the sub at a rate set by rudder angle and speed", () 
   const world = freshWorld();
   const player = world.getVessel("player");
   player.speedMps = 8 * 0.5144;
-  player.orders = { speedKnots: 8, headingDeg: 0, rudderDeg: 15, depth: 50 };
+  player.orders = { speedKnots: 8, headingDeg: 0, rudderDeg: 15, depth: 50, planesDeg: null };
   const start = player.headingDeg;
   world.advance(10);
   // Half rudder at full-rudder speed: 1 degree per second, to the right.
@@ -122,6 +122,43 @@ test("a fixed rudder turns the sub at a rate set by rudder angle and speed", () 
   const mid = player.headingDeg;
   world.advance(10);
   assert.ok(Math.abs(headingDifference(mid, player.headingDeg) + 20) < 0.5, "full left rudder: 2 degrees per second");
+});
+
+test("left and right rudder turn equally fast", () => {
+  const turnWith = (rudderDeg: number) => {
+    const world = freshWorld();
+    const player = world.getVessel("player");
+    player.speedMps = 10 * 0.5144;
+    player.orders = { speedKnots: 10, headingDeg: 0, rudderDeg, depth: 50, planesDeg: null };
+    const start = player.headingDeg;
+    world.advance(20);
+    return headingDifference(start, player.headingDeg);
+  };
+  for (const angle of [5, 15, 30]) {
+    const right = turnWith(angle);
+    const left = turnWith(-angle);
+    assert.ok(right > 0 && left < 0);
+    assert.ok(Math.abs(right + left) < 1e-6, `${angle} deg: right ${right}, left ${left}`);
+  }
+});
+
+test("diving planes change depth both ways at a rate set by angle and speed", () => {
+  const world = freshWorld();
+  const player = world.getVessel("player");
+  player.speedMps = 8 * 0.5144;
+  player.depth = 150;
+  player.orders = { speedKnots: 8, headingDeg: 0, rudderDeg: null, depth: 150, planesDeg: 20 };
+  world.advance(10);
+  assert.ok(Math.abs(player.depth - 165) < 0.5, `full dive: ${player.depth.toFixed(1)} m`);
+  player.orders.planesDeg = -10;
+  world.advance(10);
+  assert.ok(Math.abs(player.depth - 157.5) < 0.5, `half rise: ${player.depth.toFixed(1)} m`);
+  // Planes need water flowing past them: stopped, they do nothing.
+  player.speedMps = 0;
+  player.orders.speedKnots = 0;
+  const before = player.depth;
+  world.advance(10);
+  assert.ok(Math.abs(player.depth - before) < 0.01);
 });
 
 test("the current pushes a stopped sub along", () => {
@@ -143,7 +180,7 @@ test("driving into the seamount runs aground and logs it", () => {
   player.y = mount.y;
   player.depth = 120;
   player.headingDeg = 90;
-  player.orders = { speedKnots: 8, headingDeg: 90, rudderDeg: null, depth: 120 };
+  player.orders = { speedKnots: 8, headingDeg: 90, rudderDeg: null, depth: 120, planesDeg: null };
   world.advance(20 * 60);
   assert.ok(player.grounded, "sub is aground");
   assert.equal(player.speedKnots, 0);
