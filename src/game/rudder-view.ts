@@ -1,0 +1,136 @@
+/**
+ * rudder-view.ts — the rudder angle indicator, which is also the rudder control.
+ *
+ * Plain-language summary:
+ *   Like the rudder angle indicator on a real helm: a half-dial graduated
+ *   every 5 degrees, left on the left and right on the right, with 0
+ *   (amidships) at the top.
+ *     - The white needle shows the rudder angle actually applied, whether
+ *       you or the autopilot is steering.
+ *     - The lime marker shows the angle you ordered by hand (manual only).
+ *   Click or drag anywhere on the dial to order that rudder angle, in
+ *   5-degree steps. Left and right look and behave exactly alike.
+ */
+
+import { FULL_RUDDER_DEG, clamp, degToRad } from "../world/index.ts";
+import { trackCanvasSize, type SizedCanvas } from "../ui/canvas.ts";
+import { COLORS } from "../ui/palette.ts";
+import type { Game } from "./game.ts";
+
+/** The dial is drawn a bit past full rudder so the 30° marks aren't on the edge. */
+const DIAL_LIMIT_DEG = 35;
+/** On screen, each degree of rudder swings the needle this many degrees. */
+const SWING_PER_DEG = 2;
+const STEP_DEG = 5;
+
+export class RudderView {
+  game: Game;
+  /** Called with the rudder angle the user picked on the dial. */
+  onOrder: (rudderDeg: number) => void = () => {};
+  private readonly surface: SizedCanvas;
+
+  constructor(canvas: HTMLCanvasElement, game: Game) {
+    this.game = game;
+    this.surface = trackCanvasSize(canvas, () => this.draw());
+    let dragging = false;
+    const pick = (e: PointerEvent) => this.onOrder(this.angleAt(e.offsetX, e.offsetY));
+    canvas.addEventListener("pointerdown", (e) => {
+      dragging = true;
+      canvas.setPointerCapture(e.pointerId);
+      pick(e);
+    });
+    canvas.addEventListener("pointermove", (e) => {
+      if (dragging) pick(e);
+    });
+    canvas.addEventListener("pointerup", () => (dragging = false));
+    canvas.addEventListener("pointercancel", () => (dragging = false));
+  }
+
+  /** Pivot point and radius of the dial for the current canvas size. */
+  private geometry() {
+    const { width, height } = this.surface;
+    const radius = Math.min(width / 2 - 30, height - 30);
+    return { cx: width / 2, cy: height - 8, radius };
+  }
+
+  /** Rudder angle (rounded to 5°) for a point on the canvas. */
+  private angleAt(x: number, y: number): number {
+    const { cx, cy } = this.geometry();
+    const screenDeg = (Math.atan2(x - cx, cy - y) * 180) / Math.PI;
+    const rudder = Math.round(screenDeg / SWING_PER_DEG / STEP_DEG) * STEP_DEG;
+    return clamp(rudder, -FULL_RUDDER_DEG, FULL_RUDDER_DEG);
+  }
+
+  /** Point at `fraction` of the radius along the line for a rudder angle. */
+  private point(rudderDeg: number, fraction: number): [number, number] {
+    const { cx, cy, radius } = this.geometry();
+    const a = degToRad(rudderDeg * SWING_PER_DEG);
+    return [cx + Math.sin(a) * radius * fraction, cy - Math.cos(a) * radius * fraction];
+  }
+
+  draw(): void {
+    const { ctx, width, height } = this.surface;
+    const { cx, cy, radius } = this.geometry();
+    const own = this.game.own;
+    ctx.clearRect(0, 0, width, height);
+
+    // Arc and graduations.
+    ctx.strokeStyle = "rgba(230, 238, 240, 0.3)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    const span = degToRad(DIAL_LIMIT_DEG * SWING_PER_DEG);
+    ctx.arc(cx, cy, radius, -Math.PI / 2 - span, -Math.PI / 2 + span);
+    ctx.stroke();
+    ctx.font = "11px 'IBM Plex Sans', system-ui, sans-serif";
+    ctx.textAlign = "center";
+    for (let d = -DIAL_LIMIT_DEG; d <= DIAL_LIMIT_DEG; d += STEP_DEG) {
+      const major = d % 10 === 0;
+      const full = Math.abs(d) === FULL_RUDDER_DEG;
+      ctx.strokeStyle = full ? COLORS.ink : major ? "rgba(230, 238, 240, 0.7)" : "rgba(230, 238, 240, 0.35)";
+      ctx.lineWidth = full ? 2 : 1;
+      const [x0, y0] = this.point(d, 1);
+      const [x1, y1] = this.point(d, major ? 0.85 : 0.91);
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.stroke();
+      if (major && Math.abs(d) <= FULL_RUDDER_DEG) {
+        const [lx, ly] = this.point(d, 1.13);
+        ctx.fillStyle = COLORS.inkMuted;
+        ctx.fillText(d === 0 ? "0" : String(Math.abs(d)), lx, ly + 4);
+      }
+    }
+    ctx.fillStyle = COLORS.inkMuted;
+    ctx.font = "600 12px 'IBM Plex Sans', system-ui, sans-serif";
+    const [lx] = this.point(-DIAL_LIMIT_DEG, 1);
+    const [rx] = this.point(DIAL_LIMIT_DEG, 1);
+    ctx.fillText("LEFT", lx + 6, cy - 2);
+    ctx.fillText("RIGHT", rx - 6, cy - 2);
+
+    // Ordered angle (manual steering only): a lime wedge on the rim.
+    if (own.orders.rudderDeg !== null) {
+      const [ox, oy] = this.point(own.orders.rudderDeg, 1);
+      ctx.fillStyle = COLORS.layerLine;
+      ctx.beginPath();
+      ctx.arc(ox, oy, 5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Needle: rudder angle actually applied.
+    const [nx, ny] = this.point(own.rudderAngleDeg, 0.92);
+    ctx.strokeStyle = COLORS.player;
+    ctx.lineWidth = 3;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(nx, ny);
+    ctx.stroke();
+    ctx.lineCap = "butt";
+    ctx.lineWidth = 1;
+    ctx.fillStyle = COLORS.player;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.textAlign = "start";
+  }
+}

@@ -69,8 +69,9 @@ in metres below the surface, compass degrees (0 = north).
 | Game | One play session: world, sonar, navigation, mission and the waterfall history. | `src/game/game.ts` |
 | Mission | Bearing marks and reports. A report within 1 km of the enemy wins. | `src/game/mission.ts` |
 | Waterfall | Bearing across, time down, brightness = loudness. Click to set the bearing cursor. | `src/game/waterfall-view.ts` |
-| Chart | Charted seafloor, your estimated position and track, bearing lines, report pin. | `src/game/chart-view.ts` |
-| Compass | Heading card, ordered-course marker, rudder arc. | `src/game/compass-view.ts` |
+| Chart | Charted seafloor, your estimated position and track, bearing lines, report pin (with Clear pin). | `src/game/chart-view.ts` |
+| Compass | Heading card and ordered-course marker. | `src/game/compass-view.ts` |
+| Rudder dial | Graduated rudder angle indicator (every 5°, left and right alike) that is also the rudder control: click or drag to order an angle. | `src/game/rudder-view.ts` |
 | Page and controls | Layout, briefing, debrief, keyboard. Helm: engine orders; course orders (autopilot) or manual rudder; depth orders (autopilot) or manual diving planes, the sub's "elevator". | `src/game/index.html`, `src/game/main.ts` |
 
 How a player wins: dive below the layer (about 60 m) so the enemy becomes

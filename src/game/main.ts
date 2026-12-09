@@ -12,8 +12,8 @@
  *   5. Shows the briefing at the start and the debrief (with the hidden
  *      truth revealed) when the enemy is found.
  *
- *   Keyboard: ← → change course 5°, ↑ ↓ change speed, M marks the cursor
- *   bearing, Space pauses.
+ *   Keyboard: ← → change course 5°, ↑ ↓ change speed, A D rudder 5° left or
+ *   right, M marks the cursor bearing, Space pauses.
  */
 
 import { MapView } from "../debug/map-view.ts";
@@ -21,6 +21,7 @@ import { paintCentredSlider, setCentredSlider } from "../ui/centred-slider.ts";
 import { FULL_PLANES_DEG, FULL_RUDDER_DEG, clamp, normalizeHeading, type World } from "../world/index.ts";
 import { ChartView } from "./chart-view.ts";
 import { CompassView } from "./compass-view.ts";
+import { RudderView } from "./rudder-view.ts";
 import { Game } from "./game.ts";
 import { SUCCESS_RADIUS_METRES } from "./mission.ts";
 import { WaterfallView } from "./waterfall-view.ts";
@@ -47,6 +48,7 @@ let game = new Game();
 const waterfall = new WaterfallView(byId<HTMLCanvasElement>("waterfall"), game);
 const chart = new ChartView(byId<HTMLCanvasElement>("chart"), game);
 const compass = new CompassView(byId<HTMLCanvasElement>("compass"), game);
+const rudderDial = new RudderView(byId<HTMLCanvasElement>("rudder-dial"), game);
 let debriefMap: MapView | null = null;
 
 function attachGame(g: Game): void {
@@ -73,14 +75,13 @@ byId("again").addEventListener("click", () => {
   waterfall.game = game;
   chart.game = game;
   compass.game = game;
+  rudderDial.game = game;
   waterfall.clear();
   waterfall.cursorBearing = null;
   chart.cursorBearing = null;
-  chart.pin = null;
+  clearPin();
   setText("cursor-bearing", "click the waterfall");
   setText("report-result", "");
-  setText("pin-position", "none");
-  byId<HTMLButtonElement>("report").disabled = true;
   game.mission.state = "running";
   showOverlay(null);
 });
@@ -162,19 +163,20 @@ planesSlider.addEventListener("input", () => {
 });
 paintCentredSlider(planesSlider);
 
-const rudderSlider = byId<HTMLInputElement>("rudder");
-rudderSlider.max = String(FULL_RUDDER_DEG);
-rudderSlider.min = String(-FULL_RUDDER_DEG);
-rudderSlider.addEventListener("input", () => {
-  game.own.orders.rudderDeg = Number(rudderSlider.value);
-  paintCentredSlider(rudderSlider);
-});
-paintCentredSlider(rudderSlider);
+/** Take the helm by hand: order a fixed rudder angle (the autopilot lets go). */
+function orderRudder(rudderDeg: number): void {
+  game.own.orders.rudderDeg = clamp(rudderDeg, -FULL_RUDDER_DEG, FULL_RUDDER_DEG);
+}
+rudderDial.onOrder = orderRudder;
+for (const b of document.querySelectorAll<HTMLButtonElement>("[data-rudder]")) {
+  b.addEventListener("click", () => orderRudder(Number(b.dataset.rudder)));
+}
+/** Step the rudder 5° from where it is now (from the autopilot's angle if it was steering). */
+const stepRudder = (step: number) => orderRudder(Math.round((game.own.rudderAngleDeg + step) / 5) * 5);
 function steerCourse(course: number): void {
   const o = game.own.orders;
   o.headingDeg = normalizeHeading(Math.round(course));
   o.rudderDeg = null;
-  setCentredSlider(rudderSlider, 0);
 }
 byId("hold-course").addEventListener("click", () => steerCourse(game.own.headingDeg));
 for (const b of document.querySelectorAll<HTMLButtonElement>("[data-course-step]")) {
@@ -208,9 +210,17 @@ byId("undo-mark").addEventListener("click", () => game.mission.undoMark());
 
 chart.onPin = () => {
   byId<HTMLButtonElement>("report").disabled = false;
+  byId<HTMLButtonElement>("clear-pin").disabled = false;
   const pin = chart.pin!;
   setText("pin-position", `${(pin.x / 1000).toFixed(1)} km E, ${(pin.y / 1000).toFixed(1)} km N`);
 };
+function clearPin(): void {
+  chart.pin = null;
+  setText("pin-position", "none");
+  byId<HTMLButtonElement>("report").disabled = true;
+  byId<HTMLButtonElement>("clear-pin").disabled = true;
+}
+byId("clear-pin").addEventListener("click", clearPin);
 byId("report").addEventListener("click", () => {
   if (!chart.pin || game.mission.state !== "running") return;
   const result = game.mission.report(chart.pin.x, chart.pin.y);
@@ -233,6 +243,10 @@ document.addEventListener("keydown", (e) => {
     ["ArrowRight", () => steerCourse((o.rudderDeg === null ? o.headingDeg : game.own.headingDeg) + 5)],
     ["ArrowUp", () => orderSpeed(TELEGRAPH[Math.min(TELEGRAPH.length - 1, step + 1)])],
     ["ArrowDown", () => orderSpeed(TELEGRAPH[Math.max(0, step - 1)])],
+    ["a", () => stepRudder(-5)],
+    ["A", () => stepRudder(-5)],
+    ["d", () => stepRudder(5)],
+    ["D", () => stepRudder(5)],
     ["m", markBearing],
     ["M", markBearing],
     [" ", () => byId("pause").click()],
@@ -280,7 +294,6 @@ function updateInstruments(): void {
   byId("deaf-meter").style.width = `${clamp(budget.selfDeafeningDb * 4, 0, 100)}%`;
   byId("aground").hidden = !own.grounded;
   for (const b of telegraphButtons) b.setAttribute("aria-pressed", String(Number(b.dataset.knots) === o.speedKnots));
-  setCentredSlider(rudderSlider, o.rudderDeg ?? 0);
   setCentredSlider(planesSlider, o.planesDeg ?? 0);
 }
 
@@ -295,6 +308,7 @@ function frame(now: number): void {
   waterfall.draw();
   chart.draw();
   compass.draw();
+  rudderDial.draw();
   if (now - lastInstruments > 150) {
     lastInstruments = now;
     updateInstruments();

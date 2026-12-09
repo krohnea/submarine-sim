@@ -230,20 +230,12 @@
         width: 0;
         background: var(--coral);
       }
-      label.rud {
-        display: grid;
-        grid-template-columns: auto minmax(0, 1fr);
-        gap: 8px;
-        align-items: center;
-        font-size: 13px;
-        color: var(--muted);
-      }
       input[type="range"] {
         width: 100%;
         accent-color: var(--lime);
         height: 30px;
       }
-      /* Centred sliders (rudder, planes): filled from the centre outward, same
+      /* Centred sliders (diving planes): filled from the centre outward, same
          colour both ways. --fill-a/--fill-b are set by src/ui/centred-slider.ts. */
       input.centred {
         -webkit-appearance: none;
@@ -284,12 +276,18 @@
         background: var(--ink);
         border: 2px solid var(--bg);
       }
-      .ends {
-        display: flex;
-        justify-content: space-between;
-        font-size: 12px;
-        color: var(--muted);
-        margin: -2px 0 6px;
+      .rudderdial {
+        height: 130px;
+        cursor: pointer;
+      }
+      .grid5 {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 6px;
+        margin-bottom: 6px;
+      }
+      .grid5 button {
+        padding: 0 4px;
       }
       /* Planes: a vertical slider, rise at the top, dive at the bottom. */
       .depthctl {
@@ -440,6 +438,7 @@
           <p class="sub" style="margin-top: 6px">Pin: <span id="pin-position">none</span></p>
           <div class="row">
             <button type="button" id="report" class="primary" disabled>Report contact at pin</button>
+            <button type="button" id="clear-pin" disabled>Clear pin</button>
           </div>
           <p class="msg" id="report-result" role="status"></p>
         </section>
@@ -472,19 +471,20 @@
             <button type="button" data-course-step="1">+1°</button>
             <button type="button" data-course-step="10">+10°</button>
           </div>
-          <label class="rud" style="margin-top: 6px"
-            >Rudder
-            <input
-              type="range"
-              class="centred"
-              id="rudder"
-              min="-30"
-              max="30"
-              step="5"
-              value="0"
-              aria-label="Rudder angle, left negative, right positive"
-          /></label>
-          <div class="ends" aria-hidden="true"><span>◀ Left 30°</span><span>0</span><span>Right 30° ▶</span></div>
+          <p class="sub" style="margin: 10px 0 0">Rudder angle: click or drag the dial</p>
+          <div class="fig rudderdial">
+            <canvas
+              id="rudder-dial"
+              aria-label="Rudder angle indicator. Click or drag to order a rudder angle."
+            ></canvas>
+          </div>
+          <div class="grid5" role="group" aria-label="Rudder orders">
+            <button type="button" data-rudder="-20" title="Left 20° rudder (keyboard: A steps left)">L 20</button>
+            <button type="button" data-rudder="-10">L 10</button>
+            <button type="button" data-rudder="0" title="Amidships: rudder straight">0</button>
+            <button type="button" data-rudder="10">R 10</button>
+            <button type="button" data-rudder="20" title="Right 20° rudder (keyboard: D steps right)">R 20</button>
+          </div>
           <div class="row"><button type="button" id="hold-course">Hold current course</button></div>
         </section>
 
@@ -587,13 +587,13 @@
         </p>
         <p class="tips">
           <b>Steering and depth.</b> Order a course with the buttons or arrow keys (the autopilot steers), or take the
-          rudder yourself with the slider. For depth, order a depth (the autopilot holds it), or work the diving planes
-          yourself: up to rise, down to dive. Planes and rudder only bite when you're moving; at a stop, only slow
-          ballast changes work.
+          rudder yourself on the graduated rudder dial (click or drag it, or use the L/R buttons). For depth, order a
+          depth (the autopilot holds it), or work the diving planes yourself: up to rise, down to dive. Planes and
+          rudder only bite when you're moving; at a stop, only slow ballast changes work.
         </p>
         <p class="tips">
-          Keyboard: <kbd>←</kbd> <kbd>→</kbd> course 5°, <kbd>↑</kbd> <kbd>↓</kbd> engine order, <kbd>M</kbd> mark,
-          <kbd>Space</kbd> pause.
+          Keyboard: <kbd>←</kbd> <kbd>→</kbd> course 5°, <kbd>↑</kbd> <kbd>↓</kbd> engine order, <kbd>A</kbd>
+          <kbd>D</kbd> rudder 5° left/right, <kbd>M</kbd> mark, <kbd>Space</kbd> pause.
         </p>
         <div class="row" style="margin-top: 14px">
           <button type="button" id="start" class="primary">Take command</button>
