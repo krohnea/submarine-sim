@@ -100,13 +100,28 @@ test("the enemy sub keeps driving its circle for two hours", () => {
 test("a sub turns, changes depth and speed toward its orders at realistic rates", () => {
   const world = freshWorld();
   const player = world.getVessel("player");
-  player.orders = { speedKnots: 10, headingDeg: 150, depth: 120 };
+  player.orders = { speedKnots: 10, headingDeg: 150, rudderDeg: null, depth: 120 };
   world.advance(5);
   assert.ok(player.depth < 60, "can't drop 70 m in 5 seconds");
   world.advance(180);
   assert.ok(Math.abs(headingDifference(player.headingDeg, 150)) < 1, `heading ${player.headingDeg}`);
   assert.ok(Math.abs(player.depth - 120) < 3, `depth ${player.depth}`);
   assert.ok(Math.abs(player.speedKnots - 10) < 0.1, `speed ${player.speedKnots}`);
+});
+
+test("a fixed rudder turns the sub at a rate set by rudder angle and speed", () => {
+  const world = freshWorld();
+  const player = world.getVessel("player");
+  player.speedMps = 8 * 0.5144;
+  player.orders = { speedKnots: 8, headingDeg: 0, rudderDeg: 15, depth: 50 };
+  const start = player.headingDeg;
+  world.advance(10);
+  // Half rudder at full-rudder speed: 1 degree per second, to the right.
+  assert.ok(Math.abs(headingDifference(start, player.headingDeg) - 10) < 0.5, `turned ${player.headingDeg - start}`);
+  player.orders.rudderDeg = -30;
+  const mid = player.headingDeg;
+  world.advance(10);
+  assert.ok(Math.abs(headingDifference(mid, player.headingDeg) + 20) < 0.5, "full left rudder: 2 degrees per second");
 });
 
 test("the current pushes a stopped sub along", () => {
@@ -128,7 +143,7 @@ test("driving into the seamount runs aground and logs it", () => {
   player.y = mount.y;
   player.depth = 120;
   player.headingDeg = 90;
-  player.orders = { speedKnots: 8, headingDeg: 90, depth: 120 };
+  player.orders = { speedKnots: 8, headingDeg: 90, rudderDeg: null, depth: 120 };
   world.advance(20 * 60);
   assert.ok(player.grounded, "sub is aground");
   assert.equal(player.speedKnots, 0);

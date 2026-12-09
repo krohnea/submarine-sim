@@ -1,11 +1,33 @@
-# Submarine simulator: the hidden ocean (step 2)
+# Submarine simulator
 
 A browser submarine game played only through instruments. Under the hood there
-is a real, simulated 3D ocean. Players never see it; sensors read from it. This
-folder holds that hidden world and a **developer-only debug map** that shows it,
-so we can check that everything is real before building the sonar (step 3).
+is a real, simulated 3D ocean. Players never see it; sensors read from it.
+
+This repository holds:
+
+- **The playable prototype, "Find the circling sub"** (`src/game/`): passive
+  sonar waterfall, navigation chart, compass, helm and gauges. Find a hidden
+  enemy sub by listening, marking bearings and reporting its position.
+- **The hidden world** (`src/world/`): the simulated ocean and submarines.
+- **The sensors** (`src/sensors/`): the only way player screens learn anything
+  about the world.
+- **A developer-only debug map** (`src/debug/`): shows the hidden truth, so we
+  can check the sensors tell the truth. Players never see it.
+- **Shared drawing helpers** (`src/ui/`): colours, sharp canvases and the
+  seafloor chart picture, used by both the game and the debug map.
 
 The design doc is the source of truth for what the game should become.
+
+## How the code is organised
+
+```
+world  -->  sensors  -->  game screens        (players see only this side)
+  +----------------------> debug map          (developers only)
+```
+
+Screens never read the enemy's true position from the world. They get the
+sonar's output, the dead-reckoning position, and their own sub's gauges. The
+one exception is the debrief after a win, which deliberately reveals the truth.
 
 ## What's in the world
 
@@ -32,14 +54,38 @@ in metres below the surface, compass degrees (0 = north).
 - **Plain-data snapshots.** `world.snapshot()` returns positions as plain data
   that can be saved or sent over a network.
 
+## The sensors
+
+| Part | What it does | File |
+|---|---|---|
+| Acoustics | The passive sonar equation: source loudness minus spreading loss (20 log r), sea absorption (Thorp), the layer and terrain losses, minus sea noise and your own noise, plus the gains of the sonar. Textbook formulas; the single-number losses and gains are tuned for pace and live in `ACOUSTICS`. | `src/sensors/acoustics.ts` |
+| Passive sonar | Every 2 simulated seconds, listens in 360 one-degree slices and reports loudness above background, with random flicker, beam smearing and the deaf zone behind you (baffles). | `src/sensors/passive-sonar.ts` |
+| Navigation | Dead reckoning from your own speed and heading. It can't sense the current, so it drifts from the truth. | `src/sensors/navigation.ts` |
+
+## The prototype mission
+
+| Part | What it does | File |
+|---|---|---|
+| Game | One play session: world, sonar, navigation, mission and the waterfall history. | `src/game/game.ts` |
+| Mission | Bearing marks and reports. A report within 1 km of the enemy wins. | `src/game/mission.ts` |
+| Waterfall | Bearing across, time down, brightness = loudness. Click to set the bearing cursor. | `src/game/waterfall-view.ts` |
+| Chart | Charted seafloor, your estimated position and track, bearing lines, report pin. | `src/game/chart-view.ts` |
+| Compass | Heading card, ordered-course marker, rudder arc. | `src/game/compass-view.ts` |
+| Page and controls | Layout, briefing, debrief, helm buttons, keyboard. | `src/game/index.html`, `src/game/main.ts` |
+
+How a player wins: dive below the layer (about 60 m) so the enemy becomes
+audible, mark its bearing, drive a few kilometres across that line, mark again,
+and report where the lines cross. `tests/playthrough.test.ts` plays exactly this
+using only sensor data, so the mission is proven winnable.
+
 ## The debug map
 
 `src/debug/` draws the hidden truth: top-down depth chart with contour lines,
 both subs and their trails, the enemy's planned circle, and the straight line
 between the subs (teal = clear, coral dashed = seafloor in the way). Below it: a
 side-on slice between the subs with the water layers, and charts of temperature,
-salinity and sound speed by depth. The side panels show the true numbers sonar
-will later have to work out. Time can run at 1×, 10×, 60× or 300×.
+salinity and sound speed by depth. The side panels show the true numbers, including how loud the enemy
+is on your sonar right now. Time can run at 1×, 10×, 60× or 300×.
 
 It is a developer tool. Players never see it.
 
@@ -52,11 +98,11 @@ You need [Node.js](https://nodejs.org) 22 or newer. In a terminal, in this folde
 | `npm install` | Downloads the build tools (once). |
 | `npm test` | Runs the automatic checks of the world's physics and behaviour. |
 | `npm run check` | Checks the code for type mistakes. |
-| `npm run build` | Makes `dist/index.html`, the self-contained debug page. Open it in any browser. |
+| `npm run build` | Makes `dist/index.html` (the game) and `dist/debug.html` (the debug map). Each is one self-contained file; open it in any browser. |
 | `npm run bench` | Measures how much computer time the simulation needs. |
 | `npm run format` | Tidies code layout. |
 
-## Measured cost (step 2)
+## Measured cost
 
 The design doc promised to measure, not assume, that this is light enough for a
 browser. Results from `npm run bench` and the debug page in headless Chrome on
@@ -68,9 +114,11 @@ the development machine:
 | One simulated hour | about 32 ms of computer time |
 | Simulation per screen frame (at 10× speed) | about 0.015 ms (budget per frame at 60 fps: 16.7 ms) |
 | One sound-path check across 7 km including terrain | about 8 microseconds |
+| One passive sonar sweep (360 bearings) | about 0.12 ms; at 16× time compression that is 8 sweeps, about 1 ms, per real second |
 | Drawing the debug map per frame | about 1 ms |
 
 ## Not built yet
 
-Sonar (listening and pinging), the player's control panel, sound bending
-through layers, sea life, wrecks, and torpedoes. See the design doc's plan.
+Active sonar (pinging), hearing the sonar as sound, true sound bending through
+layers, an enemy that reacts to your noise, sea life, wrecks and torpedoes. See
+the design doc's plan.

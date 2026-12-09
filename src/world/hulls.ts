@@ -36,16 +36,20 @@ export const PLAYER_SUB_NOISE: NoiseProfile = {
   ],
 };
 
-/** The enemy sub: a bit louder, with a 60 Hz electrical hum and a different pump. */
+/**
+ * The enemy sub: an older, noisier design (on purpose, so the first prototype
+ * target can be heard from several kilometres), with a 60 Hz electrical hum
+ * and a different pump.
+ */
 export const ENEMY_SUB_NOISE: NoiseProfile = {
-  broadbandAt5KnotsDb: 118,
-  machineryFloorDb: 106,
+  broadbandAt5KnotsDb: 135,
+  machineryFloorDb: 122,
   cavitationOnsetSurfaceKnots: 4,
   cavitationExtraDb: 20,
   propellerBlades: 5,
   shaftRpmPerKnot: 9,
   machineryTonals: [
-    { hz: 60, levelDb: 114, label: "generator (60 Hz)" },
-    { hz: 210, levelDb: 106, label: "coolant pump" },
+    { hz: 60, levelDb: 130, label: "generator (60 Hz)" },
+    { hz: 210, levelDb: 122, label: "coolant pump" },
   ],
 };

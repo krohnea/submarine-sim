@@ -5,7 +5,7 @@
  *   A Vessel only knows how to follow orders (speed, heading, depth). A
  *   controller decides those orders each tick:
  *     - HoldController: keeps whatever orders were last given. Used for the
- *       player's sub until the helm controls exist (step 3); the debug page's
+ *       player's sub: the game's helm and the debug page's
  *       developer sliders change its orders directly.
  *     - CircleController: an autopilot that drives a fixed circle on the map,
  *       steering against the current so the circle doesn't drift. Used for the

@@ -7,6 +7,7 @@
  *   plain numbers. Run it with:  npm run bench
  */
 
+import { PassiveSonar } from "../src/sensors/passive-sonar.ts";
 import { CIRCLING_SUB_SCENARIO, World } from "../src/world/index.ts";
 
 const time = (fn: () => void): number => {
@@ -38,3 +39,10 @@ const rangeKm = world.soundPath(player, enemy).horizontalRange / 1000;
 console.log(
   `Sound-path check (${rangeKm.toFixed(1)} km, incl. terrain walk): ${((pathMs / queries) * 1000).toFixed(1)} microseconds each`,
 );
+
+const sonar = new PassiveSonar(world, "player");
+const sweeps = 1_000;
+const sweepMs = time(() => {
+  for (let i = 0; i < sweeps; i++) sonar.sweep();
+});
+console.log(`One passive sonar sweep (360 bearings):  ${((sweepMs / sweeps) * 1000).toFixed(0)} microseconds`);

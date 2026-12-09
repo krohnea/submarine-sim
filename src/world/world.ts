@@ -9,7 +9,7 @@
  *
  *   It is the single source of truth. Nothing here draws anything. Screens
  *   never read the world directly: the debug map does (it is a developer
- *   tool), and in step 3 the player's instruments will ask "sensor" code,
+ *   tool), while the player's instruments ask "sensor" code (src/sensors),
  *   which asks the world. Keeping the world separate from screens is what
  *   lets it move to a shared server later for multiplayer.
  *
@@ -41,7 +41,7 @@ export interface WorldEvent {
 
 /**
  * Geometry of the straight path between two points, as sensors will need it.
- * (How loud a sound is at the far end comes in step 3, built on top of this.)
+ * (How loud a sound is at the far end is worked out in src/sensors/acoustics.ts.)
  */
 export interface SoundPathInfo {
   horizontalRange: number;
@@ -81,6 +81,11 @@ export class World {
   readonly controllers = new Map<string, Controller>();
   readonly history = new Map<string, Position[]>();
   readonly events: WorldEvent[] = [];
+  /**
+   * Functions called after every tick. Sensors use this to sample the world
+   * at exact simulated times, however fast the game clock is running.
+   */
+  readonly tickListeners: ((world: World, dt: number) => void)[] = [];
 
   /** Simulated time since the scenario started, in seconds. */
   timeSeconds = 0;
@@ -150,6 +155,7 @@ export class World {
     }
     this.timeSeconds += dt;
     if (this.timeSeconds >= this.nextHistoryTime) this.recordHistory();
+    for (const listener of this.tickListeners) listener(this, dt);
   }
 
   /** Describe the straight sound path from a source point to a listener point. */

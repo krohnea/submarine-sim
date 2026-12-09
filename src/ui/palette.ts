@@ -1,8 +1,8 @@
 /**
- * palette.ts — colours shared by every part of the debug map.
+ * palette.ts — colours shared by the debug map and the player's screens.
  *
  * Plain-language summary:
- *   One place for colours, so the map, the cross-section and the charts
+ *   One place for colours, so every map, chart and display
  *   always agree (the enemy is always the same coral, deep water always the
  *   same dark blue). Change a colour here and it changes everywhere.
  */

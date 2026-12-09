@@ -15,8 +15,8 @@
  */
 
 import { BOTTOM_TYPES, type World } from "../world/index.ts";
-import { trackCanvasSize, type SizedCanvas } from "./canvas.ts";
-import { BOTTOM_COLORS, COLORS, temperatureColor } from "./palette.ts";
+import { trackCanvasSize, type SizedCanvas } from "../ui/canvas.ts";
+import { BOTTOM_COLORS, COLORS, temperatureColor } from "../ui/palette.ts";
 
 const MARGIN = { left: 44, right: 12, top: 14, bottom: 24 };
 

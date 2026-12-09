@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!doctype html>
 <!--
   index.html — page layout for the developer debug map.
 
@@ -9,166 +9,424 @@
     APP_SCRIPT marker near the bottom, producing one self-contained file.
 -->
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hidden ocean debug map</title>
-<meta name="claude:search" content="A developer debug map for a browser submarine simulator. It shows the hidden, truly simulated ocean from above and in cross-section: seafloor depth chart, water temperature layers, your sub and an enemy sub driving a circle, plus true readouts, time controls and a simple helm. Similar to a bathymetric chart or a sonar test bench.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-<style>
-/*
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hidden ocean debug map</title>
+    <meta
+      name="claude:search"
+      content="A developer debug map for a browser submarine simulator. It shows the hidden, truly simulated ocean from above and in cross-section: seafloor depth chart, water temperature layers, your sub and an enemy sub driving a circle, plus true readouts, time controls and a simple helm. Similar to a bathymetric chart or a sonar test bench."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /*
   VOICE: a calm engineering instrument; exact numbers, little decoration.
   IDEA: a hydrographic survey sheet laid on a plotting table at night.
   PICTURE: the live depth chart with both subs, filling the left of the first screen.
   COLOUR and TYPE: deep sea-green ground, bathymetric blues; white = your sub, coral = enemy, lime = water layer; IBM Plex Sans with tabular numbers.
   LAYOUT: chart left, truth readouts right; cross-section and water charts below; stacks on narrow screens.
 */
-:root{color-scheme:dark;--bg:#0b1a1e;--panel:#10252b;--line:rgba(230,238,240,.12);--ink:#e6eef0;--muted:#8fa6ad;--player:#f4f7f2;--enemy:#ff7a59;--layer:#c8e66f;--clear:#6fd3c1}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
-header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding:16px max(3vw,14px) 12px;border-bottom:1px solid var(--line)}
-h1{font-size:clamp(22px,3vw,32px);line-height:1.05;margin:0;font-weight:600;text-wrap:balance}
-.note{margin:4px 0 0;color:var(--muted);font-size:14px}
-.note strong{color:var(--layer);font-weight:500}
-.controls{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.clock{font-size:22px;font-weight:500;margin-right:8px;min-width:5.5ch}
-button{font:inherit;font-size:14px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;min-height:40px;padding:0 12px;cursor:pointer}
-button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-button:focus-visible,input:focus-visible{outline:2px solid var(--layer);outline-offset:2px}
-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,400px);gap:16px;padding:16px max(3vw,14px);max-width:1400px;margin:0 auto}
-.mapbox{position:relative;width:min(100%,calc(100vh - 130px));min-width:min(100%,420px);aspect-ratio:1;margin-inline:auto;border-radius:8px;overflow:hidden;background:#09161c}
-.mapbox canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
-.under{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;color:var(--muted);font-size:13px;margin-top:8px}
-.under label{display:flex;gap:6px;align-items:center;cursor:pointer}
-aside{display:flex;flex-direction:column;gap:14px}
-section{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
-h2{font-size:15px;font-weight:600;margin:0 0 6px;display:flex;align-items:center;gap:8px}
-.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
-dl{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:2px 10px;margin:0;font-size:13.5px}
-dt{color:var(--muted)}dd{margin:0}
-.alert{color:var(--enemy);font-weight:600}
-.helm label{display:grid;grid-template-columns:5em minmax(0,1fr) 4.5em;gap:8px;align-items:center;font-size:13.5px;color:var(--muted);min-height:36px}
-.helm output{color:var(--ink);text-align:right}
-input[type=range]{width:100%;accent-color:var(--player);height:28px}
-.hint{font-size:13px;color:var(--muted);margin:6px 0 0}
-ol{margin:0;padding-left:0;list-style:none;font-size:13px;color:var(--muted)}
-.lower{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px}
-.fig{position:relative;height:260px}.fig canvas{position:absolute;inset:0;width:100%;height:100%}
-@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}.lower{grid-template-columns:minmax(0,1fr)}.mapbox{width:100%;min-width:0}}
-</style>
-</head>
-<body>
-<header>
-  <div>
-    <h1>Hidden ocean: developer debug map</h1>
-    <p class="note"><strong>Developer view.</strong> This shows the true world. Players never see it; they get only instruments.</p>
-  </div>
-  <div class="controls" role="group" aria-label="Time controls">
-    <span class="clock" id="clock" title="Simulated time since start">0:00:00</span>
-    <button id="pause" type="button">Pause</button>
-    <button type="button" data-speed="1" title="Real time">1×</button>
-    <button type="button" data-speed="10" title="10 times faster than real">10×</button>
-    <button type="button" data-speed="60" title="One simulated minute per second">60×</button>
-    <button type="button" data-speed="300" title="Five simulated minutes per second">300×</button>
-    <button id="restart" type="button">Restart</button>
-  </div>
-</header>
+      :root {
+        color-scheme: dark;
+        --bg: #0b1a1e;
+        --panel: #10252b;
+        --line: rgba(230, 238, 240, 0.12);
+        --ink: #e6eef0;
+        --muted: #8fa6ad;
+        --player: #f4f7f2;
+        --enemy: #ff7a59;
+        --layer: #c8e66f;
+        --clear: #6fd3c1;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          15px/1.5 "IBM Plex Sans",
+          system-ui,
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+        overflow-x: clip;
+      }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px 24px;
+        align-items: center;
+        justify-content: space-between;
+        padding: 16px max(3vw, 14px) 12px;
+        border-bottom: 1px solid var(--line);
+      }
+      h1 {
+        font-size: clamp(22px, 3vw, 32px);
+        line-height: 1.05;
+        margin: 0;
+        font-weight: 600;
+        text-wrap: balance;
+      }
+      .note {
+        margin: 4px 0 0;
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .note strong {
+        color: var(--layer);
+        font-weight: 500;
+      }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+      }
+      .clock {
+        font-size: 22px;
+        font-weight: 500;
+        margin-right: 8px;
+        min-width: 5.5ch;
+      }
+      button {
+        font: inherit;
+        font-size: 14px;
+        color: var(--ink);
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        min-height: 40px;
+        padding: 0 12px;
+        cursor: pointer;
+      }
+      button[aria-pressed="true"] {
+        background: var(--ink);
+        color: var(--bg);
+        border-color: var(--ink);
+      }
+      button:focus-visible,
+      input:focus-visible {
+        outline: 2px solid var(--layer);
+        outline-offset: 2px;
+      }
+      main {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(300px, 400px);
+        gap: 16px;
+        padding: 16px max(3vw, 14px);
+        max-width: 1400px;
+        margin: 0 auto;
+      }
+      .mapbox {
+        position: relative;
+        width: min(100%, calc(100vh - 130px));
+        min-width: min(100%, 420px);
+        aspect-ratio: 1;
+        margin-inline: auto;
+        border-radius: 8px;
+        overflow: hidden;
+        background: #09161c;
+      }
+      .mapbox canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        cursor: crosshair;
+      }
+      .under {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 16px;
+        justify-content: space-between;
+        color: var(--muted);
+        font-size: 13px;
+        margin-top: 8px;
+      }
+      .under label {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        cursor: pointer;
+      }
+      aside {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      section {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 12px 14px;
+      }
+      h2 {
+        font-size: 15px;
+        font-weight: 600;
+        margin: 0 0 6px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        display: inline-block;
+      }
+      dl {
+        display: grid;
+        grid-template-columns: 7.5em minmax(0, 1fr);
+        gap: 2px 10px;
+        margin: 0;
+        font-size: 13.5px;
+      }
+      dt {
+        color: var(--muted);
+      }
+      dd {
+        margin: 0;
+      }
+      .alert {
+        color: var(--enemy);
+        font-weight: 600;
+      }
+      .helm label {
+        display: grid;
+        grid-template-columns: 5em minmax(0, 1fr) 4.5em;
+        gap: 8px;
+        align-items: center;
+        font-size: 13.5px;
+        color: var(--muted);
+        min-height: 36px;
+      }
+      .helm output {
+        color: var(--ink);
+        text-align: right;
+      }
+      input[type="range"] {
+        width: 100%;
+        accent-color: var(--player);
+        height: 28px;
+      }
+      .hint {
+        font-size: 13px;
+        color: var(--muted);
+        margin: 6px 0 0;
+      }
+      ol {
+        margin: 0;
+        padding-left: 0;
+        list-style: none;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .lower {
+        grid-column: 1/-1;
+        display: grid;
+        grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+        gap: 16px;
+      }
+      .fig {
+        position: relative;
+        height: 260px;
+      }
+      .fig canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      @media (max-width: 900px) {
+        main {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .lower {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .mapbox {
+          width: 100%;
+          min-width: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1>Hidden ocean: developer debug map</h1>
+        <p class="note">
+          <strong>Developer view.</strong> This shows the true world. Players never see it; they get only instruments.
+        </p>
+      </div>
+      <div class="controls" role="group" aria-label="Time controls">
+        <span class="clock" id="clock" title="Simulated time since start">0:00:00</span>
+        <button id="pause" type="button">Pause</button>
+        <button type="button" data-speed="1" title="Real time">1×</button>
+        <button type="button" data-speed="10" title="10 times faster than real">10×</button>
+        <button type="button" data-speed="60" title="One simulated minute per second">60×</button>
+        <button type="button" data-speed="300" title="Five simulated minutes per second">300×</button>
+        <button id="restart" type="button">Restart</button>
+      </div>
+    </header>
 
-<main>
-  <div>
-    <div class="mapbox"><canvas id="map" aria-label="Top-down chart of the hidden seafloor with both submarines"></canvas></div>
-    <div class="under">
-      <span id="hover">Hover over the map for depth and bottom type. Click to steer your sub there.</span>
-      <label><input type="checkbox" id="show-bottom"> Colour by bottom type</label>
-    </div>
-  </div>
+    <main>
+      <div>
+        <div class="mapbox">
+          <canvas id="map" aria-label="Top-down chart of the hidden seafloor with both submarines"></canvas>
+        </div>
+        <div class="under">
+          <span id="hover">Hover over the map for depth and bottom type. Click to steer your sub there.</span>
+          <label><input type="checkbox" id="show-bottom" /> Colour by bottom type</label>
+        </div>
+      </div>
 
-  <aside>
-    <section aria-labelledby="h-player">
-      <h2 id="h-player"><span class="dot" style="background:var(--player)"></span>Your sub</h2>
-      <dl>
-        <dt>Position</dt><dd id="player-pos"></dd>
-        <dt>Depth</dt><dd id="player-depth"></dd>
-        <dt>Seafloor</dt><dd id="player-floor"></dd>
-        <dt>Heading</dt><dd id="player-heading"></dd>
-        <dt>Speed</dt><dd id="player-speed"></dd>
-        <dt>Water</dt><dd id="player-layer"></dd>
-        <dt>Pressure</dt><dd id="player-pressure"></dd>
-        <dt>Own noise</dt><dd id="player-noise"></dd>
-        <dt>Cavitating</dt><dd id="player-cav"></dd>
-        <dt>Hums</dt><dd id="player-hums"></dd>
-        <dt>Status</dt><dd id="player-status"></dd>
-      </dl>
-    </section>
+      <aside>
+        <section aria-labelledby="h-player">
+          <h2 id="h-player"><span class="dot" style="background: var(--player)"></span>Your sub</h2>
+          <dl>
+            <dt>Position</dt>
+            <dd id="player-pos"></dd>
+            <dt>Depth</dt>
+            <dd id="player-depth"></dd>
+            <dt>Seafloor</dt>
+            <dd id="player-floor"></dd>
+            <dt>Heading</dt>
+            <dd id="player-heading"></dd>
+            <dt>Speed</dt>
+            <dd id="player-speed"></dd>
+            <dt>Water</dt>
+            <dd id="player-layer"></dd>
+            <dt>Pressure</dt>
+            <dd id="player-pressure"></dd>
+            <dt>Own noise</dt>
+            <dd id="player-noise"></dd>
+            <dt>Cavitating</dt>
+            <dd id="player-cav"></dd>
+            <dt>Hums</dt>
+            <dd id="player-hums"></dd>
+            <dt>Status</dt>
+            <dd id="player-status"></dd>
+          </dl>
+        </section>
 
-    <section class="helm" aria-labelledby="h-helm">
-      <h2 id="h-helm">Developer helm (your sub)</h2>
-      <label>Heading <input type="range" id="helm-heading" min="0" max="359" step="1"><output id="helm-heading-value"></output></label>
-      <label>Speed <input type="range" id="helm-speed" min="0" max="25" step="1"><output id="helm-speed-value"></output></label>
-      <label>Depth <input type="range" id="helm-depth" min="0" max="450" step="5"><output id="helm-depth-value"></output></label>
-      <p class="hint">A stand-in for the real controls coming in step 3.</p>
-    </section>
+        <section class="helm" aria-labelledby="h-helm">
+          <h2 id="h-helm">Developer helm (your sub)</h2>
+          <label
+            >Heading <input type="range" id="helm-heading" min="0" max="359" step="1" /><output
+              id="helm-heading-value"
+            ></output
+          ></label>
+          <label
+            >Speed <input type="range" id="helm-speed" min="0" max="25" step="1" /><output
+              id="helm-speed-value"
+            ></output
+          ></label>
+          <label
+            >Depth <input type="range" id="helm-depth" min="0" max="450" step="5" /><output
+              id="helm-depth-value"
+            ></output
+          ></label>
+          <p class="hint">A quick developer stand-in; the game has the real helm.</p>
+        </section>
 
-    <section aria-labelledby="h-enemy">
-      <h2 id="h-enemy"><span class="dot" style="background:var(--enemy)"></span>Enemy sub</h2>
-      <dl>
-        <dt>Position</dt><dd id="enemy-pos"></dd>
-        <dt>Depth</dt><dd id="enemy-depth"></dd>
-        <dt>Heading</dt><dd id="enemy-heading"></dd>
-        <dt>Speed</dt><dd id="enemy-speed"></dd>
-        <dt>Water</dt><dd id="enemy-layer"></dd>
-        <dt>Own noise</dt><dd id="enemy-noise"></dd>
-        <dt>Hums</dt><dd id="enemy-hums"></dd>
-        <dt>Status</dt><dd id="enemy-status"></dd>
-      </dl>
-    </section>
+        <section aria-labelledby="h-enemy">
+          <h2 id="h-enemy"><span class="dot" style="background: var(--enemy)"></span>Enemy sub</h2>
+          <dl>
+            <dt>Position</dt>
+            <dd id="enemy-pos"></dd>
+            <dt>Depth</dt>
+            <dd id="enemy-depth"></dd>
+            <dt>Heading</dt>
+            <dd id="enemy-heading"></dd>
+            <dt>Speed</dt>
+            <dd id="enemy-speed"></dd>
+            <dt>Water</dt>
+            <dd id="enemy-layer"></dd>
+            <dt>Own noise</dt>
+            <dd id="enemy-noise"></dd>
+            <dt>Hums</dt>
+            <dd id="enemy-hums"></dd>
+            <dt>Status</dt>
+            <dd id="enemy-status"></dd>
+          </dl>
+        </section>
 
-    <section aria-labelledby="h-between">
-      <h2 id="h-between"><span class="dot" style="background:var(--clear)"></span>Between the subs</h2>
-      <dl>
-        <dt>Range</dt><dd id="between-range"></dd>
-        <dt>Bearing</dt><dd id="between-bearing"></dd>
-        <dt>Seafloor</dt><dd id="between-terrain"></dd>
-        <dt>Layer</dt><dd id="between-layer"></dd>
-        <dt>Sound takes</dt><dd id="between-time"></dd>
-      </dl>
-    </section>
-  </aside>
+        <section aria-labelledby="h-between">
+          <h2 id="h-between"><span class="dot" style="background: var(--clear)"></span>Between the subs</h2>
+          <dl>
+            <dt>Range</dt>
+            <dd id="between-range"></dd>
+            <dt>Bearing</dt>
+            <dd id="between-bearing"></dd>
+            <dt>Seafloor</dt>
+            <dd id="between-terrain"></dd>
+            <dt>Layer</dt>
+            <dd id="between-layer"></dd>
+            <dt>Sound takes</dt>
+            <dd id="between-time"></dd>
+            <dt>Your sonar</dt>
+            <dd
+              id="between-sonar"
+              title="Signal excess: how far above the background noise the enemy is on your sonar"
+            ></dd>
+          </dl>
+        </section>
+      </aside>
 
-  <div class="lower">
-    <section aria-labelledby="h-section">
-      <h2 id="h-section">Side view: a slice from your sub to the enemy</h2>
-      <div class="fig"><canvas id="section" aria-label="Cross-section of the water and seafloor between the two subs"></canvas></div>
-    </section>
-    <section aria-labelledby="h-water">
-      <h2 id="h-water"><span class="dot" style="background:var(--layer)"></span>Water column</h2>
-      <div class="fig"><canvas id="water" aria-label="Temperature, salinity and sound speed by depth"></canvas></div>
-    </section>
-    <section aria-labelledby="h-env">
-      <h2 id="h-env">Sea and weather</h2>
-      <dl>
-        <dt>Sea state</dt><dd id="env-sea"></dd>
-        <dt>Sea noise</dt><dd id="env-ambient"></dd>
-        <dt>Current</dt><dd id="env-current"></dd>
-        <dt>Sonic layer</dt><dd id="env-sld"></dd>
-        <dt>Seafloor</dt><dd id="env-floor"></dd>
-      </dl>
-    </section>
-    <section aria-labelledby="h-perf">
-      <h2 id="h-perf">Events and computer cost</h2>
-      <ol id="events"></ol>
-      <dl style="margin-top:8px">
-        <dt>World build</dt><dd id="perf-build"></dd>
-        <dt>Simulation</dt><dd><span id="perf-sim"></span> per frame</dd>
-        <dt>Drawing</dt><dd><span id="perf-draw"></span> per frame (debug only)</dd>
-        <dt>Ticks / sec</dt><dd id="perf-ticks"></dd>
-        <dt>Frames / sec</dt><dd id="perf-fps"></dd>
-      </dl>
-    </section>
-  </div>
-</main>
-<!-- APP_SCRIPT -->
-</body>
+      <div class="lower">
+        <section aria-labelledby="h-section">
+          <h2 id="h-section">Side view: a slice from your sub to the enemy</h2>
+          <div class="fig">
+            <canvas id="section" aria-label="Cross-section of the water and seafloor between the two subs"></canvas>
+          </div>
+        </section>
+        <section aria-labelledby="h-water">
+          <h2 id="h-water"><span class="dot" style="background: var(--layer)"></span>Water column</h2>
+          <div class="fig">
+            <canvas id="water" aria-label="Temperature, salinity and sound speed by depth"></canvas>
+          </div>
+        </section>
+        <section aria-labelledby="h-env">
+          <h2 id="h-env">Sea and weather</h2>
+          <dl>
+            <dt>Sea state</dt>
+            <dd id="env-sea"></dd>
+            <dt>Sea noise</dt>
+            <dd id="env-ambient"></dd>
+            <dt>Current</dt>
+            <dd id="env-current"></dd>
+            <dt>Sonic layer</dt>
+            <dd id="env-sld"></dd>
+            <dt>Seafloor</dt>
+            <dd id="env-floor"></dd>
+          </dl>
+        </section>
+        <section aria-labelledby="h-perf">
+          <h2 id="h-perf">Events and computer cost</h2>
+          <ol id="events"></ol>
+          <dl style="margin-top: 8px">
+            <dt>World build</dt>
+            <dd id="perf-build"></dd>
+            <dt>Simulation</dt>
+            <dd><span id="perf-sim"></span> per frame</dd>
+            <dt>Drawing</dt>
+            <dd><span id="perf-draw"></span> per frame (debug only)</dd>
+            <dt>Ticks / sec</dt>
+            <dd id="perf-ticks"></dd>
+            <dt>Frames / sec</dt>
+            <dd id="perf-fps"></dd>
+          </dl>
+        </section>
+      </div>
+    </main>
+    <!-- APP_SCRIPT -->
+  </body>
 </html>

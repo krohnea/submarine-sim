@@ -3,12 +3,13 @@
  * the geometry between them, the weather, recent events and performance.
  *
  * Plain-language summary:
- *   These are the hidden "answers" that the player's sensors will later try
- *   to work out. Seeing them here lets us check that the sonar (step 3) is
+ *   These are the hidden "answers" that the player's sensors try to work
+ *   out. Seeing them here lets us check that the sonar is
  *   telling the truth. Values are written into the page as plain text, never
  *   as HTML, so nothing in them can break the page.
  */
 
+import { PassiveSonar } from "../sensors/passive-sonar.ts";
 import { BOTTOM_TYPES, mpsToKnots, type Vessel, type World } from "../world/index.ts";
 
 /** Timing figures measured by main.ts, shown in the performance panel. */
@@ -38,6 +39,7 @@ export function formatClock(seconds: number): string {
 export function updateReadouts(world: World, stats: PerformanceStats): void {
   for (const vessel of world.vessels) updateVessel(world, vessel);
   updateBetween(world);
+  updateSonarCheck(world);
   updateEnvironment(world);
   updateEvents(world);
   set("perf-sim", `${stats.simulationMsPerFrame.toFixed(3)} ms`);
@@ -87,6 +89,23 @@ function updateBetween(world: World): void {
   document.getElementById("between-terrain")?.classList.toggle("alert", path.terrain.blocked);
   set("between-layer", path.acrossLayer ? "opposite sides of the layer" : "not separated by the layer");
   set("between-time", `${path.travelTimeSeconds.toFixed(1)} s`);
+}
+
+/** Sonar used only to report what the player's sonar should hear (no random flicker). */
+const sonarChecks = new WeakMap<World, PassiveSonar>();
+
+function updateSonarCheck(world: World): void {
+  const player = world.vessels.find((v) => v.side === "player");
+  const enemy = world.vessels.find((v) => v.side === "enemy");
+  if (!player || !enemy) return;
+  let sonar = sonarChecks.get(world);
+  if (!sonar) {
+    sonar = new PassiveSonar(world, player.id, () => 0.5);
+    sonarChecks.set(world, sonar);
+  }
+  const excess = sonar.signalExcessDb(enemy);
+  const verdict = excess >= 3 ? "clearly visible" : excess >= 0 ? "faint" : "buried in noise";
+  set("between-sonar", `${excess >= 0 ? "+" : ""}${excess.toFixed(1)} dB, ${verdict}`);
 }
 
 function updateEnvironment(world: World): void {
