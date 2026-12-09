@@ -128,6 +128,8 @@ export class Vessel implements Position {
   verticalSpeedMps = 0;
   /** Turn rate actually being made, degrees per second, positive = turning right. */
   turnRateDeg = 0;
+  /** Rudder angle actually applied (by the player or the autopilot), degrees, positive = right. */
+  rudderAngleDeg = 0;
   grounded = false;
 
   orders: VesselOrders;
@@ -188,14 +190,14 @@ export class Vessel implements Position {
     // Steering: the rudder needs water flowing past it, so turning is weaker when slow.
     const rudderEffect = clamp(this.speedKnots / p.fullRudderSpeedKnots, 0, 1);
     const maxTurn = p.maxTurnRateDeg * rudderEffect;
-    if (this.orders.rudderDeg === null) {
-      // Autopilot: turn toward the ordered course, easing off as it gets close.
-      const headingError = headingDifference(this.headingDeg, this.orders.headingDeg);
-      this.turnRateDeg = clamp(headingError * 0.5, -maxTurn, maxTurn);
-    } else {
-      // Manual rudder: turn rate is proportional to rudder angle.
-      this.turnRateDeg = clamp(this.orders.rudderDeg / FULL_RUDDER_DEG, -1, 1) * maxTurn;
-    }
+    // Rudder angle: set by the player, or by the autopilot, which aims for a
+    // turn rate of half a degree per second per degree off course, easing
+    // off as it gets close.
+    const headingError = headingDifference(this.headingDeg, this.orders.headingDeg);
+    const autopilotRudder = ((headingError * 0.5) / p.maxTurnRateDeg) * FULL_RUDDER_DEG;
+    this.rudderAngleDeg = clamp(this.orders.rudderDeg ?? autopilotRudder, -FULL_RUDDER_DEG, FULL_RUDDER_DEG);
+    // Turn rate is proportional to rudder angle (and to speed, via maxTurn).
+    this.turnRateDeg = (this.rudderAngleDeg / FULL_RUDDER_DEG) * maxTurn;
     this.headingDeg = normalizeHeading(this.headingDeg + this.turnRateDeg * dt);
 
     // Depth: diving planes work with speed; ballast alone is slow.
