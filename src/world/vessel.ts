@@ -85,6 +85,8 @@ export interface NoiseSignature {
 
 /** Rudder angle (degrees) that gives the fastest turn. Real subs use about 30-35. */
 export const FULL_RUDDER_DEG = 30;
+/** Diving-plane angle (degrees) that gives the fastest depth change. */
+export const FULL_PLANES_DEG = 20;
 
 /** What a sub is currently trying to do. */
 export interface VesselOrders {
@@ -96,7 +98,14 @@ export interface VesselOrders {
    * autopilot steer to `headingDeg`. A fixed rudder keeps turning in circles.
    */
   rudderDeg: number | null;
+  /** Depth to reach and hold automatically. Used when `planesDeg` is null. */
   depth: number;
+  /**
+   * Fixed diving-plane angle, the submarine's "elevator" (positive = dive,
+   * negative = rise), or null to let the autopilot hold `depth`. Like the
+   * rudder, planes only work with water flowing past them.
+   */
+  planesDeg: number | null;
 }
 
 export type VesselSide = "player" | "enemy";
@@ -146,6 +155,7 @@ export class Vessel implements Position {
       headingDeg: this.headingDeg,
       rudderDeg: null,
       depth: options.start.depth,
+      planesDeg: null,
     };
   }
 
@@ -163,8 +173,10 @@ export class Vessel implements Position {
       this.speedMps = 0;
       this.turnRateDeg = 0;
       this.verticalSpeedMps = 0;
-      // Ordering a shallower depth is how a grounded sub frees itself.
-      if (this.orders.depth < this.depth - 1) this.grounded = false;
+      // Ordering a shallower depth, or rise on the planes, frees a grounded sub.
+      const risingOnPlanes = this.orders.planesDeg !== null && this.orders.planesDeg < 0;
+      const shallowerOrdered = this.orders.planesDeg === null && this.orders.depth < this.depth - 1;
+      if (risingOnPlanes || shallowerOrdered) this.grounded = false;
       else return;
     }
 
@@ -188,8 +200,15 @@ export class Vessel implements Position {
 
     // Depth: diving planes work with speed; ballast alone is slow.
     const planesEffect = clamp(this.speedKnots / 4, 0, 1);
-    const maxDive = Math.max(p.ballastOnlyDiveRateMps, p.maxDiveRateMps * planesEffect);
-    this.verticalSpeedMps = clamp((this.orders.depth - this.depth) * 0.05, -maxDive, maxDive);
+    if (this.orders.planesDeg === null) {
+      // Depth autopilot: planes plus ballast, easing off near the ordered depth.
+      const maxDive = Math.max(p.ballastOnlyDiveRateMps, p.maxDiveRateMps * planesEffect);
+      this.verticalSpeedMps = clamp((this.orders.depth - this.depth) * 0.05, -maxDive, maxDive);
+    } else {
+      // Manual planes: depth rate is proportional to plane angle and to speed.
+      const planes = clamp(this.orders.planesDeg / FULL_PLANES_DEG, -1, 1);
+      this.verticalSpeedMps = planes * p.maxDiveRateMps * planesEffect;
+    }
     this.depth = Math.max(0, this.depth + this.verticalSpeedMps * dt);
 
     // Horizontal movement: own speed along the heading, plus the current.
