@@ -153,14 +153,38 @@ function showSonar(which: "passive" | "active"): void {
 byId("tab-passive").addEventListener("click", () => showSonar("passive"));
 byId("tab-active").addEventListener("click", () => showSonar("active"));
 
+// Centre bearing of the true-bearing waterfall (relative mode always centres on the bow).
+const centreInput = byId<HTMLInputElement>("wf-centre");
+const centreControls = [
+  centreInput,
+  ...document.querySelectorAll<HTMLButtonElement>("[data-wf-centre], #wf-centre-cursor, #wf-centre-heading"),
+];
+function centreWaterfall(bearing: number): void {
+  waterfall.setCentre(bearing);
+  centreInput.value = String(waterfall.centreBearing).padStart(3, "0");
+}
+centreInput.addEventListener("change", () => {
+  const value = Number(centreInput.value);
+  centreWaterfall(Number.isFinite(value) ? value : 180);
+});
+for (const b of document.querySelectorAll<HTMLButtonElement>("[data-wf-centre]")) {
+  b.addEventListener("click", () => centreWaterfall(Number(b.dataset.wfCentre)));
+}
+byId("wf-centre-cursor").addEventListener("click", () => {
+  if (waterfall.cursorBearing === null) setText("cursor-bearing", "click the waterfall first");
+  else centreWaterfall(waterfall.cursorBearing + 0.5);
+});
+byId("wf-centre-heading").addEventListener("click", () => centreWaterfall(game.own.headingDeg));
+
 byId<HTMLInputElement>("relative").addEventListener("change", (e) => {
   const relative = (e.target as HTMLInputElement).checked;
   waterfall.setRelative(relative);
+  for (const el of centreControls) el.disabled = relative;
   setText(
     "wf-help",
     relative
       ? "Across: relative bearing, your bow at the centre (it shifts when you turn). Down: time, newest at top. Coral strips = your baffles (deaf zone)."
-      : "Across: true bearing. Down: time, newest at top. Bright = loud. Coral strip = your baffles (deaf zone).",
+      : "Across: true bearing, with the bearing you choose below in the middle. Down: time, newest at top. Bright = loud. Coral strip = your baffles (deaf zone).",
   );
 });
 

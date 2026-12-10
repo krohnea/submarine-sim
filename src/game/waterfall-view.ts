@@ -2,7 +2,9 @@
  * waterfall-view.ts — the passive sonar "waterfall" display.
  *
  * Plain-language summary:
- *   Across: compass bearing, 000° to 359° (true, like the chart). An optional
+ *   Across: compass bearing (true, like the chart), all the way round. The
+ *   player chooses which true bearing sits in the centre (default 180°, so
+ *   000° is at the left edge); everything else wraps round. An optional
  *   relative mode instead puts your bow in the centre (000 = dead ahead,
  *   090 = off your right side, 180 = astern at both edges): then your own
  *   turns slide contacts sideways, but the baffles stay put.
@@ -44,6 +46,8 @@ export class WaterfallView {
   onCursor: (bearing: number) => void = () => {};
   /** Show relative bearing (bow at centre) instead of true bearing. */
   private relative = false;
+  /** True bearing shown in the centre in true mode (degrees, 0-359). */
+  private trueCentre = 180;
   private readonly surface: SizedCanvas;
   /** Off-screen image: one pixel per degree across, one row per sweep. */
   private readonly history = document.createElement("canvas");
@@ -63,7 +67,7 @@ export class WaterfallView {
       // The cursor is always kept as a TRUE bearing, whichever way it's shown.
       this.cursorBearing = this.relative
         ? normalizeHeading(Math.round(this.game.own.headingDeg) + column - 180)
-        : normalizeHeading(column);
+        : normalizeHeading(this.trueCentre + column - 180);
       this.onCursor(this.cursorBearing);
       this.draw();
     });
@@ -78,6 +82,21 @@ export class WaterfallView {
   /** Switch between true and relative bearing, redrawing the whole history. */
   setRelative(relative: boolean): void {
     this.relative = relative;
+    this.repaint();
+  }
+
+  /** The true bearing shown in the centre (true mode). */
+  get centreBearing(): number {
+    return this.trueCentre;
+  }
+
+  /** Choose which true bearing sits in the centre (true mode), redrawing the whole history. */
+  setCentre(bearingDeg: number): void {
+    this.trueCentre = normalizeHeading(Math.round(bearingDeg));
+    this.repaint();
+  }
+
+  private repaint(): void {
     this.clear();
     this.game.sweeps.forEach((sweep, rowIndex) => this.paintRow(sweep, rowIndex));
     this.draw();
@@ -96,7 +115,7 @@ export class WaterfallView {
       // In relative mode each row uses the heading the sub had at that moment.
       const bin = this.relative
         ? Math.floor(normalizeHeading(sweep.ownHeadingDeg + column - 180 + 0.5)) % BEARING_BINS
-        : column;
+        : (this.trueCentre + column - 180 + 360) % BEARING_BINS;
       const [r, g, b] = shade(sweep.levels[bin]);
       this.row.data[column * 4] = r;
       this.row.data[column * 4 + 1] = g;
@@ -119,7 +138,7 @@ export class WaterfallView {
     const heading = this.game.own.headingDeg;
     /** Screen position of a TRUE bearing in the current display mode. */
     const x = (bearing: number) =>
-      ((this.relative ? normalizeHeading(bearing - heading + 180) : bearing) / 360) * width;
+      (normalizeHeading(bearing - (this.relative ? heading : this.trueCentre) + 180) / 360) * width;
     /** Screen position of a display column (0-360 across). */
     const col = (c: number) => (c / 360) * width;
 
@@ -128,7 +147,7 @@ export class WaterfallView {
     ctx.fillRect(0, AXIS_HEIGHT, width, BAFFLE_STRIP);
     ctx.fillStyle = "rgba(255, 122, 89, 0.55)";
     for (let c = 0; c < 360; c++) {
-      const trueBearing = this.relative ? heading + c - 180 + 0.5 : c + 0.5;
+      const trueBearing = (this.relative ? heading : this.trueCentre) + c - 180 + 0.5;
       if (Math.abs(headingDifference(heading, trueBearing)) > 180 - ACOUSTICS.baffleHalfWidthDeg) {
         ctx.fillRect(col(c), AXIS_HEIGHT, col(c + 1) - col(c) + 0.5, BAFFLE_STRIP);
       }
@@ -140,11 +159,13 @@ export class WaterfallView {
     ctx.font = "11px 'IBM Plex Sans', system-ui, sans-serif";
     ctx.textAlign = "center";
     const step = width < 480 ? 60 : 30;
-    for (let c = 0; c < 360; c += step) {
+    for (let b = 0; b < 360; b += step) {
       // Relative labels count clockwise from the bow, which sits at the centre.
-      const label = this.relative ? normalizeHeading(c - 180) : c;
+      // True labels sit on round bearings, wherever the chosen centre puts them.
+      const label = this.relative ? normalizeHeading(b - 180) : b;
+      const c = this.relative ? b : normalizeHeading(b - this.trueCentre + 180);
       ctx.fillStyle = "#8fa6ad";
-      ctx.fillText(String(label).padStart(3, "0"), Math.max(12, col(c)), 14);
+      ctx.fillText(String(label).padStart(3, "0"), Math.min(width - 12, Math.max(12, col(c))), 14);
       ctx.fillStyle = "rgba(230, 238, 240, 0.25)";
       ctx.fillRect(col(c), AXIS_HEIGHT - 4, 1, 4);
     }

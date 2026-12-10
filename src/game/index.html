@@ -455,6 +455,16 @@
         width: 16px;
         height: 16px;
       }
+      input.num {
+        width: 5.5em;
+        min-height: 40px;
+        font: inherit;
+        color: var(--ink);
+        background: #0c1d22;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 0 8px;
+      }
       .missions {
         display: grid;
         gap: 10px;
@@ -553,7 +563,8 @@
 
           <div id="panel-passive" role="tabpanel" aria-labelledby="tab-passive">
             <p class="sub" id="wf-help">
-              Across: true bearing. Down: time, newest at top. Bright = loud. Coral strip = your baffles (deaf zone).
+              Across: true bearing, with the bearing you choose below in the middle. Down: time, newest at top. Bright =
+              loud. Coral strip = your baffles (deaf zone).
             </p>
             <div class="fig wf">
               <canvas
@@ -574,6 +585,38 @@
               </button>
               <button type="button" id="undo-mark" title="Remove the last bearing line from the chart">
                 Undo mark
+              </button>
+            </div>
+            <div class="row" style="margin-top: 6px" role="group" aria-label="Waterfall centre bearing">
+              <label
+                class="check"
+                for="wf-centre"
+                title="Which true bearing sits in the middle of the waterfall. Everything else wraps round the edges."
+                >Centre on</label
+              >
+              <input
+                type="number"
+                id="wf-centre"
+                min="0"
+                max="359"
+                step="1"
+                value="180"
+                class="num"
+                title="Type a true bearing (000-359) to put in the middle of the waterfall"
+              />
+              <button type="button" data-wf-centre="0" title="Put north (000°) in the middle">000</button>
+              <button type="button" data-wf-centre="90" title="Put east (090°) in the middle">090</button>
+              <button type="button" data-wf-centre="180" title="Put south (180°) in the middle (the default)">
+                180
+              </button>
+              <button type="button" data-wf-centre="270" title="Put west (270°) in the middle">270</button>
+              <button type="button" id="wf-centre-cursor" title="Put the cursor bearing in the middle">Cursor</button>
+              <button
+                type="button"
+                id="wf-centre-heading"
+                title="Put your current heading in the middle (it stays put when you turn)"
+              >
+                Heading
               </button>
             </div>
             <label
