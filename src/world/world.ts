@@ -23,6 +23,7 @@ import { SeaSurface } from "./surface.ts";
 import { Terrain, type TerrainLineCheck } from "./terrain.ts";
 import { bearingTo, horizontalDistance, slantDistance, type Position } from "./units.ts";
 import { Vessel } from "./vessel.ts";
+import { Wreck } from "./wreck.ts";
 import { WaterColumn, type WaterLayerName } from "./water.ts";
 
 /** Length of one simulation tick, in seconds. */
@@ -33,6 +34,19 @@ const HISTORY_INTERVAL_SECONDS = 10;
 const HISTORY_MAX_POINTS = 720;
 
 /** Something noteworthy that happened, for the debug log and later replays. */
+/**
+ * A loud, sudden sound put into the water (a sonar ping, later torpedo
+ * launches and the like). Recorded so that, later, other subs can hear it.
+ */
+export interface Transient {
+  timeSeconds: number;
+  sourceId: string;
+  kind: "ping" | "fathometer";
+  /** Source level, dB re 1 micropascal at 1 m. */
+  levelDb: number;
+  frequencyHz: number;
+}
+
 export interface WorldEvent {
   timeSeconds: number;
   vesselId: string;
@@ -75,6 +89,14 @@ export interface WorldSnapshot {
 export class World {
   readonly scenario: Scenario;
   readonly terrain: Terrain;
+  /**
+   * The seafloor as the player's chart shows it: the same as `terrain` except
+   * that uncharted features are missing. Only charts and navigation use this.
+   */
+  readonly chartTerrain: Terrain;
+  readonly wrecks: Wreck[];
+  /** Loud sounds made so far (pings etc.). */
+  readonly transients: Transient[] = [];
   readonly water: WaterColumn;
   readonly surface: SeaSurface;
   readonly vessels: Vessel[] = [];
@@ -96,6 +118,9 @@ export class World {
   constructor(scenario: Scenario) {
     this.scenario = scenario;
     this.terrain = new Terrain(scenario);
+    const anyUncharted = (scenario.outcrops ?? []).some((o) => !o.charted);
+    this.chartTerrain = anyUncharted ? new Terrain(scenario, { chartedOnly: true }) : this.terrain;
+    this.wrecks = (scenario.wrecks ?? []).map((spec) => new Wreck(spec, this.terrain));
     this.water = new WaterColumn(scenario.water, this.terrain.maxDepth);
     this.surface = new SeaSurface(scenario.seaState);
 
@@ -172,6 +197,17 @@ export class World {
       acrossLayer: this.water.isAcrossLayer(listener.depth, source.depth),
       travelTimeSeconds: slantRange / averageSpeed,
     };
+  }
+
+  /** Record a loud sound (see Transient). */
+  addTransient(t: Omit<Transient, "timeSeconds">): void {
+    this.transients.push({ ...t, timeSeconds: this.timeSeconds });
+  }
+
+  getWreck(id: string): Wreck {
+    const wreck = this.wrecks.find((w) => w.spec.id === id);
+    if (!wreck) throw new Error(`No wreck with id "${id}"`);
+    return wreck;
   }
 
   snapshot(): WorldSnapshot {

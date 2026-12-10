@@ -2,14 +2,16 @@
  * chart-view.ts — the player's navigation chart.
  *
  * Plain-language summary:
- *   Like a real navigator's chart: it shows the charted seafloor (depth
- *   colours and contour lines), but NOT where anyone really is. On it:
+ *   Like a real navigator's chart: it shows the CHARTED seafloor (depth
+ *   colours and contour lines), which may be missing features that exist in
+ *   the real world, and it never shows where anyone really is. On it:
  *     - your estimated position (dead reckoning) and estimated track, which
  *       slowly drift from the truth because of the unseen current
  *     - the bearing lines you've marked from the sonar, drawn from where you
  *       thought you were at the time
  *     - the cursor bearing as a faint dashed line from your current estimate
  *     - your report pin, and earlier reports that didn't find anything
+ *     - the mission's search area, if it has one (dashed box)
  *   Clicking the chart moves the report pin.
  */
 
@@ -22,7 +24,7 @@ import type { Game } from "./game.ts";
 const LINE_LENGTH_METRES = 40_000;
 
 export class ChartView {
-  game: Game;
+  private game: Game;
   /** Where the player has placed the report pin, in map metres. */
   pin: { x: number; y: number } | null = null;
   /** Bearing cursor from the waterfall, drawn as a preview line. */
@@ -33,7 +35,7 @@ export class ChartView {
 
   constructor(canvas: HTMLCanvasElement, game: Game) {
     this.game = game;
-    renderBathymetry(this.chart, game.world.terrain, { resolution: 480, brightness: 0.78 });
+    this.renderChart();
     this.surface = trackCanvasSize(canvas, () => this.draw());
     canvas.addEventListener("pointerdown", (e) => {
       const size = this.game.world.terrain.sizeMetres;
@@ -41,6 +43,19 @@ export class ChartView {
       this.onPin();
       this.draw();
     });
+  }
+
+  /** Switch to a new game (possibly a different map) and redraw the chart. */
+  setGame(game: Game): void {
+    this.game = game;
+    this.pin = null;
+    this.cursorBearing = null;
+    this.renderChart();
+    this.draw();
+  }
+
+  private renderChart(): void {
+    renderBathymetry(this.chart, this.game.world.chartTerrain, { resolution: 480, brightness: 0.78 });
   }
 
   private toScreen(x: number, y: number): [number, number] {
@@ -80,6 +95,19 @@ export class ChartView {
       ctx.stroke();
       ctx.fillText(`${km}`, gx + 2, height - 3);
       ctx.fillText(`${km}`, 2, gy - 2);
+    }
+
+    // Search area.
+    const area = this.game.definition.searchArea;
+    if (area) {
+      const [ax0, ay0] = this.toScreen(area.x0, area.y1);
+      const [ax1, ay1] = this.toScreen(area.x1, area.y0);
+      ctx.strokeStyle = "rgba(255, 179, 138, 0.8)";
+      ctx.setLineDash([6, 4]);
+      ctx.strokeRect(ax0, ay0, ax1 - ax0, ay1 - ay0);
+      ctx.setLineDash([]);
+      ctx.fillStyle = "rgba(255, 179, 138, 0.9)";
+      ctx.fillText("search area", ax0 + 4, ay0 + 12);
     }
 
     // Bearing lines, oldest faintest.

@@ -48,6 +48,35 @@ export interface CanyonSpec {
   halfWidth: number;
 }
 
+/**
+ * A small rocky outcrop on the seafloor. If `charted` is false it exists in the
+ * real world but is missing from the player's chart, as on real charts.
+ */
+export interface OutcropSpec {
+  x: number;
+  y: number;
+  /** Rough radius of the outcrop's base, metres. */
+  radius: number;
+  /** How far it rises above the surrounding seafloor, metres. */
+  height: number;
+  charted: boolean;
+}
+
+/** A sunken ship lying on the seafloor. Charted or not, like outcrops. */
+export interface WreckSpec {
+  id: string;
+  name: string;
+  x: number;
+  y: number;
+  /** Direction the bow points (compass degrees). */
+  headingDeg: number;
+  lengthMetres: number;
+  beamMetres: number;
+  /** How far the hull stands up off the seafloor. */
+  heightMetres: number;
+  charted: boolean;
+}
+
 /** Temperature and salinity at a few depths; the water model blends between them. */
 export interface WaterSpec {
   /** Temperature (deg C) and salinity (parts per thousand) at the surface. */
@@ -105,6 +134,10 @@ export interface Scenario {
   ridges: RidgeSpec[];
   seamounts: SeamountSpec[];
   canyons: CanyonSpec[];
+  /** Optional small rocky outcrops (some may be missing from the chart). */
+  outcrops?: OutcropSpec[];
+  /** Optional sunken ships. */
+  wrecks?: WreckSpec[];
   water: WaterSpec;
   /** Sea state on the standard 0 (glassy calm) to 6 (very rough) scale. */
   seaState: number;
@@ -177,6 +210,52 @@ export const CIRCLING_SUB_SCENARIO: Scenario = {
       performance: ATTACK_SUB_PERFORMANCE,
       noise: ENEMY_SUB_NOISE,
       controller: { kind: "circle", centerX: 16_000, centerY: 15_000, radius: 800, clockwise: true },
+    },
+  ],
+};
+
+/**
+ * Mission 1 map: the same sea area, searched for a sunken cargo ship.
+ * The wreck and several rocky outcrops are NOT on the player's chart; the
+ * outcrops are there so that "an echo where the chart shows nothing" is not
+ * by itself proof of the wreck. A finer seafloor grid (50 m) gives the small
+ * outcrops a proper shape.
+ */
+export const TREASURE_HUNT_SCENARIO: Scenario = {
+  ...CIRCLING_SUB_SCENARIO,
+  name: "Mission 1: sunken ship treasure hunt",
+  terrainCellMetres: 50,
+  // A gentler current than Mission 2: the wreck must be reported within
+  // 500 m, so navigation drift (about 280 m an hour here) must stay smaller.
+  water: { ...CIRCLING_SUB_SCENARIO.water, currentKnots: 0.15 },
+  outcrops: [
+    { x: 5_300, y: 13_900, radius: 220, height: 30, charted: false },
+    { x: 8_400, y: 16_800, radius: 260, height: 40, charted: false },
+    { x: 6_000, y: 17_700, radius: 180, height: 25, charted: false },
+    { x: 8_000, y: 13_200, radius: 200, height: 35, charted: false },
+    { x: 4_200, y: 16_200, radius: 240, height: 30, charted: false },
+  ],
+  wrecks: [
+    {
+      id: "wreck",
+      name: "Sunken cargo ship",
+      x: 6_700,
+      y: 15_300,
+      headingDeg: 35,
+      lengthMetres: 110,
+      beamMetres: 15,
+      heightMetres: 12,
+      charted: false,
+    },
+  ],
+  vessels: [
+    {
+      ...CIRCLING_SUB_SCENARIO.vessels[0],
+      x: 5_500,
+      y: 8_000,
+      depth: 100,
+      headingDeg: 0,
+      speedKnots: 4,
     },
   ],
 };

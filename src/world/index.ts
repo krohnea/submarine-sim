@@ -15,4 +15,5 @@ export * from "./vessel.ts";
 export * from "./hulls.ts";
 export * from "./controllers.ts";
 export * from "./world.ts";
+export * from "./wreck.ts";
 export * from "./random.ts";

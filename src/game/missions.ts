@@ -1,0 +1,53 @@
+/**
+ * missions.ts — the list of missions the player can choose from.
+ *
+ * Plain-language summary:
+ *   Each mission says which map to load (a scenario), what the player is
+ *   looking for (a vessel or a wreck), how close a report must be to count,
+ *   and a few presentation details. Adding a mission means adding an entry
+ *   here and its briefing text in index.html.
+ */
+
+import { CIRCLING_SUB_SCENARIO, TREASURE_HUNT_SCENARIO, type Scenario } from "../world/index.ts";
+
+export interface MissionDefinition {
+  id: "treasure" | "circling";
+  number: number;
+  title: string;
+  scenario: Scenario;
+  /** What the player must find: a vessel or a wreck, by its id in the scenario. */
+  target: { kind: "vessel" | "wreck"; id: string };
+  /** A report within this distance of the target counts as found. */
+  successRadiusMetres: number;
+  /** Area marked on the chart as "search here" (map metres), if any. */
+  searchArea?: { x0: number; y0: number; x1: number; y1: number };
+  /** Which sonar screen is shown first. */
+  startSonar: "passive" | "active";
+  /** What the target is called in messages. */
+  targetName: string;
+}
+
+export const MISSIONS: Record<MissionDefinition["id"], MissionDefinition> = {
+  treasure: {
+    id: "treasure",
+    number: 1,
+    title: "Sunken ship treasure hunt",
+    scenario: TREASURE_HUNT_SCENARIO,
+    target: { kind: "wreck", id: "wreck" },
+    // Generous next to a 110 m ship, because your own position estimate drifts too.
+    successRadiusMetres: 500,
+    searchArea: { x0: 3_000, y0: 12_000, x1: 10_000, y1: 19_000 },
+    startSonar: "active",
+    targetName: "the wreck",
+  },
+  circling: {
+    id: "circling",
+    number: 2,
+    title: "Find the circling sub",
+    scenario: CIRCLING_SUB_SCENARIO,
+    target: { kind: "vessel", id: "enemy" },
+    successRadiusMetres: 1_000,
+    startSonar: "passive",
+    targetName: "the enemy",
+  },
+};

@@ -8,7 +8,8 @@
  */
 
 import { PassiveSonar } from "../src/sensors/passive-sonar.ts";
-import { CIRCLING_SUB_SCENARIO, World } from "../src/world/index.ts";
+import { ActiveSonar, type PingSettings } from "../src/sensors/active-sonar.ts";
+import { CIRCLING_SUB_SCENARIO, TREASURE_HUNT_SCENARIO, World } from "../src/world/index.ts";
 
 const time = (fn: () => void): number => {
   const start = performance.now();
@@ -46,3 +47,21 @@ const sweepMs = time(() => {
   for (let i = 0; i < sweeps; i++) sonar.sweep();
 });
 console.log(`One passive sonar sweep (360 bearings):  ${((sweepMs / sweeps) * 1000).toFixed(0)} microseconds`);
+
+// Active sonar: one ping on the Mission 1 map, from the middle of the search box.
+const treasure = new World(TREASURE_HUNT_SCENARIO);
+Object.assign(treasure.getVessel("player"), { x: 6_500, y: 14_000, depth: 250 });
+const active = new ActiveSonar(treasure, "player");
+const settings: [string, PingSettings][] = [
+  ["low pitch, 4 km", { band: "low", power: "medium", beam: "wide", steerDeg: 0, rangeMetres: 4_000 }],
+  ["low pitch, 8 km", { band: "low", power: "medium", beam: "wide", steerDeg: 0, rangeMetres: 8_000 }],
+  ["high pitch, 2 km", { band: "high", power: "medium", beam: "wide", steerDeg: 0, rangeMetres: 2_000 }],
+  ["high pitch, 4 km", { band: "high", power: "medium", beam: "wide", steerDeg: 0, rangeMetres: 4_000 }],
+];
+for (const [label, s] of settings) {
+  active.ping(s); // warm up
+  const ms = time(() => {
+    for (let i = 0; i < 5; i++) active.ping(s);
+  });
+  console.log(`One active ping (${label}): ${(ms / 5).toFixed(0)} ms`);
+}

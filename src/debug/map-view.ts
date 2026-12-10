@@ -49,6 +49,13 @@ export class MapView {
     canvas.addEventListener("click", (e) => this.onPick(this.screenToWorld(e.offsetX, e.offsetY)));
   }
 
+  /** Show a different world (for example a new mission's map) and redraw its seafloor. */
+  setWorld(world: World): void {
+    this.world = world;
+    this.renderChart();
+    this.draw();
+  }
+
   /** Redraw the cached seafloor image (call after toggling bottom-type colours). */
   renderChart(): void {
     renderBathymetry(this.chart, this.world.terrain, {
@@ -66,6 +73,7 @@ export class MapView {
     ctx.drawImage(this.chart, 0, 0, width, height);
     this.drawGrid(size);
     this.drawEnemyPlan();
+    this.drawWrecks();
     for (const vessel of this.world.vessels) this.drawTrail(vessel);
     this.drawSoundLine();
     for (const vessel of this.world.vessels) this.drawVessel(vessel);
@@ -112,6 +120,31 @@ export class MapView {
       ctx.stroke();
       ctx.fillText(`${km}`, x + 3, this.surface.height - 4);
       ctx.fillText(`${km}`, 3, y - 3);
+    }
+  }
+
+  /** Sunken ships, drawn to scale (enlarged if too small to see) with a label. */
+  private drawWrecks(): void {
+    const { ctx } = this.surface;
+    for (const wreck of this.world.wrecks) {
+      const [cx, cy] = this.toScreen(wreck);
+      const corners = wreck.corners().map((c) => this.toScreen(c));
+      ctx.fillStyle = "#ffd166";
+      ctx.strokeStyle = "rgba(4, 14, 20, 0.9)";
+      ctx.beginPath();
+      corners.forEach(([x, y], i) => {
+        // Enlarge 3x around the centre so a 110 m hull is visible on a 24 km map.
+        const ex = cx + (x - cx) * 3;
+        const ey = cy + (y - cy) * 3;
+        if (i === 0) ctx.moveTo(ex, ey);
+        else ctx.lineTo(ex, ey);
+      });
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.font = "600 12px system-ui, sans-serif";
+      ctx.fillStyle = "#ffd166";
+      ctx.fillText(`${wreck.spec.name} · ${wreck.bottomDepth.toFixed(0)} m`, cx + 10, cy + 16);
     }
   }
 

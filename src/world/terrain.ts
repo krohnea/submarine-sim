@@ -55,7 +55,12 @@ export class Terrain {
   readonly minDepth: number;
   readonly maxDepth: number;
 
-  constructor(scenario: Scenario) {
+  /**
+   * @param options.chartedOnly build the seafloor as the player's CHART shows
+   *   it, leaving out features marked `charted: false`. The real world uses
+   *   the default (everything included).
+   */
+  constructor(scenario: Scenario, options: { chartedOnly?: boolean } = {}) {
     this.sizeMetres = scenario.sizeMetres;
     this.cellMetres = scenario.terrainCellMetres;
     this.gridPoints = Math.round(this.sizeMetres / this.cellMetres) + 1;
@@ -70,7 +75,7 @@ export class Terrain {
       for (let col = 0; col < n; col++) {
         const x = col * this.cellMetres;
         const y = row * this.cellMetres;
-        const depth = generateDepth(scenario, noise, x, y);
+        const depth = generateDepth(scenario, noise, x, y, options.chartedOnly ?? false);
         this.depths[row * n + col] = depth;
         min = Math.min(min, depth);
         max = Math.max(max, depth);
@@ -79,6 +84,17 @@ export class Terrain {
     this.minDepth = min;
     this.maxDepth = max;
     this.classifyBottom();
+    // Outcrops are bare rock right across, including their flat tops.
+    for (const rock of scenario.outcrops ?? []) {
+      if (options.chartedOnly && !rock.charted) continue;
+      for (let row = 0; row < n; row++) {
+        for (let col = 0; col < n; col++) {
+          if (Math.hypot(col * this.cellMetres - rock.x, row * this.cellMetres - rock.y) <= rock.radius) {
+            this.bottomTypes[row * n + col] = BOTTOM_ROCK;
+          }
+        }
+      }
+    }
   }
 
   /** True if (x, y) lies on the map. */
@@ -164,13 +180,17 @@ export class Terrain {
 }
 
 /** The seafloor depth recipe: general slope + random bumps + each named feature. */
-function generateDepth(scenario: Scenario, noise: ValueNoise, x: number, y: number): number {
+function generateDepth(scenario: Scenario, noise: ValueNoise, x: number, y: number, chartedOnly: boolean): number {
   const westToEast = x / scenario.sizeMetres;
   let depth = lerp(scenario.baseDepthWest, scenario.baseDepthEast, westToEast);
   depth += noise.fractal(x, y, scenario.roughnessFeatureSize, 4) * scenario.roughnessAmplitude;
   for (const canyon of scenario.canyons) depth = applyCanyon(depth, canyon, scenario, x, y);
   for (const ridge of scenario.ridges) depth = applyRidge(depth, ridge, x, y);
   for (const mount of scenario.seamounts) depth = applySeamount(depth, mount, x, y);
+  for (const rock of scenario.outcrops ?? []) {
+    if (rock.charted || !chartedOnly)
+      depth -= rock.height * bell(Math.hypot(x - rock.x, y - rock.y), rock.radius / 1.5);
+  }
   return Math.max(scenario.minimumDepth, depth);
 }
 
