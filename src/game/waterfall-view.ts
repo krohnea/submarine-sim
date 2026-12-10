@@ -2,7 +2,10 @@
  * waterfall-view.ts — the passive sonar "waterfall" display.
  *
  * Plain-language summary:
- *   Across: compass bearing, 000° to 359° (true, like the chart).
+ *   Across: compass bearing, 000° to 359° (true, like the chart). An optional
+ *   relative mode instead puts your bow in the centre (000 = dead ahead,
+ *   090 = off your right side, 180 = astern at both edges): then your own
+ *   turns slide contacts sideways, but the baffles stay put.
  *   Down:   time. The newest line appears at the top and older lines slide down.
  *   Brightness: how loud that direction was compared with background noise.
  *
@@ -39,6 +42,8 @@ export class WaterfallView {
   /** Bearing under the cursor, or null before the first click. */
   cursorBearing: number | null = null;
   onCursor: (bearing: number) => void = () => {};
+  /** Show relative bearing (bow at centre) instead of true bearing. */
+  private relative = false;
   private readonly surface: SizedCanvas;
   /** Off-screen image: one pixel per degree across, one row per sweep. */
   private readonly history = document.createElement("canvas");
@@ -54,7 +59,11 @@ export class WaterfallView {
     this.clear();
     this.surface = trackCanvasSize(canvas, () => this.draw());
     canvas.addEventListener("pointerdown", (e) => {
-      this.cursorBearing = normalizeHeading(Math.floor((e.offsetX / this.surface.width) * 360));
+      const column = Math.floor((e.offsetX / this.surface.width) * 360);
+      // The cursor is always kept as a TRUE bearing, whichever way it's shown.
+      this.cursorBearing = this.relative
+        ? normalizeHeading(Math.round(this.game.own.headingDeg) + column - 180)
+        : normalizeHeading(column);
       this.onCursor(this.cursorBearing);
       this.draw();
     });
@@ -66,18 +75,35 @@ export class WaterfallView {
     this.historyCtx.fillRect(0, 0, BEARING_BINS, SWEEP_HISTORY);
   }
 
+  /** Switch between true and relative bearing, redrawing the whole history. */
+  setRelative(relative: boolean): void {
+    this.relative = relative;
+    this.clear();
+    this.game.sweeps.forEach((sweep, rowIndex) => this.paintRow(sweep, rowIndex));
+    this.draw();
+  }
+
   /** Add the newest sweep at the top, sliding older ones down one row. */
   addSweep(sweep: SonarSweep): void {
     const ctx = this.historyCtx;
     ctx.drawImage(this.history, 0, 0, BEARING_BINS, SWEEP_HISTORY - 1, 0, 1, BEARING_BINS, SWEEP_HISTORY - 1);
-    for (let i = 0; i < BEARING_BINS; i++) {
-      const [r, g, b] = shade(sweep.levels[i]);
-      this.row.data[i * 4] = r;
-      this.row.data[i * 4 + 1] = g;
-      this.row.data[i * 4 + 2] = b;
-      this.row.data[i * 4 + 3] = 255;
+    this.paintRow(sweep, 0);
+  }
+
+  /** Paint one sweep into history row `rowIndex` (0 = top). */
+  private paintRow(sweep: SonarSweep, rowIndex: number): void {
+    for (let column = 0; column < BEARING_BINS; column++) {
+      // In relative mode each row uses the heading the sub had at that moment.
+      const bin = this.relative
+        ? Math.floor(normalizeHeading(sweep.ownHeadingDeg + column - 180 + 0.5)) % BEARING_BINS
+        : column;
+      const [r, g, b] = shade(sweep.levels[bin]);
+      this.row.data[column * 4] = r;
+      this.row.data[column * 4 + 1] = g;
+      this.row.data[column * 4 + 2] = b;
+      this.row.data[column * 4 + 3] = 255;
     }
-    ctx.putImageData(this.row, 0, 0);
+    this.historyCtx.putImageData(this.row, 0, rowIndex);
   }
 
   draw(): void {
@@ -90,16 +116,21 @@ export class WaterfallView {
     const rows = Math.min(SWEEP_HISTORY, Math.max(1, Math.floor(plotH / 2)));
     ctx.drawImage(this.history, 0, 0, BEARING_BINS, rows, 0, top, width, plotH);
 
-    const x = (bearing: number) => (bearing / 360) * width;
+    const heading = this.game.own.headingDeg;
+    /** Screen position of a TRUE bearing in the current display mode. */
+    const x = (bearing: number) =>
+      ((this.relative ? normalizeHeading(bearing - heading + 180) : bearing) / 360) * width;
+    /** Screen position of a display column (0-360 across). */
+    const col = (c: number) => (c / 360) * width;
 
     // Baffles strip: where you are deaf right now (behind you).
-    const heading = this.game.own.headingDeg;
     ctx.fillStyle = "#0f2228";
     ctx.fillRect(0, AXIS_HEIGHT, width, BAFFLE_STRIP);
     ctx.fillStyle = "rgba(255, 122, 89, 0.55)";
-    for (let b = 0; b < 360; b++) {
-      if (Math.abs(headingDifference(heading, b + 0.5)) > 180 - ACOUSTICS.baffleHalfWidthDeg) {
-        ctx.fillRect(x(b), AXIS_HEIGHT, x(b + 1) - x(b) + 0.5, BAFFLE_STRIP);
+    for (let c = 0; c < 360; c++) {
+      const trueBearing = this.relative ? heading + c - 180 + 0.5 : c + 0.5;
+      if (Math.abs(headingDifference(heading, trueBearing)) > 180 - ACOUSTICS.baffleHalfWidthDeg) {
+        ctx.fillRect(col(c), AXIS_HEIGHT, col(c + 1) - col(c) + 0.5, BAFFLE_STRIP);
       }
     }
 
@@ -109,11 +140,13 @@ export class WaterfallView {
     ctx.font = "11px 'IBM Plex Sans', system-ui, sans-serif";
     ctx.textAlign = "center";
     const step = width < 480 ? 60 : 30;
-    for (let b = 0; b < 360; b += step) {
+    for (let c = 0; c < 360; c += step) {
+      // Relative labels count clockwise from the bow, which sits at the centre.
+      const label = this.relative ? normalizeHeading(c - 180) : c;
       ctx.fillStyle = "#8fa6ad";
-      ctx.fillText(String(b).padStart(3, "0"), Math.max(12, x(b)), 14);
+      ctx.fillText(String(label).padStart(3, "0"), Math.max(12, col(c)), 14);
       ctx.fillStyle = "rgba(230, 238, 240, 0.25)";
-      ctx.fillRect(x(b), AXIS_HEIGHT - 4, 1, 4);
+      ctx.fillRect(col(c), AXIS_HEIGHT - 4, 1, 4);
     }
     // Own heading marker.
     ctx.fillStyle = "#f4f7f2";

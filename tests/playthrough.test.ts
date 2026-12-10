@@ -16,11 +16,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Game } from "../src/game/game.ts";
+import { MISSIONS } from "../src/game/missions.ts";
 import { BEARING_BINS } from "../src/sensors/passive-sonar.ts";
 import { createRandom, degToRad } from "../src/world/index.ts";
 
 test("a player using only sonar and chart can find the circling sub", () => {
-  const game = new Game(createRandom(42));
+  const game = new Game(MISSIONS.circling, createRandom(42));
   game.mission.state = "running";
   const orders = game.own.orders;
 

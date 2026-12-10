@@ -11,7 +11,8 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Mission, SUCCESS_RADIUS_METRES } from "../src/game/mission.ts";
+import { Mission } from "../src/game/mission.ts";
+import { MISSIONS } from "../src/game/missions.ts";
 import { ACOUSTICS, addDecibels, thorpAbsorptionDbPerKm } from "../src/sensors/acoustics.ts";
 import { DeadReckoning } from "../src/sensors/navigation.ts";
 import { BEARING_BINS, PassiveSonar } from "../src/sensors/passive-sonar.ts";
@@ -117,7 +118,8 @@ test("dead reckoning drifts with the current it cannot sense", () => {
 test("a report counts only if it's close to where the enemy really is", () => {
   const world = new World(CIRCLING_SUB_SCENARIO);
   const enemy = world.getVessel("enemy");
-  const mission = new Mission(world);
+  const mission = new Mission(world, MISSIONS.circling);
+  const SUCCESS_RADIUS_METRES = MISSIONS.circling.successRadiusMetres;
   assert.equal(mission.report(enemy.x + SUCCESS_RADIUS_METRES * 2, enemy.y).found, false);
   assert.equal(mission.state, "briefing");
   assert.equal(mission.report(enemy.x + SUCCESS_RADIUS_METRES * 0.5, enemy.y).found, true);

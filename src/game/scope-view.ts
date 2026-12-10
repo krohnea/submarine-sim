@@ -1,0 +1,242 @@
+/**
+ * scope-view.ts — the active sonar display (a "PPI" scope: plan position indicator).
+ *
+ * Plain-language summary:
+ *   Your sub is at the centre, north is up (true bearing, like the chart).
+ *   After a ping, echoes appear as the sound comes back: a faint ring sweeps
+ *   outward at the speed the echoes arrive, painting what it finds. Distance
+ *   from the centre is range (how far the echo travelled), direction is
+ *   bearing, and brightness is echo strength.
+ *     - a broad grainy glow is seafloor clutter ("reverberation")
+ *     - a bright patch with a dark streak behind it is something standing up
+ *       off the bottom (the dark streak is its acoustic shadow)
+ *     - straight, sharp edges are rarely natural
+ *   Older pings fade out over the next few pings.
+ *   Clicking the scope puts the cursor on an echo (bearing and range).
+ */
+
+import { ACTIVE_SONAR, type PingResult } from "../sensors/active-sonar.ts";
+import { degToRad, normalizeHeading } from "../world/index.ts";
+import { trackCanvasSize, type SizedCanvas } from "../ui/canvas.ts";
+import { COLORS } from "../ui/palette.ts";
+import type { Game } from "./game.ts";
+
+/** Resolution of the echo picture (it is scaled to the canvas). */
+const IMAGE_SIZE = 420;
+/** Each older ping is drawn this much dimmer. */
+const AGE_FADE = 0.45;
+
+/** Echo level above noise (dB) to display colour, dark → teal → white. */
+function shade(levelDb: number): [number, number, number] {
+  const t = Math.min(1, Math.max(0, (levelDb - 3) / 42)) ** 0.75;
+  return [6 + 225 * t ** 1.5, 20 + 235 * t, 24 + 220 * t ** 1.2];
+}
+
+export class ScopeView {
+  game: Game;
+  /** Cursor position as true bearing and range (metres), or null. */
+  cursor: { bearingDeg: number; rangeMetres: number } | null = null;
+  onCursor: (cursor: { bearingDeg: number; rangeMetres: number }) => void = () => {};
+  private readonly surface: SizedCanvas;
+  private readonly image = document.createElement("canvas");
+  private readonly imageCtx: CanvasRenderingContext2D;
+  private readonly pixels: ImageData;
+  private lastPaint = -1;
+
+  constructor(canvas: HTMLCanvasElement, game: Game) {
+    this.game = game;
+    this.image.width = IMAGE_SIZE;
+    this.image.height = IMAGE_SIZE;
+    this.imageCtx = this.image.getContext("2d")!;
+    this.pixels = this.imageCtx.createImageData(IMAGE_SIZE, IMAGE_SIZE);
+    this.surface = trackCanvasSize(canvas, () => this.draw());
+    canvas.addEventListener("pointerdown", (e) => {
+      const { cx, cy, radius } = this.geometry();
+      const dx = e.offsetX - cx;
+      const dy = cy - e.offsetY;
+      const range = (Math.hypot(dx, dy) / radius) * this.displayRange();
+      if (range > this.displayRange()) return;
+      this.cursor = { bearingDeg: normalizeHeading((Math.atan2(dx, dy) * 180) / Math.PI), rangeMetres: range };
+      this.onCursor(this.cursor);
+    });
+  }
+
+  /** Forget the old picture (new game). */
+  reset(): void {
+    this.cursor = null;
+    this.lastPaint = -1;
+  }
+
+  private displayRange(): number {
+    return this.game.pings[0]?.settings.rangeMetres ?? this.game.pingSettings.rangeMetres;
+  }
+
+  private geometry() {
+    const { width, height } = this.surface;
+    const size = Math.min(width, height);
+    return { cx: width / 2, cy: height / 2, radius: size / 2 - 22, size };
+  }
+
+  /** Rebuild the echo picture from the recent pings (about 10 times a second). */
+  private paintEchoes(): void {
+    const now = this.game.world.timeSeconds;
+    if (this.lastPaint >= 0 && now - this.lastPaint < 0.25 && !this.game.listening) return;
+    this.lastPaint = now;
+    const data = this.pixels.data;
+    data.fill(0);
+    const range = this.displayRange();
+    const half = IMAGE_SIZE / 2;
+    // Oldest first, so newer pings paint over older ones.
+    const pings = this.game.pings
+      .filter((p) => p.settings.rangeMetres === range)
+      .slice()
+      .reverse();
+    pings.forEach((ping, index) => {
+      const age = pings.length - 1 - index;
+      const fade = AGE_FADE ** age;
+      const revealed = ((now - ping.timeSeconds) * ACTIVE_SONAR.soundSpeed) / 2;
+      this.paintPing(ping, data, half, range, Math.min(revealed, range), fade);
+    });
+    this.imageCtx.putImageData(this.pixels, 0, 0);
+  }
+
+  private paintPing(
+    ping: PingResult,
+    data: Uint8ClampedArray,
+    half: number,
+    range: number,
+    revealed: number,
+    fade: number,
+  ): void {
+    const metresPerPixel = range / half;
+    for (let py = 0; py < IMAGE_SIZE; py++) {
+      const dy = half - py - 0.5;
+      for (let px = 0; px < IMAGE_SIZE; px++) {
+        const dx = px + 0.5 - half;
+        const r = Math.hypot(dx, dy) * metresPerPixel;
+        if (r > revealed) continue;
+        const bearing = normalizeHeading((Math.atan2(dx, dy) * 180) / Math.PI);
+        const bin = Math.floor((bearing / 360) * ping.bearingBins) % ping.bearingBins;
+        const cell = Math.floor(r / ping.cellMetres);
+        if (cell >= ping.rangeBins) continue;
+        const level = ping.levels[bin * ping.rangeBins + cell];
+        if (Number.isNaN(level)) continue;
+        const [red, green, blue] = shade(level);
+        const i = (py * IMAGE_SIZE + px) * 4;
+        data[i] = red * fade;
+        data[i + 1] = green * fade;
+        data[i + 2] = blue * fade;
+        data[i + 3] = 255;
+      }
+    }
+  }
+
+  draw(): void {
+    const { ctx, width, height } = this.surface;
+    const { cx, cy, radius } = this.geometry();
+    const range = this.displayRange();
+    ctx.clearRect(0, 0, width, height);
+    if (radius < 20) return; // not laid out yet (its tab was hidden): nothing to draw
+
+    // Scope face.
+    ctx.fillStyle = "rgb(6, 20, 24)";
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.fill();
+    this.paintEchoes();
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(this.image, cx - radius, cy - radius, radius * 2, radius * 2);
+    ctx.restore();
+
+    // Range rings and labels.
+    ctx.strokeStyle = "rgba(230, 238, 240, 0.16)";
+    ctx.fillStyle = COLORS.inkMuted;
+    ctx.font = "11px 'IBM Plex Sans', system-ui, sans-serif";
+    for (let i = 1; i <= 4; i++) {
+      const r = (radius * i) / 4;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillText(`${((range * i) / 4 / 1000).toFixed(range < 4000 ? 1 : 0)} km`, cx + 3, cy - r + 12);
+    }
+    // Bearing ticks.
+    ctx.textAlign = "center";
+    for (let b = 0; b < 360; b += 10) {
+      const a = degToRad(b);
+      const inner = b % 30 === 0 ? radius - 8 : radius - 4;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.sin(a) * inner, cy - Math.cos(a) * inner);
+      ctx.lineTo(cx + Math.sin(a) * radius, cy - Math.cos(a) * radius);
+      ctx.stroke();
+      if (b % 30 === 0) {
+        ctx.fillText(
+          String(b).padStart(3, "0"),
+          cx + Math.sin(a) * (radius + 12),
+          cy - Math.cos(a) * (radius + 12) + 4,
+        );
+      }
+    }
+    ctx.textAlign = "start";
+
+    // Own heading line.
+    const heading = degToRad(this.game.own.headingDeg);
+    ctx.strokeStyle = "rgba(244, 247, 242, 0.5)";
+    ctx.setLineDash([2, 4]);
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + Math.sin(heading) * radius, cy - Math.cos(heading) * radius);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Narrow beam sector (where the next ping will go).
+    const settings = this.game.pingSettings;
+    if (settings.beam === "narrow") {
+      const half = degToRad(ACTIVE_SONAR.narrowBeamWidthDeg / 2);
+      const steer = degToRad(settings.steerDeg) - Math.PI / 2;
+      ctx.strokeStyle = "rgba(200, 230, 111, 0.6)";
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, radius, steer - half, steer + half);
+      ctx.closePath();
+      ctx.stroke();
+    }
+
+    // Echo front: how far the returning echoes of the latest ping have got.
+    const last = this.game.pings[0];
+    if (last && this.game.listening && last.settings.rangeMetres === range) {
+      const revealed = ((this.game.world.timeSeconds - last.timeSeconds) * ACTIVE_SONAR.soundSpeed) / 2;
+      ctx.strokeStyle = "rgba(111, 211, 193, 0.5)";
+      ctx.beginPath();
+      ctx.arc(cx, cy, Math.min(1, revealed / range) * radius, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Own ship.
+    ctx.fillStyle = COLORS.player;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 3, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Cursor.
+    if (this.cursor && this.cursor.rangeMetres <= range) {
+      const a = degToRad(this.cursor.bearingDeg);
+      const r = (this.cursor.rangeMetres / range) * radius;
+      const x = cx + Math.sin(a) * r;
+      const y = cy - Math.cos(a) * r;
+      ctx.strokeStyle = COLORS.layerLine;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(x, y, 7, 0, Math.PI * 2);
+      ctx.moveTo(x - 12, y);
+      ctx.lineTo(x - 4, y);
+      ctx.moveTo(x + 4, y);
+      ctx.lineTo(x + 12, y);
+      ctx.stroke();
+      ctx.lineWidth = 1;
+    }
+  }
+}

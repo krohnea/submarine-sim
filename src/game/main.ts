@@ -1,29 +1,34 @@
 /**
- * main.ts — starts the playable prototype and runs its loop.
+ * main.ts — starts the game and runs its loop.
  *
  * Plain-language summary:
- *   1. Builds a Game (hidden world + your sensors + the mission).
- *   2. Connects the displays: sonar waterfall, chart, compass, gauges.
+ *   1. Shows the mission menu. Picking a mission builds a Game (hidden world
+ *      + your sensors + the mission score) and shows that mission's briefing.
+ *   2. Connects the displays: passive sonar waterfall, active sonar scope,
+ *      fathometer trace, chart, compass, rudder dial, gauges.
  *   3. Connects the controls: engine telegraph (speed), depth orders or
- *      manual diving planes, course orders or manual rudder, time
- *      compression, bearing marks and reports.
+ *      manual diving planes, course orders or manual rudder, ping settings,
+ *      fathometer, time compression, bearing marks, pins and reports.
  *   4. Every screen refresh: moves the world forward by the real time that
  *      passed times the time compression, then redraws.
- *   5. Shows the briefing at the start and the debrief (with the hidden
- *      truth revealed) when the enemy is found.
+ *   5. Shows the debrief (with the hidden truth revealed) when the target
+ *      is found.
  *
  *   Keyboard: ← → change course 5°, ↑ ↓ change speed, A D rudder 5° left or
- *   right, M marks the cursor bearing, Space pauses.
+ *   right, M marks the cursor bearing, P pings, Space pauses.
  */
 
 import { MapView } from "../debug/map-view.ts";
+import type { PingBand, PingBeam, PingPower } from "../sensors/active-sonar.ts";
 import { paintCentredSlider, setCentredSlider } from "../ui/centred-slider.ts";
-import { FULL_PLANES_DEG, FULL_RUDDER_DEG, clamp, normalizeHeading, type World } from "../world/index.ts";
+import { FULL_PLANES_DEG, FULL_RUDDER_DEG, clamp, degToRad, normalizeHeading } from "../world/index.ts";
 import { ChartView } from "./chart-view.ts";
 import { CompassView } from "./compass-view.ts";
-import { RudderView } from "./rudder-view.ts";
+import { FathometerView } from "./fathometer-view.ts";
 import { Game } from "./game.ts";
-import { SUCCESS_RADIUS_METRES } from "./mission.ts";
+import { MISSIONS, type MissionDefinition } from "./missions.ts";
+import { RudderView } from "./rudder-view.ts";
+import { ScopeView } from "./scope-view.ts";
 import { WaterfallView } from "./waterfall-view.ts";
 
 const byId = <T extends HTMLElement = HTMLElement>(id: string) => {
@@ -40,69 +45,124 @@ const clock = (seconds: number) => {
   const s = Math.floor(seconds);
   return `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 };
+const position = (p: { x: number; y: number }) => `${(p.x / 1000).toFixed(1)} km E, ${(p.y / 1000).toFixed(1)} km N`;
 
 /** Engine telegraph steps (knots). The labels are the traditional orders. */
 const TELEGRAPH = [0, 4, 8, 12, 18, 25];
 
-let game = new Game();
+let game = new Game(MISSIONS.treasure);
 const waterfall = new WaterfallView(byId<HTMLCanvasElement>("waterfall"), game);
+const scope = new ScopeView(byId<HTMLCanvasElement>("scope"), game);
+const fathometerView = new FathometerView(byId<HTMLCanvasElement>("fathometer"), game);
 const chart = new ChartView(byId<HTMLCanvasElement>("chart"), game);
 const compass = new CompassView(byId<HTMLCanvasElement>("compass"), game);
 const rudderDial = new RudderView(byId<HTMLCanvasElement>("rudder-dial"), game);
 let debriefMap: MapView | null = null;
 
-function attachGame(g: Game): void {
-  g.onSweep = (sweep) => waterfall.addSweep(sweep);
-}
-attachGame(game);
+// ---- missions: menu, starting, briefing and debrief -------------------------------
 
-// ---- overlays: briefing, help and debrief -----------------------------------
-
+type OverlayId = "menu" | "briefing" | "debrief";
 let overlayOpen = true;
-function showOverlay(id: "briefing" | "debrief" | null): void {
-  for (const name of ["briefing", "debrief"]) byId(name).hidden = name !== id;
+function showOverlay(id: OverlayId | null): void {
+  for (const name of ["menu", "briefing", "debrief"]) byId(name).hidden = name !== id;
   overlayOpen = id !== null;
   if (id) byId(id).querySelector<HTMLButtonElement>("button")?.focus();
+}
+
+/** Throw away the current game and start a fresh copy of a mission (at the briefing). */
+function startMission(definition: MissionDefinition): void {
+  game = new Game(definition);
+  game.onSweep = (sweep) => waterfall.addSweep(sweep);
+  waterfall.game = game;
+  scope.game = game;
+  fathometerView.game = game;
+  compass.game = game;
+  rudderDial.game = game;
+  chart.setGame(game);
+  waterfall.clear();
+  waterfall.cursorBearing = null;
+  scope.reset();
+  clearPin();
+  setText("cursor-bearing", "click the waterfall");
+  setText("scope-cursor", "click the scope");
+  byId<HTMLButtonElement>("pin-echo").disabled = true;
+  setText("report-result", "");
+  setText("mission-title", `Mission ${definition.number}: ${definition.title}`);
+  document.title = `${definition.title} · Submarine sonar missions`;
+  for (const el of document.querySelectorAll<HTMLElement>("#briefing [data-mission]")) {
+    el.hidden = el.dataset.mission !== definition.id;
+  }
+  showSonar(definition.startSonar);
+  refreshPingControls();
+  showOverlay("briefing");
+}
+
+for (const b of document.querySelectorAll<HTMLButtonElement>("[data-start]")) {
+  b.addEventListener("click", () => startMission(MISSIONS[b.dataset.start as MissionDefinition["id"]]));
 }
 byId("start").addEventListener("click", () => {
   if (game.mission.state === "briefing") game.mission.state = "running";
   showOverlay(null);
 });
 byId("help").addEventListener("click", () => showOverlay("briefing"));
+byId("menu-button").addEventListener("click", () => showOverlay("menu"));
+byId("debrief-menu").addEventListener("click", () => showOverlay("menu"));
 byId("again").addEventListener("click", () => {
-  game = new Game();
-  attachGame(game);
-  waterfall.game = game;
-  chart.game = game;
-  compass.game = game;
-  rudderDial.game = game;
-  waterfall.clear();
-  waterfall.cursorBearing = null;
-  chart.cursorBearing = null;
-  clearPin();
-  setText("cursor-bearing", "click the waterfall");
-  setText("report-result", "");
+  startMission(game.definition);
   game.mission.state = "running";
   showOverlay(null);
 });
 
-function showDebrief(world: World): void {
+function showDebrief(): void {
   const m = game.mission;
+  const d = game.definition;
   const found = m.reports.at(-1)!;
   const navError = Math.hypot(game.own.x - game.navigation.x, game.own.y - game.navigation.y);
+  const effort =
+    d.target.kind === "wreck"
+      ? `using ${game.pingCount} ping${game.pingCount === 1 ? "" : "s"}`
+      : `using ${m.marks.length} bearing mark${m.marks.length === 1 ? "" : "s"}`;
   setText(
     "debrief-text",
-    `Found in ${clock(found.timeSeconds)} of mission time, on report ${m.reports.length}, ` +
-      `using ${m.marks.length} bearing marks. Your report was ${(found.errorMetres / 1000).toFixed(2)} km ` +
-      `from the enemy (within ${SUCCESS_RADIUS_METRES / 1000} km counts). Your navigation estimate had drifted ` +
-      `${navError.toFixed(0)} m from your true position, because of the current.`,
+    `Found ${d.targetName} in ${clock(found.timeSeconds)} of mission time, on report ${m.reports.length}, ${effort}. ` +
+      `Your report was ${found.errorMetres.toFixed(0)} m from ${d.targetName} (within ${d.successRadiusMetres} m counts). ` +
+      `Your navigation estimate had drifted ${navError.toFixed(0)} m from your true position, because of the current.`,
+  );
+  setText(
+    "debrief-map-help",
+    d.target.kind === "wreck"
+      ? "What really happened: the true seafloor, including the rocks your chart didn't show, the wreck (yellow) and your real track (white)."
+      : "What really happened: the true seafloor, your real track (white), the enemy's circle (coral), and the straight sound path between you.",
   );
   showOverlay("debrief");
   // The after-action map: the same truth view as the developer debug map.
-  if (!debriefMap) debriefMap = new MapView(byId<HTMLCanvasElement>("debrief-map"), world);
-  else debriefMap.world = world;
+  if (!debriefMap) debriefMap = new MapView(byId<HTMLCanvasElement>("debrief-map"), game.world);
+  else debriefMap.setWorld(game.world);
   debriefMap.draw();
 }
+
+// ---- sonar screens: passive and active tabs -------------------------------------------
+
+function showSonar(which: "passive" | "active"): void {
+  for (const name of ["passive", "active"] as const) {
+    byId(`tab-${name}`).setAttribute("aria-selected", String(name === which));
+    byId(`tab-${name}`).setAttribute("aria-pressed", String(name === which));
+    byId(`panel-${name}`).hidden = name !== which;
+  }
+}
+byId("tab-passive").addEventListener("click", () => showSonar("passive"));
+byId("tab-active").addEventListener("click", () => showSonar("active"));
+
+byId<HTMLInputElement>("relative").addEventListener("change", (e) => {
+  const relative = (e.target as HTMLInputElement).checked;
+  waterfall.setRelative(relative);
+  setText(
+    "wf-help",
+    relative
+      ? "Across: relative bearing, your bow at the centre (it shifts when you turn). Down: time, newest at top. Coral strips = your baffles (deaf zone)."
+      : "Across: true bearing. Down: time, newest at top. Bright = loud. Coral strip = your baffles (deaf zone).",
+  );
+});
 
 // ---- time compression ---------------------------------------------------------
 
@@ -212,7 +272,7 @@ chart.onPin = () => {
   byId<HTMLButtonElement>("report").disabled = false;
   byId<HTMLButtonElement>("clear-pin").disabled = false;
   const pin = chart.pin!;
-  setText("pin-position", `${(pin.x / 1000).toFixed(1)} km E, ${(pin.y / 1000).toFixed(1)} km N`);
+  setText("pin-position", position(pin));
 };
 function clearPin(): void {
   chart.pin = null;
@@ -226,10 +286,79 @@ byId("report").addEventListener("click", () => {
   const result = game.mission.report(chart.pin.x, chart.pin.y);
   if (result.found) {
     setText("report-result", "Contact confirmed!");
-    showDebrief(game.world);
+    showDebrief();
   } else {
-    setText("report-result", `Report ${game.mission.reports.length}: no contact confirmed there. Keep listening.`);
+    setText(
+      "report-result",
+      `Report ${game.mission.reports.length}: nothing confirmed there. Keep ${game.definition.target.kind === "wreck" ? "searching" : "listening"}.`,
+    );
   }
+});
+
+// ---- active sonar: ping settings, ping, scope cursor ---------------------------------
+
+/** Show which ping settings are selected (pressed buttons). */
+function refreshPingControls(): void {
+  const s = game.pingSettings;
+  const pressed = (selector: string, attr: string, value: string) => {
+    for (const b of document.querySelectorAll<HTMLButtonElement>(selector)) {
+      b.setAttribute("aria-pressed", String(b.getAttribute(attr) === value));
+    }
+  };
+  pressed("[data-band]", "data-band", s.band);
+  pressed("[data-power]", "data-power", s.power);
+  pressed("[data-beam]", "data-beam", s.beam);
+  pressed("[data-range]", "data-range", String(s.rangeMetres));
+  byId("auto-ping").setAttribute("aria-pressed", String(game.autoPing));
+  byId<HTMLButtonElement>("aim").disabled = s.beam !== "narrow";
+}
+const wireSetting = (attr: string, apply: (value: string) => void) => {
+  for (const b of document.querySelectorAll<HTMLButtonElement>(`[${attr}]`)) {
+    b.addEventListener("click", () => {
+      apply(b.getAttribute(attr)!);
+      refreshPingControls();
+    });
+  }
+};
+wireSetting("data-band", (v) => (game.pingSettings.band = v as PingBand));
+wireSetting("data-power", (v) => (game.pingSettings.power = v as PingPower));
+wireSetting("data-beam", (v) => (game.pingSettings.beam = v as PingBeam));
+wireSetting("data-range", (v) => (game.pingSettings.rangeMetres = Number(v)));
+byId("auto-ping").addEventListener("click", () => {
+  game.autoPing = !game.autoPing;
+  refreshPingControls();
+});
+byId("ping").addEventListener("click", () => game.requestPing());
+byId("aim").addEventListener("click", () => {
+  const bearing = scope.cursor?.bearingDeg ?? waterfall.cursorBearing;
+  if (bearing === null || bearing === undefined) {
+    setText("scope-cursor", "click the scope first");
+    return;
+  }
+  game.pingSettings.steerDeg = Math.round(bearing);
+});
+
+scope.onCursor = (c) => {
+  setText("scope-cursor", `${pad3(c.bearingDeg)}, ${(c.rangeMetres / 1000).toFixed(2)} km`);
+  byId<HTMLButtonElement>("pin-echo").disabled = false;
+};
+/** Put the report pin at the scope cursor, measured from where we THINK we are. */
+byId("pin-echo").addEventListener("click", () => {
+  const c = scope.cursor;
+  if (!c) return;
+  const a = degToRad(c.bearingDeg);
+  const size = game.world.terrain.sizeMetres;
+  chart.pin = {
+    x: clamp(game.navigation.x + Math.sin(a) * c.rangeMetres, 0, size),
+    y: clamp(game.navigation.y + Math.cos(a) * c.rangeMetres, 0, size),
+  };
+  chart.onPin();
+});
+
+// ---- fathometer -----------------------------------------------------------------------
+
+byId("fatho-toggle").addEventListener("click", () => {
+  game.fathometerOn = !game.fathometerOn;
 });
 
 // ---- keyboard shortcuts ---------------------------------------------------------------
@@ -249,6 +378,8 @@ document.addEventListener("keydown", (e) => {
     ["D", () => stepRudder(5)],
     ["m", markBearing],
     ["M", markBearing],
+    ["p", () => game.requestPing()],
+    ["P", () => game.requestPing()],
     [" ", () => byId("pause").click()],
   ]).get(e.key);
   if (handled) {
@@ -289,7 +420,18 @@ function updateInstruments(): void {
   setText("chart-depth", `${world.terrain.depthAt(navigation.x, navigation.y).toFixed(0)} m`);
   setText("own-noise", `${noise.broadbandDb.toFixed(0)} dB`);
   setText("deafening", budget.selfDeafeningDb < 0.5 ? "none" : `+${budget.selfDeafeningDb.toFixed(0)} dB`);
-  setText("position", `${(navigation.x / 1000).toFixed(1)} km E, ${(navigation.y / 1000).toFixed(1)} km N`);
+  setText("position", position(navigation));
+  const sounding = game.fathometer.history.at(-1);
+  setText("under-keel", !game.fathometerOn ? "off" : sounding ? `${sounding.underKeelMetres.toFixed(0)} m` : "…");
+  setText("fatho-toggle", game.fathometerOn ? "Turn off" : "Turn on");
+  byId("fatho-toggle").setAttribute("aria-pressed", String(game.fathometerOn));
+  const ps = game.pingSettings;
+  setText(
+    "ping-status",
+    (game.listening ? "Listening for echoes…" : "Ready") +
+      (game.pingCount > 0 ? ` (${game.pingCount} sent)` : "") +
+      (ps.beam === "narrow" ? ` · beam aimed ${pad3(ps.steerDeg)}` : ""),
+  );
   byId("cav-light").classList.toggle("on", noise.cavitating);
   byId("deaf-meter").style.width = `${clamp(budget.selfDeafeningDb * 4, 0, 100)}%`;
   byId("aground").hidden = !own.grounded;
@@ -305,7 +447,9 @@ function frame(now: number): void {
   const realDt = clamp((now - lastFrame) / 1000, 0, 0.25);
   lastFrame = now;
   if (!paused && !overlayOpen && game.mission.state === "running") game.world.advance(realDt * timeScale);
-  waterfall.draw();
+  if (!byId("panel-passive").hidden) waterfall.draw();
+  if (!byId("panel-active").hidden) scope.draw();
+  fathometerView.draw();
   chart.draw();
   compass.draw();
   rudderDial.draw();
@@ -315,5 +459,7 @@ function frame(now: number): void {
   }
   requestAnimationFrame(frame);
 }
-showOverlay("briefing");
+showSonar("active");
+refreshPingControls();
+showOverlay("menu");
 requestAnimationFrame(frame);

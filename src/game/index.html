@@ -1,11 +1,13 @@
 <!doctype html>
 <!--
-  index.html — page layout for the playable prototype ("find the circling sub").
+  index.html — page layout for the playable game (mission menu, Mission 1
+  "sunken ship treasure hunt" and Mission 2 "find the circling sub").
 
   Plain-language summary:
-    This file describes WHERE things go and how they look: the sonar
-    waterfall, the chart, the helm and gauges, and the briefing/debrief
-    panels. All behaviour lives in the TypeScript files next to it (start at
+    This file describes WHERE things go and how they look: the mission
+    menu, the sonar screens (passive waterfall and active scope), the chart,
+    the helm, fathometer and gauges, and the briefing/debrief panels. Each
+    mission has its own briefing block (data-mission="...") here. All behaviour lives in the TypeScript files next to it (start at
     main.ts). The build script (scripts/build.mjs) pastes the compiled code
     in at the APP_SCRIPT marker, producing one self-contained file.
 -->
@@ -13,10 +15,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Find the circling sub</title>
+    <title>Submarine sonar missions</title>
     <meta
       name="claude:search"
-      content="A playable submarine sonar prototype. You command a submarine using only instruments: a passive sonar waterfall display, a navigation chart, compass, depth and speed gauges. Mark bearings to a hidden enemy submarine, triangulate on the chart and report its position. Like a sonar-room or submarine simulator training exercise."
+      content="A playable submarine sonar simulator. You command a submarine using only instruments: a passive sonar waterfall, an active sonar scope, a fathometer, a navigation chart, compass, depth and speed gauges. Mission 1: ping to find an uncharted sunken ship among uncharted rocks. Mission 2: listen for a hidden enemy submarine and triangulate it."
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -396,6 +398,81 @@
         width: 100%;
         height: 100%;
       }
+      .sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+      .tabs {
+        display: flex;
+        gap: 6px;
+        margin-bottom: 8px;
+      }
+      .tabs button {
+        flex: 1 1 0;
+      }
+      .scope {
+        aspect-ratio: 1;
+        width: min(100%, max(320px, calc(100vh - 380px)));
+        margin: 0 auto;
+        cursor: crosshair;
+      }
+      .fatho {
+        height: 70px;
+        margin-top: 6px;
+      }
+      .ctl {
+        display: grid;
+        grid-template-columns: 64px minmax(0, 1fr);
+        gap: 6px;
+        align-items: center;
+        margin-top: 6px;
+      }
+      .ctl > span {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .seg {
+        display: flex;
+        gap: 4px;
+      }
+      .seg button {
+        flex: 1 1 0;
+        padding: 0 6px;
+      }
+      label.check {
+        display: inline-flex;
+        gap: 6px;
+        align-items: center;
+        font-size: 13px;
+        color: var(--muted);
+        cursor: pointer;
+      }
+      label.check input {
+        accent-color: var(--lime);
+        width: 16px;
+        height: 16px;
+      }
+      .missions {
+        display: grid;
+        gap: 10px;
+        margin-top: 12px;
+      }
+      .missions button {
+        text-align: left;
+        padding: 12px 14px;
+        min-height: 0;
+        line-height: 1.4;
+      }
+      .missions b {
+        display: block;
+        font-size: 17px;
+      }
+      .missions span {
+        color: var(--muted);
+      }
       @media (max-width: 1100px) {
         main {
           grid-template-columns: minmax(0, 1fr) minmax(270px, 330px);
@@ -417,7 +494,7 @@
   </head>
   <body>
     <header>
-      <h1>Find the circling sub</h1>
+      <h1 id="mission-title">Submarine sonar missions</h1>
       <div class="bar" role="group" aria-label="Time controls">
         <span class="clock" id="clock" title="Mission time">0:00:00</span>
         <button type="button" id="pause">Pause</button>
@@ -425,7 +502,10 @@
         <button type="button" data-time="4">4×</button>
         <button type="button" data-time="8">8×</button>
         <button type="button" data-time="16">16×</button>
-        <button type="button" id="help">Guide</button>
+        <button type="button" id="help" title="Show this mission's briefing and how-to again">Guide</button>
+        <button type="button" id="menu-button" title="Choose a different mission (your current mission is lost)">
+          Missions
+        </button>
       </div>
     </header>
 
@@ -433,7 +513,10 @@
       <div class="col">
         <section aria-labelledby="h-chart">
           <h2 id="h-chart">Chart</h2>
-          <p class="sub">Your estimated position, track and bearing lines. Click to place the report pin.</p>
+          <p class="sub">
+            Your estimated position, track and bearing lines. Only the seafloor that has been surveyed is shown. Click
+            to place the report pin.
+          </p>
           <div class="fig chart"><canvas id="chart" aria-label="Navigation chart"></canvas></div>
           <p class="sub" style="margin-top: 6px">Pin: <span id="pin-position">none</span></p>
           <div class="row">
@@ -446,15 +529,157 @@
 
       <div class="col wfcol">
         <section aria-labelledby="h-sonar">
-          <h2 id="h-sonar">Passive sonar: waterfall</h2>
-          <p class="sub">
-            Across: true bearing. Down: time, newest at top. Bright = loud. Coral strip = your baffles (deaf zone).
-          </p>
-          <div class="fig wf"><canvas id="waterfall" aria-label="Sonar waterfall display"></canvas></div>
-          <div class="row" style="margin-top: 8px">
-            <span>Cursor bearing: <b id="cursor-bearing">click the waterfall</b></span>
-            <button type="button" id="mark" class="primary" title="Keyboard: M">Mark bearing</button>
-            <button type="button" id="undo-mark">Undo mark</button>
+          <h2 id="h-sonar" class="sr">Sonar</h2>
+          <div class="tabs" role="tablist" aria-label="Sonar screens">
+            <button
+              type="button"
+              role="tab"
+              id="tab-passive"
+              aria-controls="panel-passive"
+              title="Passive sonar: listen silently for sounds from every direction"
+            >
+              Passive sonar (listen)
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="tab-active"
+              aria-controls="panel-active"
+              title="Active sonar: send a ping and see the echoes"
+            >
+              Active sonar (ping)
+            </button>
+          </div>
+
+          <div id="panel-passive" role="tabpanel" aria-labelledby="tab-passive">
+            <p class="sub" id="wf-help">
+              Across: true bearing. Down: time, newest at top. Bright = loud. Coral strip = your baffles (deaf zone).
+            </p>
+            <div class="fig wf">
+              <canvas
+                id="waterfall"
+                aria-label="Sonar waterfall display"
+                title="Click a streak to put the cursor on it"
+              ></canvas>
+            </div>
+            <div class="row" style="margin-top: 8px">
+              <span>Cursor bearing: <b id="cursor-bearing">click the waterfall</b></span>
+              <button
+                type="button"
+                id="mark"
+                class="primary"
+                title="Draw a line on the chart from your position along the cursor bearing (keyboard: M)"
+              >
+                Mark bearing
+              </button>
+              <button type="button" id="undo-mark" title="Remove the last bearing line from the chart">
+                Undo mark
+              </button>
+            </div>
+            <label
+              class="check"
+              style="margin-top: 6px"
+              title="Relative bearing puts your bow at the centre, so the picture shifts when you turn. True bearing (the default) keeps north fixed."
+            >
+              <input type="checkbox" id="relative" /> Relative bearing (bow at centre)
+            </label>
+          </div>
+
+          <div id="panel-active" role="tabpanel" aria-labelledby="tab-active" hidden>
+            <p class="sub">
+              You at the centre, north up. Echoes paint in as they come back: far ones arrive later. Bright = strong
+              echo; dark streak behind a bright spot = its shadow. Click an echo to put the cursor on it.
+            </p>
+            <div class="fig scope">
+              <canvas
+                id="scope"
+                aria-label="Active sonar scope: range and bearing display"
+                title="Click an echo to read its bearing and range"
+              ></canvas>
+            </div>
+            <div class="row" style="margin-top: 8px">
+              <button
+                type="button"
+                id="ping"
+                class="primary"
+                title="Send one ping (keyboard: P). Anyone listening can hear it."
+              >
+                Ping
+              </button>
+              <button type="button" id="auto-ping" title="Ping again automatically as soon as the echoes are back">
+                Auto ping
+              </button>
+              <span id="ping-status" class="sub" style="margin: 0" role="status">Ready</span>
+            </div>
+            <div class="ctl">
+              <span>Pitch</span>
+              <div class="seg" role="group" aria-label="Ping pitch">
+                <button
+                  type="button"
+                  data-band="low"
+                  title="Low pitch, 3.5 kHz: reaches far (8 km and more) but blurry"
+                >
+                  Low 3.5 kHz
+                </button>
+                <button
+                  type="button"
+                  data-band="high"
+                  title="High pitch, 25 kHz: sharp detail, but fades within about 2 km"
+                >
+                  High 25 kHz
+                </button>
+              </div>
+              <span>Power</span>
+              <div class="seg" role="group" aria-label="Ping power">
+                <button type="button" data-power="low" title="Quiet ping: shorter reach, harder for others to hear">
+                  Low
+                </button>
+                <button type="button" data-power="medium" title="Medium ping">Medium</button>
+                <button type="button" data-power="high" title="Loud ping: longest reach, heard furthest away">
+                  High
+                </button>
+              </div>
+              <span>Beam</span>
+              <div class="seg" role="group" aria-label="Ping beam">
+                <button type="button" data-beam="wide" title="Ping all round you at once">Wide</button>
+                <button
+                  type="button"
+                  data-beam="narrow"
+                  title="Squeeze the ping into a 30° beam: 6 dB stronger, but only that direction is lit"
+                >
+                  Narrow
+                </button>
+                <button
+                  type="button"
+                  id="aim"
+                  title="Point the narrow beam at the scope cursor (or at the waterfall cursor if the scope has none)"
+                >
+                  Aim at cursor
+                </button>
+              </div>
+              <span>Range</span>
+              <div class="seg" role="group" aria-label="Listening range">
+                <button type="button" data-range="1000" title="Listen out to 1 km: quick pings, fine detail">
+                  1 km
+                </button>
+                <button type="button" data-range="2000" title="Listen out to 2 km">2 km</button>
+                <button type="button" data-range="4000" title="Listen out to 4 km">4 km</button>
+                <button type="button" data-range="8000" title="Listen out to 8 km: about 11 s between pings">
+                  8 km
+                </button>
+              </div>
+            </div>
+            <div class="row" style="margin-top: 8px">
+              <span>Cursor: <b id="scope-cursor">click the scope</b></span>
+              <button
+                type="button"
+                id="pin-echo"
+                disabled
+                title="Put the chart's report pin at the cursor's bearing and range from your estimated position"
+              >
+                Pin here on chart
+              </button>
+            </div>
           </div>
         </section>
       </div>
@@ -537,6 +762,27 @@
           <p class="sub" id="depth-mode" style="margin: 6px 0 0"></p>
         </section>
 
+        <section aria-labelledby="h-fatho">
+          <h2 id="h-fatho">Fathometer (echo sounder)</h2>
+          <div class="row">
+            <span>Under keel: <b id="under-keel">off</b></span>
+            <button
+              type="button"
+              id="fatho-toggle"
+              title="Pings straight down every 2 s to measure the water under your keel. Quiet, but someone close could hear it."
+            >
+              Turn on
+            </button>
+          </div>
+          <div class="fig fatho">
+            <canvas
+              id="fathometer"
+              aria-label="Fathometer trace: seafloor depth below you over time, with your keel as a dashed line"
+              title="Seafloor below you over the last 5 minutes. Dashed line: your keel."
+            ></canvas>
+          </div>
+        </section>
+
         <section aria-labelledby="h-gauges">
           <h2 id="h-gauges">Ship's status</h2>
           <div class="readout">
@@ -559,31 +805,67 @@
 
     <div class="overlay" id="briefing" role="dialog" aria-modal="true" aria-labelledby="brief-title">
       <div class="card">
-        <h2 id="brief-title">Mission: find the circling sub</h2>
-        <p>
-          An enemy submarine is patrolling somewhere in this 24 km area, driving a slow circle and making steady noise.
-          You can't see it. Find it by listening, then report its position within 1 km.
-        </p>
-        <ol>
-          <li>
-            <b>Listen.</b> The waterfall shows sound from every direction. Random speckle is sea noise. A sound source
-            makes a steady bright streak at its bearing.
-          </li>
-          <li>
-            <b>Mark.</b> Click the streak to put the cursor on it, then press <b>Mark bearing</b> (<kbd>M</kbd>). A line
-            appears on the chart: the enemy is somewhere along it.
-          </li>
-          <li>
-            <b>Move and mark again.</b> Drive a few kilometres across the line and mark again. Where the lines cross is
-            your estimate.
-          </li>
-          <li><b>Report.</b> Click that spot on the chart and press <b>Report contact at pin</b>.</li>
-        </ol>
+        <div data-mission="treasure">
+          <h2 id="brief-title">Mission 1: sunken ship treasure hunt</h2>
+          <p>
+            A cargo ship sank somewhere inside the dashed search box on your chart, about 5 km north of you. The chart
+            is old: it doesn't show the wreck, and it misses some rocky outcrops too. Find the wreck with active sonar
+            and report its position within 500 m.
+          </p>
+          <ol>
+            <li><b>Head north</b> toward the search box. You start at 100 m depth with about 260 m of water below.</li>
+            <li>
+              <b>Ping.</b> On the <b>Active sonar</b> screen press <b>Ping</b> (<kbd>P</kbd>). Echoes paint in as the
+              sound comes back. Low pitch reaches far but is blurry; high pitch is sharp but only reaches about 2 km.
+            </li>
+            <li>
+              <b>Tell the wreck from the rocks.</b> Soft mud is dark grain. Rocks are bright rounded blobs. A ship is
+              small, very bright and straight-edged, and flashes brightest when you see its side square-on. Ping it
+              again from another direction: a rock looks about the same, a ship changes.
+            </li>
+            <li>
+              <b>Report.</b> Click the echo on the scope, press <b>Pin here on chart</b>, then
+              <b>Report contact at pin</b>.
+            </li>
+          </ol>
+          <p class="tips">
+            <b>Real-world tips.</b> A narrow beam is 6 dB stronger: point it with <b>Aim at cursor</b>. The dark shadow
+            behind an echo tells you something stands up off the bottom. Switch the fathometer on: it shows the water
+            under your keel, and uncharted rocks show up there first. Every ping can be heard by anyone listening.
+            Nobody is listening here, but remember that for later missions.
+          </p>
+        </div>
+        <div data-mission="circling">
+          <h2>Mission 2: find the circling sub</h2>
+          <p>
+            An enemy submarine is patrolling somewhere in this 24 km area, driving a slow circle and making steady
+            noise. You can't see it. Find it by listening, then report its position within 1 km.
+          </p>
+          <ol>
+            <li>
+              <b>Listen.</b> The waterfall shows sound from every direction. Random speckle is sea noise. A sound source
+              makes a steady bright streak at its bearing.
+            </li>
+            <li>
+              <b>Mark.</b> Click the streak to put the cursor on it, then press <b>Mark bearing</b> (<kbd>M</kbd>). A
+              line appears on the chart: the enemy is somewhere along it.
+            </li>
+            <li>
+              <b>Move and mark again.</b> Drive a few kilometres across the line and mark again. Where the lines cross
+              is your estimate.
+            </li>
+            <li><b>Report.</b> Click that spot on the chart and press <b>Report contact at pin</b>.</li>
+          </ol>
+          <p class="tips">
+            <b>Real-world tips.</b> Going fast makes you loud and deafens your sonar; cavitation (shallow and fast) is
+            worst. You can't hear behind you (the coral strip on the waterfall). Sound doesn't cross the temperature
+            layer at about 60 m well, and ridges block it. Active sonar works here too, but a real enemy would hear
+            every ping.
+          </p>
+        </div>
         <p class="tips">
-          <b>Real-world tips.</b> Going fast makes you loud and deafens your sonar; cavitation (shallow and fast) is
-          worst. You can't hear behind you (the coral strip on the waterfall). Sound doesn't cross the temperature layer
-          at about 60 m well, and ridges block it. The chart shows where you <i>think</i> you are; an unseen current
-          slowly pushes you off. Watch the charted depth so you don't run aground.
+          <b>Navigation.</b> The chart shows where you <i>think</i> you are; an unseen current slowly pushes you off.
+          Watch the depth under you so you don't run aground.
         </p>
         <p class="tips">
           <b>Steering and depth.</b> Order a course with the buttons or arrow keys (the autopilot steers), or take the
@@ -593,7 +875,7 @@
         </p>
         <p class="tips">
           Keyboard: <kbd>←</kbd> <kbd>→</kbd> course 5°, <kbd>↑</kbd> <kbd>↓</kbd> engine order, <kbd>A</kbd>
-          <kbd>D</kbd> rudder 5° left/right, <kbd>M</kbd> mark, <kbd>Space</kbd> pause.
+          <kbd>D</kbd> rudder 5° left/right, <kbd>M</kbd> mark, <kbd>P</kbd> ping, <kbd>Space</kbd> pause.
         </p>
         <div class="row" style="margin-top: 14px">
           <button type="button" id="start" class="primary">Take command</button>
@@ -605,14 +887,33 @@
       <div class="card">
         <h2 id="debrief-title">Contact found</h2>
         <p id="debrief-text"></p>
-        <p class="tips">
-          What really happened: the true seafloor, your real track (white), the enemy's circle (coral), and the straight
-          sound path between you.
-        </p>
+        <p class="tips" id="debrief-map-help"></p>
         <div class="debrief-map">
           <canvas id="debrief-map" aria-label="After-action map showing the true positions"></canvas>
         </div>
-        <div class="row"><button type="button" id="again" class="primary">Play again</button></div>
+        <div class="row">
+          <button type="button" id="again" class="primary">Play again</button>
+          <button type="button" id="debrief-menu">Mission menu</button>
+        </div>
+      </div>
+    </div>
+    <div class="overlay" id="menu" role="dialog" aria-modal="true" aria-labelledby="menu-title">
+      <div class="card">
+        <h2 id="menu-title">Choose a mission</h2>
+        <p>
+          You command a submarine from inside: no windows, only instruments. Everything you know comes from sonar,
+          gauges and your chart, as on a real boat.
+        </p>
+        <div class="missions">
+          <button type="button" data-start="treasure">
+            <b>Mission 1: Sunken ship treasure hunt</b>
+            <span>Active sonar. Ping to find an uncharted wreck among uncharted rocks. Start here.</span>
+          </button>
+          <button type="button" data-start="circling">
+            <b>Mission 2: Find the circling sub</b>
+            <span>Passive sonar. Listen for a hidden enemy submarine, take bearings and triangulate it.</span>
+          </button>
+        </div>
       </div>
     </div>
     <!-- APP_SCRIPT -->
