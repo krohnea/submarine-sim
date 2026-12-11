@@ -1,0 +1,341 @@
+# Submarine Simulator: Design Doc (Draft 1)
+
+Dec 9, 2026
+
+_Snapshot of the project's working document, published with the code. Kept in step by hand, so the working copy may be newer._
+
+## Summary
+
+This is a browser game where you command a submarine using only its instruments. You never see the sub or the sea. You see sonar screens, gauges and controls, and you work out what is around you the way a real crew does: by listening and interpreting.
+
+This doc sets the direction before any code is written. Edit anything, comment on anything, and answer the open questions at the end. Once you approve it, step 2 (building the hidden world) begins.
+
+## Vision
+
+The game is a submarine simulator played entirely from the control room. The fun is in reading imperfect sensor data and making good decisions with it.
+
+- **Inside only.** No outside camera, no third-person view, no map of the sea. Everything you know comes from instruments and a nautical chart.
+- **Real principles, scaled for pace.** The systems follow real-world physics and procedures, but distances, times and workloads are shrunk so a mission takes minutes, not hours.
+- **Learning is the progression.** A new player hears noise. An experienced player hears a sub turning, a whale passing, or the echo off a ridge. The game rewards understanding real ocean acoustics.
+- **Granular control.** You choose how to listen and how loud to be. Every choice has a trade-off.
+- **Stealth matters.** Your own noise can give you away. Hunting and hiding are about who hears whom first.
+
+The game, its look and its missions are original.
+
+**Reference rule.** Every concept, technology and piece of physics in this game is based on real-world submarines, sonar and oceanography, checked against real sources. Other games are never used as technical references.
+
+### Core principle: many data streams, cross-checked
+
+No single instrument tells the whole story. Each one answers part of the question and has blind spots, so the player builds a picture by comparing several at once, just as a real crew does.
+
+| Data stream | What it tells you | What it can't tell you | Milestone |
+| --- | --- | --- | --- |
+| Broadband waterfall | Which direction sounds come from, and how that changes over time | Distance, or what the source is | Built |
+| Circular active scope (PPI) | Direction and distance of echoes all around | It gives you away, and silent objects look alike | Active sonar milestone |
+| Fathometer (echo sounder) | Depth of water under your keel | Anything ahead or to the side | Active sonar milestone |
+| Nautical chart | Known seafloor, depths and charted wrecks | Your true position, other subs, anything uncharted | Built |
+| Navigation instruments (compass, speed, depth, dead reckoning) | Your own heading, speed, depth and estimated position | How far currents have pushed you off | Built |
+| Narrowband display (LOFAR, DEMON) | What a contact is, from its machinery and propeller sounds | Where it is | Later |
+| XBT and sound speed profile | Where the layer is, and how sound will bend | Anything about contacts | Later |
+| Target motion analysis plot | A contact's range, course and speed, from bearings over time | Anything, until you've run at least two legs | Later |
+
+Example of a cross-check: a soft echo on the active scope lines up with a ridge on the chart, so it's probably rock. A sharp echo where the chart shows flat seafloor is worth a closer look: maybe the wreck.
+
+## The hidden world
+
+Yes, this runs in a web browser. Under the hood there is a real 3D ocean with a surface, a seafloor, water layers and moving submarines. It is never drawn on screen. The sensors "look" into it with math, and only their readouts are shown.
+
+What the world holds:
+
+- **Seafloor terrain**: depths, ridges, canyons, wrecks. Hard rock echoes loudly; mud absorbs sound.
+- **The surface**: reflects sound and adds wave and weather noise.
+- **The water itself**: temperature, salinity (saltiness) and pressure by depth, which bend sound (see the next section).
+- **Things that move**: your sub, other subs, torpedoes, sea life, currents.
+
+```
+hidden world  -->  sensors  -->  player's screens  -->  player's orders  -->  hidden world
+```
+
+The world is real, but you only experience it through the sensors. Your choices move your sub and change its noise, which changes what everyone else hears.
+
+**Why it's light enough for a browser.** The heavy part of most 3D games is drawing millions of pixels every frame. This game skips that completely. What's left is math about where sound travels, which a typical laptop should handle comfortably. We'll measure this in step 2 rather than assume it. The screens are flat 2D displays, the cheapest thing a browser draws.
+
+**A developer-only debug map.** While building, we'll have a hidden top-down view that shows the true positions of everything. It lets us check that the sonar is telling the truth. Players never see it.
+
+**After-action replay (idea).** Once a mission ends, the player can watch a simple, lightweight replay of what really happened: true positions, paths and sound, for example a collision with terrain or being sunk by another sub. It reuses the debug map's view, so it adds little work, and it teaches players how their sonar picture matched reality.
+
+## Ocean acoustics: real vs. simplified
+
+Sound is the main way a submarine senses the world, and the ocean bends, blocks and muddies it. The game models the effects a player can learn and use, and simplifies the math behind them.
+
+| Effect | What it means in the game | How it's simplified |
+| --- | --- | --- |
+| Temperature and salinity layers | Sound speed changes with depth, so sound bends up or down | Water is a stack of horizontal layers, not a full 3D grid |
+| Thermocline (sharp temperature change) | A sub below the layer can be hard to hear from above it; hiding under it is a real tactic | One main layer per area at first; its depth can vary by mission |
+| Sound channels and shadow zones | Sound can carry very far in some depth bands and barely at all in others | Precomputed per area, not recalculated every moment |
+| Spreading and absorption | Sounds get quieter with distance; high pitches fade faster than low ones | Standard textbook formulas, distances scaled down for pace |
+| Terrain shadowing | Ridges and seamounts block sound, so a target behind one goes silent | Straight-line check against the seafloor, adjusted for bending |
+| Seafloor and surface echoes | Active pings bounce off rock, mud, the surface and metal hulls differently | A few surface types, each with its own echo strength |
+| Metal objects | Hulls and wrecks return strong, sharp echoes | Treated as strong reflectors with a size and shape |
+| Sea life | Whales, shrimp beds and fish schools add noise and false contacts | Sound sources with typical pitches and patterns |
+| Currents | Push your sub off course; flow noise hurts your own hearing at speed | Steady currents per area |
+| Doppler (pitch shift) | A moving source sounds higher when closing and lower when leaving | Real formula, used to tell if a contact is approaching |
+
+Anything a player could notice and reason about gets modeled. Anything they could never notice gets left out.
+
+**Measuring the water: XBT probe (later milestone).** The player can launch a small expendable probe (an XBT, or expendable bathythermograph) from a signal tube. The submarine version floats up to the surface, sends readings back along a thin wire, and measures water temperature as it sinks (to 760 m for the real one). The game turns that into a sound speed profile: a graph of sound speed by depth. It shows where the layer line is, so the player can decide to hide below it or listen across it.
+
+**Cavitation works both ways.** Your own sub cavitates if it goes too fast, especially when shallow (see Own noise). Other subs do too: a sudden wash of broad hissing noise on the display means a contact is sprinting near the surface, which can be heard from far away.
+
+## Sonar suite and controls
+
+Sonar is the heart of the game. There are two kinds, and choosing between them is the core decision.
+
+- **Passive sonar (listening).** Silent and safe. You hear what others emit: engines, propellers, pumps, whales. It tells you direction well but distance poorly.
+- **Active sonar (pinging).** You send a sound pulse and time the echo. It gives distance and shape, but everyone nearby hears your ping and knows roughly where you are.
+
+The controls the player gets:
+
+| Control | What it does | Trade-off |
+| --- | --- | --- |
+| Frequency (pitch) | Choose low or high pings and listening bands | Low travels far but is blurry; high is sharp but short-range |
+| Ping power | How loud each ping is | Louder reaches farther and gives you away from farther |
+| Ping rate | How often you ping | Faster updates, more chances to be heard |
+| Ping width | Wide sweep or narrow beam in one direction | Narrow is stronger and harder to detect, but covers less |
+| Listening filters | Focus on a pitch band, e.g. propeller blade rate | Cuts clutter, can hide things outside the band |
+| Scanning / steering | Point the array's attention at a bearing | Better on that bearing, worse elsewhere |
+| Towed array (later) | A long listening cable behind the sub | Hears farther, but useless during sharp turns |
+
+### Displays
+
+The sonar station has three main screens. Each answers a different question.
+
+| Display | Question it answers | How it reads | Milestone |
+| --- | --- | --- | --- |
+| Circular display (PPI, plan position indicator) | Where are things around me? | A 360° circle with your sub in the center, like a radar scope. Active pings show echoes at their direction and distance. | Active sonar milestone (in progress) |
+| Broadband waterfall (bearing over time) | Where is sound coming from, and how is that changing? | Direction across, time scrolling down. A steady line is a source holding its bearing; a slanting line is something crossing your view. | Built in the first prototype |
+| Narrowband frequency display (LOFAR and DEMON) | What is making this sound? | Locks onto one direction and shows pitch across, time scrolling down. Machinery hums appear as thin, steady lines at exact pitches, like a fingerprint. DEMON processing pulls out the propeller's beat, so you can count shafts and blades. | Milestone 3; a core display needed in most missions |
+
+In plain words: the broadband waterfall says **where** a sound is coming from; the narrowband display says **what** is making it. Players find a contact on the first and identify it on the second.
+
+**A note on the word "waterfall".** It means any display that scrolls with time. Real sonar systems have two kinds: a broadband bearing-time display (often called a BTR, bearing-time recorder) and a narrowband frequency-time display (a LOFARgram). Some sources call only the second one "the waterfall". In this doc, "waterfall" on its own means the broadband bearing-time display, and "narrowband display" means the frequency-time one.
+
+### Finding range by listening: target motion analysis
+
+Passive sonar mostly gives only a direction, called a line of bearing. To work out where a contact actually is, the player runs the same loop real crews use. This is a later milestone.
+
+1. **Hold a steady course (a "leg")** and record how the contact's bearing changes over a few minutes.
+2. **Turn to a new leg.** Seeing the contact from a different angle is what makes range solvable; one leg alone cannot.
+3. **Watch the frequency.** A Doppler shift on the narrowband display hints whether the contact is closing or opening.
+4. **Fit a solution.** A plotting tool lets the player try a range, course and speed for the contact and check it against every bearing recorded. More legs give a better fit.
+5. **Use the solution** to close in, avoid the contact, or (in later combat missions) feed a fire control computer.
+
+The first prototype already asks players to move and listen again, which is the first step of this loop.
+
+**Later: passive ranging without turning.** Two real methods will come as advanced tools: a wide-aperture array that reads range from the curve of the arriving sound, and multipath ranging that uses the time gaps between direct, surface-bounced and seafloor-bounced arrivals. Details and sources are in the [Simulation Plan](simulation-plan.md).
+
+## Your own noise, instruments and engine
+
+### Own noise
+
+Everything your sub does makes sound, and other subs hear it the same way you hear them. The player sees a "noise level" readout and learns what drives it:
+
+- **Speed and propeller.** Faster is louder. Above a certain speed the propeller starts *cavitating* (forming tiny collapsing bubbles), which is very loud.
+- **Machinery.** Pumps, reactor cooling and other equipment hum at fixed pitches that a trained listener can pick out.
+- **Transients.** Sudden sounds like a hatch closing, a fast rudder change or a ping give you away instantly.
+- **Depth.** Deeper water raises the cavitation speed, so you can go a bit faster quietly.
+
+### Standby instruments
+
+Compass (heading), depth gauge, hull pressure, speed log, clock, and a dead-reckoning plot (your best guess of position, from speed and heading). Currents slowly make that guess wrong, which the player has to correct with sonar and terrain.
+
+**Nautical chart.** Like a real navigator's chart, it shows known depths, ridges, canyons and charted wrecks. It never shows your true position or other subs: you plot your estimated position on it yourself and check it against what sonar hears. Charts can be incomplete or slightly wrong, so an uncharted ridge or wreck is a real surprise, and a good mission hook.
+
+### Engine plant
+
+Optional for the first prototype, planned for later: propeller RPM, prop pitch (blade angle), and a simple power plant with temperatures and limits. Pushing it too hard makes noise or causes faults.
+
+## Teaching new players
+
+A brand-new player should be able to learn everything inside the game, with no prior knowledge of submarines or acoustics. Teaching happens in layers, from gentle to hands-off:
+
+1. **Guided orientation.** A short first session in calm, safe water. An instructor voice or text walks through each station one at a time, highlighting it: "This is your depth gauge. Try diving to 50 meters."
+2. **Labels everywhere.** Hover over or tap any display, dial or control to get a plain-language explanation of what it shows and why it matters.
+3. **Training missions in order.** Mission 1 (treasure hunt) teaches active sonar and the seafloor. Mission 2 (circling sub) teaches passive sonar and stealth. Each new skill gets its own mission before it's combined with others.
+4. **Reveal mode for practice.** In training, the player can briefly reveal the truth (a simple view like the debug map) to see what a sonar blip really was. This connects the screen to reality fast.
+5. **After-action replay.** After each mission, the replay shows what really happened next to what the sonar showed.
+6. **Sound field guide.** A reference library where players can hear and see examples: a whale, a fishing boat, a sub's propeller, a rock echo, a metal echo.
+7. **Optional hints.** A "crew member" can point things out ("Contact on bearing 090, sounds mechanical"). Hints can be turned down or off as players improve.
+
+**In-game field guide.** The [Submarine Field Guide](field-guide.md) becomes a manual the player can open at any time, even mid-mission, from a button on the control panel. Its Quick hints feed the crew hints and loading-screen tips.
+
+**In the prototype (step 3):** every display and control gets a hover label, plus a short on-screen guide explaining the mission and how to read the waterfall display. The rest comes later.
+
+## Missions
+
+### Mission 1: Sunken ship treasure hunt
+
+The opening training mission, teaching active sonar. Search a stretch of seafloor for a wreck. It makes no noise, so passive sonar is useless and active sonar is the main tool. The challenge is telling a metal hull from rocks and ridges by the shape and strength of its echo. A later version could add a rival sub searching for the same wreck, so pinging becomes a risk.
+
+What the player learns along the way:
+
+- **Materials sound different.** Rock returns a hard, strong echo; mud and sand return weak, soft ones; a metal hull returns a sharp, bright one.
+- **Frequency is a tool.** Low pings sweep wide areas to find something; high pings show its shape up close.
+- **Shapes give things away.** Long straight edges and right angles are rarely natural.
+- **Charts aren't perfect.** Comparing echoes against the nautical chart reveals what's uncharted, including the wreck.
+
+**Build order note:** the first prototype (step 3) used the circling-sub mission, because passive listening was simpler to build. The treasure hunt is the next milestone and is in progress.
+
+### Mission 2: Find the circling sub (the first prototype)
+
+An enemy sub drives a steady circle somewhere in the area, making constant noise. You start some distance away with passive sonar, compass, depth, speed, throttle and rudder.
+
+- **Goal:** get within a set distance of it and report its position.
+- **What it proves:** the hidden world works, sound travels through it believably, the waterfall display shows a real contact, and a player can turn a bearing line into a location by moving and listening again.
+- **Deliberately left out:** active sonar, layers, sea life, weapons, the engine plant. Each gets added once the basics feel right.
+
+**Full version: the stealth and passive sonar mission.** In the finished game this becomes the second training mission. Active sonar is off-limits, because a ping would alert the target. The enemy listens too: if your noise rises above what it can hear (too fast, cavitating, sudden sounds), it detects you, breaks its circle and slips away. The player learns to track by listening alone, close in slowly and quietly, and use the waterfall display to judge the target's movement.
+
+### Mission 3 idea: Hunt an escorted surface ship
+
+The first mission where the enemy fights back. Find and track a surface ship protected by an escorting enemy sub. The ship is loud and easy to hear; the escort is quiet and listening for you. The player has to stay hidden from the escort while closing on the ship, using the layer, terrain and slow speed. This opens the door to surface vessels and their anti-submarine weapons. Real-world details are in the [Simulation Plan](simulation-plan.md).
+
+**Neutral traffic (milestone 3, confirmed).** Fishing boats, merchant ships and tankers fill the sonar picture. They're harmless, but they hide the real threats, and they can hide you too. The player sorts them out by their tones, propeller beat and movement. A busy shipping lane makes the escort hunt in Mission 3 much harder.
+
+**Contact log (proposed for milestone 3).** Like a real crew, the player puts a tracker on each sound, gives it a label (S-1, S-2...), and keeps it in a contact log. The log shows its bearing, bearing trend, best-guess classification, and range, course and speed once known, and it's linked to the chart. A time-bearing plot follows with target motion analysis in milestone 4.
+
+### Mission idea: Under the ice
+
+Operate beneath an Arctic ice canopy. Ice keels hang down like upside-down ridges, ice noise crackles in the background, and there are no position fixes. The goal is to find thin ice or open water to surface through, or to hunt a contact using the ice noise as cover. Real-world details are in the [Simulation Plan](simulation-plan.md).
+
+## Multiplayer and tech approach
+
+### Keeping multiplayer possible
+
+Multiplayer is not in the prototype, but one early choice keeps the door open: the world simulation is kept separate from the screens. Today the world runs inside your browser. Later the same world code can run on a shared server, with each player's browser showing only their own sub's instruments. Because players already only see sensor data, nobody can cheat by seeing the map.
+
+**Order:** solo first, then co-op, then PvP. Each station is built as its own screen so it can later be handed to a different player.
+
+**Co-op options:** online play, or friends in the same room, each on a phone or tablet running one station and talking out loud like a real crew. Because the game runs in a browser, a phone could join by opening a link. That means stations should also work on small touch screens.
+
+### Chosen approach
+
+| Option | What it is | Why / why not |
+| --- | --- | --- |
+| **Plain web code (chosen)** | The game is written in TypeScript (the browser's language, with extra error checks). Screens are drawn as flat 2D graphics. Sonar can also be *heard* through the browser's built-in audio. | Light, opens with a link, free to host, nothing to install. Suits a game with no 3D view. |
+| Game engine exported to web | Build in a full game engine, then export a browser version | Big tools and downloads for 3D graphics we won't use |
+| Desktop app | A program you download and install | Harder to share and test; the web version can be wrapped as a desktop or Steam app later |
+
+With the recommended option, you'll play each new version by opening a web page. The code will be kept in a private GitHub repository (an online folder that tracks every change, so nothing is lost and any step can be undone).
+
+## Real-world concepts mapped to the game
+
+Every real submarine concept raised so far has a home in the game, at a level of detail that keeps it fun. This table is the master list: change the Call column (In, Later, Maybe, Skip) or any cell to steer what gets built.
+
+**Proposed milestone order (your call):**
+
+1. **Prototype** (built): find the circling sub by listening.
+2. **Active sonar treasure hunt** (in progress): pinging, the circular scope, seafloor materials.
+3. **Narrowband and stealth:** the narrowband display and contact identification, a core tool for most later missions; the enemy listens back.
+4. **Target motion analysis:** work out range, course and speed from bearings.
+5. **Ocean environment:** probes, changing layers, towed array, sea life, currents.
+6. **Combat:** torpedoes and fire control.
+7. **Threats from above:** periscope depth, aircraft, radar.
+
+Added later: **8. Under the ice** (ice canopy, keels, upward-looking sonar, ice noise) and **9. Map editor**.
+
+**Call:** In = built or in the current milestone · Later = planned for a later milestone · Maybe = good idea, not yet planned · Skip = left out on purpose.
+
+| Concept | In plain words | How it shows up in the game (and what's simplified) | Milestone | Call |
+| --- | --- | --- | --- | --- |
+| Broadband waterfall | Shows which direction sounds come from, over time | The main listening display. Distances scaled down for pace. | 1 Prototype | In |
+| Spreading and absorption | Sound fades with distance; high pitches fade faster | Sets every detection range. Textbook formulas, scaled. | 1 Prototype | In |
+| Thermocline (the layer) | A temperature change with depth that bends sound | Contacts fade or appear as you change depth. One main layer per area for now. | 1 Prototype | In |
+| Terrain shadowing | Ridges and seamounts block sound | A contact goes silent behind terrain. Simple line-of-sight check. | 1 Prototype | In |
+| Navigation and dead reckoning | Heading, speed and depth give an estimated position | Gauges plus a position plot that slowly drifts wrong. | 1 Prototype | In |
+| Imperfect charts | Real charts miss things | The chart leaves out some ridges and rocks; you find them by sonar. | 2 Active sonar | In |
+| Active sonar and circular scope (PPI) | Ping, then time the echo for distance | Circular scope plus ping controls: pitch, power, rate, beam width. | 2 Active sonar | In |
+| Fathometer | An echo sounder pointing straight down | Readout of water depth under your keel. | 2 Active sonar | In |
+| Echo strength by material | Rock, mud, sand and metal echo differently | How you tell a wreck from a rock. A few material types. | 2 Active sonar | In |
+| Counter-detection | Others hear your ping farther away than you get echoes back | Pinging warns the enemy. Simple range rule. | 3 Stealth | Later |
+| Own noise and transients | Everything your sub does makes sound | A noise meter; the enemy hears you if you're loud or make sudden sounds. | 3 Stealth | Later |
+| Cavitation | Fast propellers make vapor bubbles (the water briefly boils from low pressure); worse when shallow | A loud noise spike. Your quiet top speed rises with depth. Cavitating contacts are heard far away. | 3 Stealth | Later |
+| Baffles | The blind arc directly behind your sub | Bow array can't hear behind you; turn to clear it. | 3 Stealth | Later |
+| Narrowband display (LOFAR) | Steady machinery tones act like a fingerprint | A pitch-over-time display locked on one bearing. Core display for most missions: identifies subs, ships and sea life. Silent things like wrecks still need active sonar. A few tones per vessel type. | 3 Stealth | Later |
+| DEMON | Pulls out the propeller's beat: shafts, blades, turn rate | Readout plus a database lookup gives an **estimated** speed, with error. | 3 Stealth | Later |
+| Doppler | Tones rise when a contact closes, fall when it opens; a sudden drop means it just passed closest | Tone lines shift on the narrowband display. Only useful once you know the normal tone. | 3 Stealth | Later |
+| Contact database | Known sound signatures of vessel types | In-game reference book of fictional classes. | 3 Stealth | Later |
+| Bearings over legs | Directions taken from your own moving position, before and after a turn | A plot where each bearing is drawn from where your sub was at that moment. | 4 TMA | Later |
+| Target solution | The one track (range, course, speed) that fits all the bearings | Drag a target line until it fits; a fit score; a dotted icon becomes solid as confidence grows. Always a best estimate. | 4 TMA | Later |
+| Solution going stale | If the target turns, the old solution is wrong | Confidence drops and you start a new solution. | 4 TMA | Later |
+| XBT probe and sound speed profile | A probe on a thin wire measures temperature by depth; sound speed is calculated | Limited probes; a graph of sound speed by depth. Salinity assumed; profiles down to a set depth. | 5 Environment | Later |
+| Changing layers | The layer can be sharp, fuzzy or missing, and shifts with weather and season | Each mission and area has its own water profile. | 5 Environment | Later |
+| Surface duct, shadow zones, deep sound channel | Depth bands where sound carries far or barely at all | Detection ranges change with your depth and the target's. Precomputed per area. The layer bends and leaks sound; it isn't a perfect wall. | 5 Environment | Later |
+| Towed array | A long listening cable behind the sub | Hears lower pitches and farther, can sit below the layer, can't tell left from right until you turn, useless in sharp turns. | 5 Environment | Later |
+| Sea life | Whales, shrimp beds, fish schools | Extra noise and false contacts. | 5 Environment | Later |
+| Currents | Water that pushes you off course | Dead-reckoning drift you correct with sonar and the chart. | 5 Environment | Later |
+| Wire-guided torpedoes | Torpedoes steered by a wire, then homing on their own with programmed search settings | Set search depth and pattern; steer by wire after launch. Fewer settings than real. | 6 Combat | Later |
+| Fire control | Turning a solution into torpedo orders | Fire control panel uses your target solution. | 6 Combat | Later |
+| Periscope depth and position fixes | Coming shallow to fix your true position | Corrects dead-reckoning drift, at a risk of being seen. | 7 Threats above | Maybe |
+| ESM (radar detection) | An antenna that detects other people's radar | Warning when a radar is nearby while shallow. | 7 Threats above | Maybe |
+| Anti-sub aircraft and sonobuoys | Hunters above the water | Splashes and pings from above; danger when shallow. | 7 Threats above | Maybe |
+| Engine plant (RPM, prop pitch, reactor) | Managing propulsion and its limits | Power, temperatures, faults; pushing it makes noise. | Not yet placed | Maybe |
+| Full wave-physics sound simulation | Solving exact sound waves everywhere | Too heavy for a browser and invisible to the player; the layered model gives the same lessons. | None | Skip |
+| Real vessel and weapon names | Real classes and torpedo models | Fictional classes and weapons that behave the same way, to keep the game original. | None | Skip |
+
+### Fact check of the research notes
+
+The notes behind this section came from an AI chat. Each claim below was checked against the sources listed underneath. Most of the core ideas hold up; the main fixes are about Doppler, the layer, cavitation bubbles and TMA crossing points.
+
+| Claim from the notes | Verdict | What's actually true | Source |
+| --- | --- | --- | --- |
+| The circular display (PPI) shows all 360° at once; active echoes give direction and distance | Correct | Standard sonar and radar display. Not separately sourced; general knowledge. | General knowledge |
+| "The waterfall" is the frequency-versus-time display | Partly right | Real systems have both a broadband bearing-time display (BTR) and frequency-time spectrograms. Both scroll like a waterfall. | [JHU APL](https://secwww.jhuapl.edu/techdigest/Content/techdigest/pdf/V16-N03/16-03-Allensworth.pdf), [LOFAR](https://en.wikipedia.org/wiki/Low_Frequency_Analyzer_and_Recorder) |
+| Machinery and propeller tones identify a vessel (narrowband / LOFAR) | Correct | Steady tones form a signature used to identify ships and subs. | [LOFAR](https://en.wikipedia.org/wiki/Low_Frequency_Analyzer_and_Recorder) |
+| DEMON reveals propeller shafts, shaft rate and blade rate | Correct | Confirmed. | [LOFAR and DEMON](https://yaoqs.github.io/20240410/lofar-and-demon-analysis-technical-description) |
+| DEMON gives exact RPM, so you know exact speed | Partly right | It gives rates, not speed. Turning that into speed needs a table for that vessel class, so it's an estimate. | [LOFAR and DEMON](https://yaoqs.github.io/20240410/lofar-and-demon-analysis-technical-description) |
+| Doppler shows as tone lines bunching together (closing) or spreading apart (opening) | Wrong | Each tone shifts in frequency as the contact's closing speed changes, changing fastest near the closest point. Lines don't bunch or spread. | [Tonal signal study](https://pmc.ncbi.nlm.nih.gov/articles/PMC10422508/), [LOFAR](https://en.wikipedia.org/wiki/Low_Frequency_Analyzer_and_Recorder) |
+| You must turn (change legs) to get range from bearings alone | Correct | Range can't be solved unless your own sub maneuvers. | [Bearing-only tracking paper](https://arxiv.org/abs/2002.09183) |
+| Where old and new bearing lines cross is the target's position | Partly right | The target keeps moving, so the answer is the one track that fits all bearings at their times, not a single crossing. | [Bearing-only tracking paper](https://arxiv.org/abs/2002.09183) |
+| An XBT sinks to the seafloor and transmits back | Partly right | A ship's XBT falls on thin copper wire to a preset depth (e.g. 760 m) and measures temperature only. The submarine version (SSXBT) launches from a signal tube, floats to the surface, then profiles 0–760 m. A sound-speed version (SSXSV) measures sound speed directly to 850 m. | [NOAA](https://oceanexplorer.noaa.gov/technology/xbts/xbts.html), [Lockheed Martin SSXBT](https://www.lockheedmartin.com/content/dam/lockheed-martin/rms/documents/oceanographic-instrumentation/20050053_SSXBT_Aug2013.pdf) |
+| Sound speed comes from temperature, salinity and depth | Correct | XBT temperature plus an assumed salinity gives the sound speed profile. | [NOAA](https://oceanexplorer.noaa.gov/technology/xbts/xbts.html) |
+| The layer acts like a mirror | Wrong | The layer bends (refracts) sound; true reflection happens only at the surface and seafloor. It still traps sound in a surface duct and leaves shadow zones. | [Underwater sound propagation](https://www.arc.id.au/UWAcoustics.html) |
+| Going below the layer helps a sub avoid detection | Correct | Shallow layers favor going deep below them; one rule of thumb is layer depth plus 100 m. | [FAS](https://man.fas.org/dod-101/sys/ship/deep.htm) |
+| A surface ship's line fades because it crossed the layer | Wrong | A ship stays at the surface. More likely you changed depth, the range grew, it slowed, or terrain blocked it. | Logic |
+| Cavitation makes air bubbles near the surface | Partly right | They are vapor bubbles (the water boils from low pressure). Cavitation is a sub's loudest normal noise, and lower pressure near the surface makes it start at lower speeds. | [TU Delft](https://ocw.tudelft.nl/wp-content/uploads/Chapter_4.pdf), [FAS](https://man.fas.org/dod-101/sys/ship/deep.htm) |
+| A towed array hears farther, can hang below the layer, and sits away from own-ship noise | Correct | Confirmed. It also limits speed and turning, and a single line can't tell left from right at any moment. | [Towed array](https://en.wikipedia.org/wiki/Towed_array_sonar), [JHU APL](https://secwww.jhuapl.edu/techdigest/Content/techdigest/pdf/V16-N03/16-03-Allensworth.pdf) |
+| Heard on the towed array but not the bow array means the target is deep | Partly right | One possible reason. The towed array's longer range means it may simply be far away. | [Towed array](https://en.wikipedia.org/wiki/Towed_array_sonar) |
+
+**Corrections to my own earlier notes:** I said an XBT measures temperature only; the sound-speed version (SSXSV) measures sound speed directly. I also said real torpedoes take a search ceiling and floor; the sources I opened confirm search depth settings but not ceiling and floor, so that is unverified.
+
+## Map editor (future)
+
+Players can build their own maps in a browser editor, like a simple paint program for the ocean: paint the seafloor or import real seafloor data, choose the water profile, draw ice, set currents, place wrecks and vessels, decide what the chart hides, and set up the mission. A reveal button lets creators test the true world before playing blind. Each map is one shareable file. Full details are in the [Simulation Plan](simulation-plan.md).
+
+## Open questions and next steps
+
+Answer these by editing this section or leaving a comment. None of the remaining ones block step 2.
+
+- [x] Plain web code approach: approved. It can be wrapped as a desktop or Steam app later.
+- [x] Should players hear sonar through speakers or headphones, or only see it on screens?
+- [x] How much time compression? For example, should a mission last about 10, 20 or 45 minutes?
+- [x] Modern-era sub, Cold War era, or a fictional setting? This shapes the look of the control panel.
+- [x] One player doing every job, or separate stations (helm, sonar, engineering) that you switch between?
+- [x] Should the enemy in the Mission 2 prototype ever notice you, or just keep circling?
+
+**Decided: players can hear sonar.** It arrives with milestone 3 (narrowband and stealth). Most sound is generated live from the simulation, with recordings only for natural sounds like whales and ice. Details are under "Listening by ear" in the [Simulation Plan](simulation-plan.md).
+
+**Decided: the first missions aim for about 15 minutes each.** Distances, speeds and time compression are tuned to fit.
+
+**Decided: science, physics and technology come first; era, setting and visual style come later.** The control panel stays plain and functional until then.
+
+**Decided: Mission 2 stays a training mission.** Threats that fight back start in Mission 3.
+
+**Decided: solo first, with separate stations (helm, sonar, engineering) the player switches between.** Co-op and PvP come after the game is fleshed out.
+
+**Next steps (agreed plan):**
+
+1. This design doc, reviewed and approved by you.
+2. Build the hidden 3D world: seafloor, surface, one water layer, your sub, the circling enemy sub, and the developer-only debug map.
+3. Build the prototype control panel: passive sonar, compass, depth, speed, throttle and rudder. Every display and control gets a plain-language label, plus a short on-screen guide. Goal: find the circling sub.
+4. Playtest together and decide what comes next.
