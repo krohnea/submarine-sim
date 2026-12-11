@@ -5,7 +5,7 @@
  *   1. Shows the mission menu. Picking a mission builds a Game (hidden world
  *      + your sensors + the mission score) and shows that mission's briefing.
  *   2. Connects the displays: passive sonar waterfall, active sonar scope,
- *      fathometer trace, chart, compass, rudder dial, gauges.
+ *      fathometer trace, chart, compass, rudder dial, planes indicator, gauges.
  *   3. Connects the controls: engine telegraph (speed), depth orders or
  *      manual diving planes, course orders or manual rudder, ping settings,
  *      fathometer, time compression, bearing marks, pins and reports.
@@ -27,6 +27,7 @@ import { CompassView } from "./compass-view.ts";
 import { FathometerView } from "./fathometer-view.ts";
 import { Game } from "./game.ts";
 import { MISSIONS, type MissionDefinition } from "./missions.ts";
+import { PlanesView } from "./planes-view.ts";
 import { RudderView } from "./rudder-view.ts";
 import { ScopeView } from "./scope-view.ts";
 import { WaterfallView } from "./waterfall-view.ts";
@@ -57,6 +58,7 @@ const fathometerView = new FathometerView(byId<HTMLCanvasElement>("fathometer"),
 const chart = new ChartView(byId<HTMLCanvasElement>("chart"), game);
 const compass = new CompassView(byId<HTMLCanvasElement>("compass"), game);
 const rudderDial = new RudderView(byId<HTMLCanvasElement>("rudder-dial"), game);
+const planesGauge = new PlanesView(byId<HTMLCanvasElement>("planes-gauge"), game);
 let debriefMap: MapView | null = null;
 
 // ---- missions: menu, starting, briefing and debrief -------------------------------
@@ -78,6 +80,7 @@ function startMission(definition: MissionDefinition): void {
   fathometerView.game = game;
   compass.game = game;
   rudderDial.game = game;
+  planesGauge.game = game;
   chart.setGame(game);
   waterfall.clear();
   waterfall.cursorBearing = null;
@@ -255,8 +258,8 @@ rudderDial.onOrder = orderRudder;
 for (const b of document.querySelectorAll<HTMLButtonElement>("[data-rudder]")) {
   b.addEventListener("click", () => orderRudder(Number(b.dataset.rudder)));
 }
-/** Step the rudder 5° from where it is now (from the autopilot's angle if it was steering). */
-const stepRudder = (step: number) => orderRudder(Math.round((game.own.rudderAngleDeg + step) / 5) * 5);
+/** Step the rudder order 5° from the current order (from the autopilot's order if it was steering). */
+const stepRudder = (step: number) => orderRudder(Math.round((game.own.orderedRudderDeg + step) / 5) * 5);
 function steerCourse(course: number): void {
   const o = game.own.orders;
   o.headingDeg = normalizeHeading(Math.round(course));
@@ -414,6 +417,18 @@ document.addEventListener("keydown", (e) => {
 
 // ---- instruments ----------------------------------------------------------------------
 
+/** A rudder angle as the helm says it: "15° right", "3° left", "amidships". */
+function rudderText(deg: number): string {
+  const whole = Math.round(deg);
+  return whole === 0 ? "amidships" : `${Math.abs(whole)}° ${whole < 0 ? "left" : "right"}`;
+}
+
+/** A diving-plane angle in words: "10° dive", "4° rise", "level". */
+function planesText(deg: number): string {
+  const whole = Math.round(deg);
+  return whole === 0 ? "level" : `${Math.abs(whole)}° ${whole > 0 ? "dive" : "rise"}`;
+}
+
 function updateInstruments(): void {
   const { own, world, sonar, navigation } = game;
   const o = own.orders;
@@ -432,6 +447,11 @@ function updateInstruments(): void {
       ? `Autopilot holding ${o.depth} m`
       : `Manual planes: ${o.planesDeg === 0 ? "level" : `${Math.abs(o.planesDeg)}° ${o.planesDeg > 0 ? "dive" : "rise"}`}${own.speedKnots < 1 ? " (no effect when stopped)" : ""}`,
   );
+  // Ordered vs actual: the rudder and planes swing to new orders over a few seconds.
+  byId("rudder-readout").innerHTML =
+    `Ordered <b>${rudderText(own.orderedRudderDeg)}</b> · Actual <b>${rudderText(own.rudderAngleDeg)}</b>`;
+  byId("planes-readout").innerHTML =
+    `Planes ordered <b>${planesText(own.orderedPlanesDeg)}</b> · actual <b>${planesText(own.planesAngleDeg)}</b>`;
   setText("speed", `${own.speedKnots.toFixed(1)} kn`);
   setText("speed-order", `ordered ${o.speedKnots} kn`);
   setText(
@@ -477,6 +497,7 @@ function frame(now: number): void {
   chart.draw();
   compass.draw();
   rudderDial.draw();
+  planesGauge.draw();
   if (now - lastInstruments > 150) {
     lastInstruments = now;
     updateInstruments();

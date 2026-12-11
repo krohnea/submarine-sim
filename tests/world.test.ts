@@ -17,6 +17,7 @@ import {
   bearingTo,
   headingDifference,
   mackenzieSoundSpeed,
+  normalizeHeading,
   type Scenario,
 } from "../src/world/index.ts";
 
@@ -114,11 +115,14 @@ test("a fixed rudder turns the sub at a rate set by rudder angle and speed", () 
   const player = world.getVessel("player");
   player.speedMps = 8 * 0.5144;
   player.orders = { speedKnots: 8, headingDeg: 0, rudderDeg: 15, depth: 50, planesDeg: null };
+  // Start with the rudder already at the ordered angle (its swing is tested separately).
+  player.rudderAngleDeg = 15;
   const start = player.headingDeg;
   world.advance(10);
   // Half rudder at full-rudder speed: 1 degree per second, to the right.
   assert.ok(Math.abs(headingDifference(start, player.headingDeg) - 10) < 0.5, `turned ${player.headingDeg - start}`);
   player.orders.rudderDeg = -30;
+  world.advance(20); // let the rudder swing over (45° at 2.5°/s = 18 s)
   const mid = player.headingDeg;
   world.advance(10);
   assert.ok(Math.abs(headingDifference(mid, player.headingDeg) + 20) < 0.5, "full left rudder: 2 degrees per second");
@@ -148,17 +152,65 @@ test("diving planes change depth both ways at a rate set by angle and speed", ()
   player.speedMps = 8 * 0.5144;
   player.depth = 150;
   player.orders = { speedKnots: 8, headingDeg: 0, rudderDeg: null, depth: 150, planesDeg: 20 };
+  // Start with the planes already at the ordered angle (their swing is tested separately).
+  player.planesAngleDeg = 20;
   world.advance(10);
   assert.ok(Math.abs(player.depth - 165) < 0.5, `full dive: ${player.depth.toFixed(1)} m`);
   player.orders.planesDeg = -10;
+  world.advance(12); // let the planes swing over (30° at 2.5°/s = 12 s)
+  const mid = player.depth;
   world.advance(10);
-  assert.ok(Math.abs(player.depth - 157.5) < 0.5, `half rise: ${player.depth.toFixed(1)} m`);
+  assert.ok(Math.abs(player.depth - (mid - 7.5)) < 0.5, `half rise: ${(player.depth - mid).toFixed(1)} m`);
   // Planes need water flowing past them: stopped, they do nothing.
   player.speedMps = 0;
   player.orders.speedKnots = 0;
   const before = player.depth;
   world.advance(10);
   assert.ok(Math.abs(player.depth - before) < 0.01);
+});
+
+test("the rudder and planes swing to their orders at 2.5° per second, not instantly", () => {
+  const world = freshWorld();
+  const player = world.getVessel("player");
+  player.speedMps = 10 * 0.5144;
+  player.orders = { speedKnots: 10, headingDeg: 0, rudderDeg: 30, depth: 150, planesDeg: 20 };
+  const startHeading = player.headingDeg;
+  world.advance(4.05); // a hair over 4 s so float rounding can't drop the last 0.1 s tick
+  // Ordered at once, but the gear has only moved 4 s x 2.5°/s = 10° so far.
+  assert.equal(player.orderedRudderDeg, 30);
+  assert.ok(Math.abs(player.rudderAngleDeg - 10) < 0.01, `rudder ${player.rudderAngleDeg}`);
+  assert.equal(player.orderedPlanesDeg, 20);
+  assert.ok(Math.abs(player.planesAngleDeg - 10) < 0.01, `planes ${player.planesAngleDeg}`);
+  // The sub answers late: less turn than full rudder from the start would give (8°).
+  assert.ok(headingDifference(startHeading, player.headingDeg) < 4);
+  world.advance(10);
+  assert.equal(player.rudderAngleDeg, 30);
+  assert.equal(player.planesAngleDeg, 20);
+  // Hard over the other way: full right to full left takes 60° / 2.5°/s = 24 s.
+  player.orders.rudderDeg = -30;
+  world.advance(23);
+  assert.ok(player.rudderAngleDeg > -30, "not there yet after 23 s");
+  world.advance(1.1);
+  assert.equal(player.rudderAngleDeg, -30);
+});
+
+test("on autopilot the rudder and planes also lag, and a 90° turn still ends without overshoot", () => {
+  const world = freshWorld();
+  const player = world.getVessel("player");
+  player.speedMps = 10 * 0.5144;
+  const target = normalizeHeading(player.headingDeg + 90);
+  player.orders = { speedKnots: 10, headingDeg: target, rudderDeg: null, depth: 100, planesDeg: null };
+  world.advance(2);
+  assert.ok(player.orderedRudderDeg > player.rudderAngleDeg, "the order runs ahead of the rudder");
+  assert.ok(player.orderedPlanesDeg > player.planesAngleDeg, "the order runs ahead of the planes");
+  let overshoot = 0;
+  for (let t = 0; t < 120; t++) {
+    world.advance(1);
+    overshoot = Math.max(overshoot, -headingDifference(player.headingDeg, target));
+  }
+  assert.ok(overshoot < 0.5, `overshoot ${overshoot.toFixed(1)}°`);
+  assert.ok(Math.abs(headingDifference(player.headingDeg, target)) < 0.5);
+  assert.ok(Math.abs(player.depth - 100) < 1, `depth ${player.depth.toFixed(1)}`);
 });
 
 test("the current pushes a stopped sub along", () => {

@@ -6,7 +6,9 @@
   Plain-language summary:
     This file describes WHERE things go and how they look: the mission
     menu, the sonar screens (passive waterfall and active scope), the chart,
-    the helm, fathometer and gauges, and the briefing/debrief panels. Each
+    the helm, fathometer and gauges, and the briefing/debrief panels.
+    Wide screens (1200 px and up) get a no-scroll layout that fits the
+    window's height; narrower screens and phones stack the panels. Each
     mission has its own briefing block (data-mission="...") here. All behaviour lives in the TypeScript files next to it (start at
     main.ts). The build script (scripts/build.mjs) pastes the compiled code
     in at the APP_SCRIPT marker, producing one self-contained file.
@@ -44,6 +46,9 @@
         --lime: #c8e66f;
         --coral: #ff7a59;
         --teal: #6fd3c1;
+        /* Height of the planes lever and its indicator (they must match so the
+           pointer lines up with the lever's travel). */
+        --planes-h: 130px;
       }
       * {
         box-sizing: border-box;
@@ -294,7 +299,7 @@
       /* Planes: a vertical slider, rise at the top, dive at the bottom. */
       .depthctl {
         display: grid;
-        grid-template-columns: 64px minmax(0, 1fr);
+        grid-template-columns: 84px minmax(0, 1fr);
         gap: 10px;
         align-items: stretch;
       }
@@ -309,7 +314,7 @@
       input.vertical {
         writing-mode: vertical-lr;
         width: 30px;
-        height: 130px;
+        height: var(--planes-h);
         --dir: to bottom;
       }
       input.vertical::-webkit-slider-runnable-track {
@@ -323,6 +328,25 @@
       input.vertical::-moz-range-track {
         width: 8px;
         height: auto;
+      }
+      /* The lever and, beside it, the plane angle indicator (planes-view.ts). */
+      .planes-pair {
+        display: flex;
+        gap: 2px;
+        align-items: stretch;
+      }
+      .planesgauge {
+        width: 40px;
+        height: var(--planes-h);
+      }
+      /* "Ordered … · Actual …" lines under the rudder dial and the planes. */
+      .ordact {
+        text-align: center;
+        margin: 2px 0 6px;
+      }
+      .ordact b {
+        color: var(--ink);
+        font-weight: 500;
       }
       .alert {
         background: var(--coral);
@@ -425,7 +449,7 @@
       }
       .ctl {
         display: grid;
-        grid-template-columns: 64px minmax(0, 1fr);
+        grid-template-columns: 84px minmax(0, 1fr);
         gap: 6px;
         align-items: center;
         margin-top: 6px;
@@ -483,6 +507,151 @@
       .missions span {
         color: var(--muted);
       }
+      /* ---- Helm and gauges: two inner columns (right-a, right-b) ----
+         Narrow and medium screens: the wrappers vanish and the panels stack
+         in their usual order (heading, speed and depth, fathometer, status). */
+      .right-a,
+      .right-b {
+        display: contents;
+      }
+      .right > .alert,
+      .right-a > .alert {
+        order: 0;
+      }
+      section[aria-labelledby="h-nav"] {
+        order: 1;
+      }
+      section[aria-labelledby="h-helm"] {
+        order: 2;
+      }
+      section[aria-labelledby="h-fatho"] {
+        order: 3;
+      }
+      section[aria-labelledby="h-gauges"] {
+        order: 4;
+      }
+      /* "fitbox": holds a square display (chart, active scope). Outside the
+         wide layout it is just a plain block. */
+      .fitbox {
+        display: block;
+      }
+
+      /* ---- Wide screens: everything on one screen, no page scrolling ----
+         The page is exactly the window's height (but never less than
+         --min-page-h; shorter windows scroll by the difference rather than
+         squash the displays). The chart, sonar scope and waterfall grow or
+         shrink to fill the height left over by their controls. */
+      @media (min-width: 1200px) {
+        :root {
+          --min-page-h: 700px;
+        }
+        body {
+          display: flex;
+          flex-direction: column;
+          height: 100vh;
+          height: 100dvh;
+          min-height: var(--min-page-h);
+        }
+        header {
+          flex: none;
+        }
+        main {
+          flex: 1 1 0;
+          min-height: 0;
+          max-width: none;
+          width: 100%;
+          /* Chart | sonar | helm and gauges (two inner columns, 560-640 px). */
+          grid-template-columns: minmax(260px, 1fr) minmax(340px, 1.1fr) clamp(560px, 34vw, 640px);
+          grid-template-rows: minmax(0, 1fr);
+        }
+        main > .col {
+          min-height: 0;
+        }
+        /* Chart and sonar panels fill their column's height. */
+        .chartcol > section,
+        .wfcol > section {
+          flex: 1 1 0;
+          min-height: 0;
+          display: flex;
+          flex-direction: column;
+        }
+        #panel-passive:not([hidden]),
+        #panel-active:not([hidden]) {
+          flex: 1 1 0;
+          min-height: 0;
+          display: flex;
+          flex-direction: column;
+        }
+        .wf {
+          flex: 1 1 0;
+          min-height: 160px;
+          height: auto;
+        }
+        /* A fitbox takes the leftover height; the square inside is as big
+           as fits both its width and that height. */
+        .fitbox {
+          flex: 1 1 0;
+          min-height: 160px;
+          container-type: size;
+        }
+        .fitbox > .chart,
+        .fitbox > .scope {
+          width: min(100cqw, 100cqh);
+          height: min(100cqw, 100cqh);
+          aspect-ratio: auto;
+          margin: 0 auto;
+        }
+        /* Helm and gauges: two columns side by side. */
+        .right {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+          gap: 12px;
+          align-items: start;
+        }
+        .right-a,
+        .right-b {
+          display: flex;
+        }
+      }
+      /* Wide but not very tall windows (e.g. 1366x768 laptops): tighten the
+         helm a little so both helm columns still fit. */
+      @media (min-width: 1200px) and (max-height: 960px) {
+        :root {
+          --planes-h: 92px;
+        }
+        header {
+          padding-top: 8px;
+          padding-bottom: 8px;
+        }
+        main,
+        .col,
+        .right {
+          gap: 8px;
+        }
+        main {
+          padding-top: 8px;
+          padding-bottom: 8px;
+        }
+        section {
+          padding: 8px 10px;
+        }
+        button {
+          min-height: 32px;
+        }
+        .compass {
+          height: 150px;
+        }
+        /* The dial's "click or drag" hint is also in its tooltip and the Guide. */
+        .rudderhint {
+          display: none;
+        }
+        .rudderdial {
+          height: 105px;
+        }
+        .gauge {
+          padding: 4px 8px;
+        }
+      }
       @media (max-width: 1100px) {
         main {
           grid-template-columns: minmax(0, 1fr) minmax(270px, 330px);
@@ -520,14 +689,16 @@
     </header>
 
     <main>
-      <div class="col">
+      <div class="col chartcol">
         <section aria-labelledby="h-chart">
           <h2 id="h-chart">Chart</h2>
           <p class="sub">
             Your estimated position, track and bearing lines. Only the seafloor that has been surveyed is shown. Click
             to place the report pin.
           </p>
-          <div class="fig chart"><canvas id="chart" aria-label="Navigation chart"></canvas></div>
+          <div class="fitbox">
+            <div class="fig chart"><canvas id="chart" aria-label="Navigation chart"></canvas></div>
+          </div>
           <p class="sub" style="margin-top: 6px">Pin: <span id="pin-position">none</span></p>
           <div class="row">
             <button type="button" id="report" class="primary" disabled>Report contact at pin</button>
@@ -633,12 +804,14 @@
               You at the centre, north up. Echoes paint in as they come back: far ones arrive later. Bright = strong
               echo; dark streak behind a bright spot = its shadow. Click an echo to put the cursor on it.
             </p>
-            <div class="fig scope">
-              <canvas
-                id="scope"
-                aria-label="Active sonar scope: range and bearing display"
-                title="Click an echo to read its bearing and range"
-              ></canvas>
+            <div class="fitbox">
+              <div class="fig scope">
+                <canvas
+                  id="scope"
+                  aria-label="Active sonar scope: range and bearing display"
+                  title="Click an echo to read its bearing and range"
+                ></canvas>
+              </div>
             </div>
             <div class="row" style="margin-top: 8px">
               <button
@@ -727,122 +900,141 @@
         </section>
       </div>
 
-      <div class="col">
-        <div class="alert" id="aground" hidden>AGROUND. Order a shallower depth to float free.</div>
-        <section aria-labelledby="h-nav">
-          <h2 id="h-nav">Heading</h2>
-          <div class="fig compass"><canvas id="compass" aria-label="Compass"></canvas></div>
-          <p class="sub" id="steer-mode" style="text-align: center; margin: 4px 0 8px"></p>
-          <div class="row" role="group" aria-label="Change course">
-            <button type="button" data-course-step="-10">−10°</button>
-            <button type="button" data-course-step="-1">−1°</button>
-            <button type="button" data-course-step="1">+1°</button>
-            <button type="button" data-course-step="10">+10°</button>
-          </div>
-          <p class="sub" style="margin: 10px 0 0">Rudder angle: click or drag the dial</p>
-          <div class="fig rudderdial">
-            <canvas
-              id="rudder-dial"
-              aria-label="Rudder angle indicator. Click or drag to order a rudder angle."
-            ></canvas>
-          </div>
-          <div class="grid5" role="group" aria-label="Rudder orders">
-            <button type="button" data-rudder="-20" title="Left 20° rudder (keyboard: A steps left)">L 20</button>
-            <button type="button" data-rudder="-10">L 10</button>
-            <button type="button" data-rudder="0" title="Amidships: rudder straight">0</button>
-            <button type="button" data-rudder="10">R 10</button>
-            <button type="button" data-rudder="20" title="Right 20° rudder (keyboard: D steps right)">R 20</button>
-          </div>
-          <div class="row"><button type="button" id="hold-course">Hold current course</button></div>
-        </section>
-
-        <section aria-labelledby="h-helm">
-          <h2 id="h-helm">Speed and depth</h2>
-          <div class="readout">
-            <div class="gauge"><span>Speed</span><b id="speed"></b><span id="speed-order"></span></div>
-            <div class="gauge"><span>Depth</span><b id="depth"></b><span id="depth-order"></span></div>
-          </div>
-          <p class="sub" style="margin: 8px 0 4px">Engine order</p>
-          <div class="grid3" role="group" aria-label="Engine order">
-            <button type="button" data-knots="0">Stop</button>
-            <button type="button" data-knots="4">⅓</button>
-            <button type="button" data-knots="8">⅔</button>
-            <button type="button" data-knots="12">Std</button>
-            <button type="button" data-knots="18">Full</button>
-            <button type="button" data-knots="25">Flank</button>
-          </div>
-          <div class="depthctl" style="margin-top: 8px">
-            <div class="planes">
-              <span>Rise</span>
-              <input
-                type="range"
-                class="centred vertical"
-                id="planes"
-                min="-20"
-                max="20"
-                step="5"
-                value="0"
-                aria-label="Diving planes: up to rise, down to dive"
-              />
-              <span>Dive</span>
-              <span style="color: var(--ink)">Planes</span>
+      <!-- Helm and gauges. On wide screens these sit in two columns side by
+           side (right-a, right-b) so nothing needs scrolling; on narrower
+           screens the two wrappers vanish (display: contents) and the panels
+           stack in their usual order: heading, speed and depth, fathometer,
+           ship's status. -->
+      <div class="col right">
+        <div class="col right-a">
+          <div class="alert" id="aground" hidden>AGROUND. Order a shallower depth to float free.</div>
+          <section aria-labelledby="h-nav">
+            <h2 id="h-nav">Heading</h2>
+            <div class="fig compass"><canvas id="compass" aria-label="Compass"></canvas></div>
+            <p class="sub" id="steer-mode" style="text-align: center; margin: 4px 0 8px"></p>
+            <div class="row" role="group" aria-label="Change course">
+              <button type="button" data-course-step="-10">−10°</button>
+              <button type="button" data-course-step="-1">−1°</button>
+              <button type="button" data-course-step="1">+1°</button>
+              <button type="button" data-course-step="10">+10°</button>
             </div>
-            <div>
-              <p class="sub" style="margin: 0 0 4px">Depth order (automatic)</p>
-              <div class="grid3" role="group" aria-label="Depth order">
-                <button type="button" data-depth="50">50</button>
-                <button type="button" data-depth="100">100</button>
-                <button type="button" data-depth="150">150</button>
-                <button type="button" data-depth="250">250</button>
-                <button type="button" data-depth-step="-10">−10</button>
-                <button type="button" data-depth-step="10">+10</button>
+            <p class="sub rudderhint" style="margin: 10px 0 0">Rudder angle: click or drag the dial</p>
+            <div class="fig rudderdial">
+              <canvas
+                id="rudder-dial"
+                aria-label="Rudder angle indicator. Click or drag to order a rudder angle."
+                title="Click or drag the dial to order a rudder angle. Lime = ordered, white needle = actual."
+              ></canvas>
+            </div>
+            <p class="sub ordact" id="rudder-readout" aria-live="off"></p>
+            <div class="grid5" role="group" aria-label="Rudder orders">
+              <button type="button" data-rudder="-20" title="Left 20° rudder (keyboard: A steps left)">L 20</button>
+              <button type="button" data-rudder="-10">L 10</button>
+              <button type="button" data-rudder="0" title="Amidships: rudder straight">0</button>
+              <button type="button" data-rudder="10">R 10</button>
+              <button type="button" data-rudder="20" title="Right 20° rudder (keyboard: D steps right)">R 20</button>
+            </div>
+            <div class="row"><button type="button" id="hold-course">Hold current course</button></div>
+          </section>
+
+          <section aria-labelledby="h-fatho">
+            <h2 id="h-fatho">Fathometer (echo sounder)</h2>
+            <div class="row">
+              <span>Under keel: <b id="under-keel">off</b></span>
+              <button
+                type="button"
+                id="fatho-toggle"
+                title="Pings straight down every 2 s to measure the water under your keel. Quiet, but someone close could hear it."
+              >
+                Turn on
+              </button>
+            </div>
+            <div class="fig fatho">
+              <canvas
+                id="fathometer"
+                aria-label="Fathometer trace: seafloor depth below you over time, with your keel as a dashed line"
+                title="Seafloor below you over the last 5 minutes. Dashed line: your keel."
+              ></canvas>
+            </div>
+          </section>
+        </div>
+        <div class="col right-b">
+          <section aria-labelledby="h-helm">
+            <h2 id="h-helm">Speed and depth</h2>
+            <div class="readout">
+              <div class="gauge"><span>Speed</span><b id="speed"></b><span id="speed-order"></span></div>
+              <div class="gauge"><span>Depth</span><b id="depth"></b><span id="depth-order"></span></div>
+            </div>
+            <p class="sub" style="margin: 8px 0 4px">Engine order</p>
+            <div class="grid3" role="group" aria-label="Engine order">
+              <button type="button" data-knots="0">Stop</button>
+              <button type="button" data-knots="4">⅓</button>
+              <button type="button" data-knots="8">⅔</button>
+              <button type="button" data-knots="12">Std</button>
+              <button type="button" data-knots="18">Full</button>
+              <button type="button" data-knots="25">Flank</button>
+            </div>
+            <div class="depthctl" style="margin-top: 8px">
+              <div class="planes">
+                <span>Rise</span>
+                <div class="planes-pair">
+                  <input
+                    type="range"
+                    class="centred vertical"
+                    id="planes"
+                    min="-20"
+                    max="20"
+                    step="5"
+                    value="0"
+                    aria-label="Diving planes: up to rise, down to dive"
+                  />
+                  <div class="fig planesgauge">
+                    <canvas
+                      id="planes-gauge"
+                      aria-label="Diving plane angle indicator: lime mark = ordered, white pointer = actual"
+                    ></canvas>
+                  </div>
+                </div>
+                <span>Dive</span>
+                <span style="color: var(--ink)">Planes</span>
               </div>
-              <div class="row" style="margin-top: 6px">
-                <button type="button" id="hold-depth">Hold current depth</button>
+              <div>
+                <p class="sub" style="margin: 0 0 4px">Depth order (automatic)</p>
+                <div class="grid3" role="group" aria-label="Depth order">
+                  <button type="button" data-depth="50">50</button>
+                  <button type="button" data-depth="100">100</button>
+                  <button type="button" data-depth="150">150</button>
+                  <button type="button" data-depth="250">250</button>
+                  <button type="button" data-depth-step="-10">−10</button>
+                  <button type="button" data-depth-step="10">+10</button>
+                </div>
+                <div class="row" style="margin-top: 6px">
+                  <button type="button" id="hold-depth">Hold current depth</button>
+                </div>
               </div>
             </div>
-          </div>
-          <p class="sub" id="depth-mode" style="margin: 6px 0 0"></p>
-        </section>
+            <p class="sub" id="depth-mode" style="margin: 6px 0 0"></p>
+            <p class="sub ordact" id="planes-readout" style="margin: 0"></p>
+          </section>
 
-        <section aria-labelledby="h-fatho">
-          <h2 id="h-fatho">Fathometer (echo sounder)</h2>
-          <div class="row">
-            <span>Under keel: <b id="under-keel">off</b></span>
-            <button
-              type="button"
-              id="fatho-toggle"
-              title="Pings straight down every 2 s to measure the water under your keel. Quiet, but someone close could hear it."
-            >
-              Turn on
-            </button>
-          </div>
-          <div class="fig fatho">
-            <canvas
-              id="fathometer"
-              aria-label="Fathometer trace: seafloor depth below you over time, with your keel as a dashed line"
-              title="Seafloor below you over the last 5 minutes. Dashed line: your keel."
-            ></canvas>
-          </div>
-        </section>
-
-        <section aria-labelledby="h-gauges">
-          <h2 id="h-gauges">Ship's status</h2>
-          <div class="readout">
-            <div class="gauge">
-              <span>Own noise</span><b id="own-noise"></b><span><i class="light" id="cav-light"></i>cavitation</span>
+          <section aria-labelledby="h-gauges">
+            <h2 id="h-gauges">Ship's status</h2>
+            <div class="readout">
+              <div class="gauge">
+                <span>Own noise</span><b id="own-noise"></b><span><i class="light" id="cav-light"></i>cavitation</span>
+              </div>
+              <div class="gauge">
+                <span>Sonar deafened by</span><b id="deafening"></b>
+                <div class="meter"><i id="deaf-meter"></i></div>
+              </div>
+              <div class="gauge"><span>Hull pressure</span><b id="pressure"></b></div>
+              <div class="gauge">
+                <span>Chart depth here</span><b id="chart-depth"></b><span>at estimated position</span>
+              </div>
             </div>
-            <div class="gauge">
-              <span>Sonar deafened by</span><b id="deafening"></b>
-              <div class="meter"><i id="deaf-meter"></i></div>
-            </div>
-            <div class="gauge"><span>Hull pressure</span><b id="pressure"></b></div>
-            <div class="gauge">
-              <span>Chart depth here</span><b id="chart-depth"></b><span>at estimated position</span>
-            </div>
-          </div>
-          <p class="sub" style="margin: 8px 0 0">Estimated position: <span id="position"></span></p>
-        </section>
+            <p class="sub" style="margin: 8px 0 0">Estimated position: <span id="position"></span></p>
+          </section>
+        </div>
       </div>
     </main>
 
@@ -914,7 +1106,9 @@
           <b>Steering and depth.</b> Order a course with the buttons or arrow keys (the autopilot steers), or take the
           rudder yourself on the graduated rudder dial (click or drag it, or use the L/R buttons). For depth, order a
           depth (the autopilot holds it), or work the diving planes yourself: up to rise, down to dive. Planes and
-          rudder only bite when you're moving; at a stop, only slow ballast changes work.
+          rudder only bite when you're moving; at a stop, only slow ballast changes work. Like a real ship's, the rudder
+          and planes take time to swing (2.5° a second, so hard over to hard over takes about 24 s): the lime mark shows
+          the angle ordered, the white needle or pointer shows where they actually are.
         </p>
         <p class="tips">
           Keyboard: <kbd>←</kbd> <kbd>→</kbd> course 5°, <kbd>↑</kbd> <kbd>↓</kbd> engine order, <kbd>A</kbd>

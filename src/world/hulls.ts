@@ -18,6 +18,10 @@ export const ATTACK_SUB_PERFORMANCE: HullPerformance = {
   fullRudderSpeedKnots: 8,
   maxDiveRateMps: 1.5,
   ballastOnlyDiveRateMps: 0.2,
+  // Rudder and planes swing at 2.5°/s: just above the 2.3°/s that ship steering
+  // rules (SOLAS / 46 CFR 58.25-10) require. Full left to full right: 24 s.
+  rudderRateDegPerSec: 2.5,
+  planesRateDegPerSec: 2.5,
   keelOffsetMetres: 6,
   testDepthMetres: 450,
 };
