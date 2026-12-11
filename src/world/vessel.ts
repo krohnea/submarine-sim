@@ -9,6 +9,13 @@
  *   limited by realistic rates. The current pushes it sideways. If it drives
  *   into the seafloor it runs aground and stops.
  *
+ *   The rudder and diving planes are moved by hydraulic gear, so they don't
+ *   jump to a new angle: each swings toward its ordered angle at a fixed rate
+ *   (see `rudderRateDegPerSec` and `planesRateDegPerSec`). Turning and diving
+ *   come from where the surfaces actually are, so the sub answers the helm
+ *   a few seconds late, as real ships do. Both the "ordered" and the "actual"
+ *   angle are kept so the helm can show them side by side.
+ *
  *   It also works out its own noise, the thing other subs listen for:
  *     - broadband hiss from water flow and propeller, rising steeply with speed
  *     - "cavitation": above a certain speed the propeller makes bubbles that
@@ -45,6 +52,16 @@ export interface HullPerformance {
   maxDiveRateMps: number;
   /** Depth change possible at a standstill using ballast tanks only. */
   ballastOnlyDiveRateMps: number;
+  /**
+   * How fast the steering gear swings the rudder, degrees per second. Real
+   * reference: US and international (SOLAS) ship rules require the main
+   * steering gear to move the rudder from 35° one side to 30° the other in
+   * 28 seconds or less (46 CFR 58.25-10), so at least about 2.3°/s. Published
+   * figures for military submarines are scarce, so we assume the same order.
+   */
+  rudderRateDegPerSec: number;
+  /** How fast the diving planes swing, degrees per second (assumed like the rudder). */
+  planesRateDegPerSec: number;
   /** Half the hull's height: the keel touches bottom when depth + this >= seafloor. */
   keelOffsetMetres: number;
   /** Deepest the hull is rated for. Not enforced yet; shown on the debug map. */
@@ -88,6 +105,18 @@ export const FULL_RUDDER_DEG = 30;
 /** Diving-plane angle (degrees) that gives the fastest depth change. */
 export const FULL_PLANES_DEG = 20;
 
+/**
+ * Heading autopilot "counter rudder": how far ahead (seconds) it looks at the
+ * current turn rate when deciding how much rudder to hold. Tuned so a 90° course
+ * change finishes without overshooting despite the rudder's finite swing rate.
+ */
+const AUTOPILOT_COUNTER_RUDDER_SECONDS = 4;
+
+/** Move `value` toward `target` by at most `maxStep`. */
+function moveToward(value: number, target: number, maxStep: number): number {
+  return value + clamp(target - value, -maxStep, maxStep);
+}
+
 /** What a sub is currently trying to do. */
 export interface VesselOrders {
   speedKnots: number;
@@ -128,8 +157,14 @@ export class Vessel implements Position {
   verticalSpeedMps = 0;
   /** Turn rate actually being made, degrees per second, positive = turning right. */
   turnRateDeg = 0;
-  /** Rudder angle actually applied (by the player or the autopilot), degrees, positive = right. */
+  /** Rudder angle actually reached right now, degrees, positive = right. Lags the order. */
   rudderAngleDeg = 0;
+  /** Rudder angle being asked for this tick (by the player or the autopilot), degrees. */
+  orderedRudderDeg = 0;
+  /** Diving-plane angle actually reached right now, degrees, positive = dive. Lags the order. */
+  planesAngleDeg = 0;
+  /** Diving-plane angle being asked for this tick (by the player or the autopilot), degrees. */
+  orderedPlanesDeg = 0;
   grounded = false;
 
   orders: VesselOrders;
@@ -190,27 +225,49 @@ export class Vessel implements Position {
     // Steering: the rudder needs water flowing past it, so turning is weaker when slow.
     const rudderEffect = clamp(this.speedKnots / p.fullRudderSpeedKnots, 0, 1);
     const maxTurn = p.maxTurnRateDeg * rudderEffect;
-    // Rudder angle: set by the player, or by the autopilot, which aims for a
-    // turn rate of half a degree per second per degree off course, easing
-    // off as it gets close.
+    // Rudder order: set by the player, or by the autopilot. The autopilot aims
+    // for a turn rate of half a degree per second per degree off course, and
+    // "meets" the swing early (takes rudder off, even puts a little on the
+    // other way, while still turning), as a helmsman does, because the rudder
+    // takes time to come back to amidships.
     const headingError = headingDifference(this.headingDeg, this.orders.headingDeg);
-    const autopilotRudder = ((headingError * 0.5) / p.maxTurnRateDeg) * FULL_RUDDER_DEG;
-    this.rudderAngleDeg = clamp(this.orders.rudderDeg ?? autopilotRudder, -FULL_RUDDER_DEG, FULL_RUDDER_DEG);
-    // Turn rate is proportional to rudder angle (and to speed, via maxTurn).
+    const wantedTurnRate = (headingError - this.turnRateDeg * AUTOPILOT_COUNTER_RUDDER_SECONDS) * 0.5;
+    const autopilotRudder = (wantedTurnRate / p.maxTurnRateDeg) * FULL_RUDDER_DEG;
+    this.orderedRudderDeg = clamp(this.orders.rudderDeg ?? autopilotRudder, -FULL_RUDDER_DEG, FULL_RUDDER_DEG);
+    // The steering gear swings the rudder toward the order at a fixed rate.
+    this.rudderAngleDeg = moveToward(this.rudderAngleDeg, this.orderedRudderDeg, p.rudderRateDegPerSec * dt);
+    // Turn rate is proportional to the actual rudder angle (and to speed, via maxTurn).
     this.turnRateDeg = (this.rudderAngleDeg / FULL_RUDDER_DEG) * maxTurn;
     this.headingDeg = normalizeHeading(this.headingDeg + this.turnRateDeg * dt);
 
     // Depth: diving planes work with speed; ballast alone is slow.
     const planesEffect = clamp(this.speedKnots / 4, 0, 1);
+    /** Depth change the planes give at full angle at this speed, metres per second. */
+    const planesAuthority = p.maxDiveRateMps * planesEffect;
+    let desiredRateMps = 0;
     if (this.orders.planesDeg === null) {
-      // Depth autopilot: planes plus ballast, easing off near the ordered depth.
-      const maxDive = Math.max(p.ballastOnlyDiveRateMps, p.maxDiveRateMps * planesEffect);
-      this.verticalSpeedMps = clamp((this.orders.depth - this.depth) * 0.05, -maxDive, maxDive);
+      // Depth autopilot: aim for a depth rate that eases off near the ordered depth.
+      const maxDive = Math.max(p.ballastOnlyDiveRateMps, planesAuthority);
+      desiredRateMps = clamp((this.orders.depth - this.depth) * 0.05, -maxDive, maxDive);
+      // Order the plane angle that gives that rate (planes do nothing when stopped).
+      this.orderedPlanesDeg =
+        planesAuthority > 0.01
+          ? clamp((desiredRateMps / planesAuthority) * FULL_PLANES_DEG, -FULL_PLANES_DEG, FULL_PLANES_DEG)
+          : 0;
     } else {
-      // Manual planes: depth rate is proportional to plane angle and to speed.
-      const planes = clamp(this.orders.planesDeg / FULL_PLANES_DEG, -1, 1);
-      this.verticalSpeedMps = planes * p.maxDiveRateMps * planesEffect;
+      this.orderedPlanesDeg = clamp(this.orders.planesDeg, -FULL_PLANES_DEG, FULL_PLANES_DEG);
     }
+    // The planes swing toward the order at a fixed rate, like the rudder.
+    this.planesAngleDeg = moveToward(this.planesAngleDeg, this.orderedPlanesDeg, p.planesRateDegPerSec * dt);
+    // Depth rate is proportional to the actual plane angle and to speed.
+    const planesRateMps = (this.planesAngleDeg / FULL_PLANES_DEG) * planesAuthority;
+    // On autopilot, ballast pumping covers what the planes can't (slow, so it
+    // matters mostly when stopped). With manual planes, the planes alone act.
+    const ballastRateMps =
+      this.orders.planesDeg === null
+        ? clamp(desiredRateMps - planesRateMps, -p.ballastOnlyDiveRateMps, p.ballastOnlyDiveRateMps)
+        : 0;
+    this.verticalSpeedMps = planesRateMps + ballastRateMps;
     this.depth = Math.max(0, this.depth + this.verticalSpeedMps * dt);
 
     // Horizontal movement: own speed along the heading, plus the current.

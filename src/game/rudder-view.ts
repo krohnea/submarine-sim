@@ -5,11 +5,15 @@
  *   Like the rudder angle indicator on a real helm: a half-dial graduated
  *   every 5 degrees, left on the left and right on the right, with 0
  *   (amidships) at the top.
- *     - The white needle shows the rudder angle actually applied, whether
- *       you or the autopilot is steering.
- *     - The lime marker shows the angle you ordered by hand (manual only).
- *   Click or drag anywhere on the dial to order that rudder angle, in
- *   5-degree steps. Left and right look and behave exactly alike.
+ *     - The white needle shows where the rudder actually is right now.
+ *     - The lime mark on the rim shows the angle that has been ordered: a
+ *       solid dot when you order it by hand, a hollow ring when the course
+ *       autopilot is ordering it.
+ *   The steering gear swings the rudder at a fixed rate (see hulls.ts), so
+ *   after a new order the needle travels to the lime mark over a few seconds,
+ *   like the "ordered" and "actual" pointers on a real ship's rudder angle
+ *   indicator. Click or drag anywhere on the dial to order that rudder
+ *   angle, in 5-degree steps. Left and right look and behave exactly alike.
  */
 
 import { FULL_RUDDER_DEG, clamp, degToRad } from "../world/index.ts";
@@ -107,16 +111,18 @@ export class RudderView {
     ctx.fillText("LEFT", lx + 6, cy - 2);
     ctx.fillText("RIGHT", rx - 6, cy - 2);
 
-    // Ordered angle (manual steering only): a lime wedge on the rim.
-    if (own.orders.rudderDeg !== null) {
-      const [ox, oy] = this.point(own.orders.rudderDeg, 1);
-      ctx.fillStyle = COLORS.layerLine;
-      ctx.beginPath();
-      ctx.arc(ox, oy, 5, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    // Ordered angle: a lime mark on the rim. Solid dot = ordered by hand,
+    // hollow ring = ordered by the course autopilot.
+    const [ox, oy] = this.point(own.orderedRudderDeg, 1);
+    ctx.fillStyle = COLORS.layerLine;
+    ctx.strokeStyle = COLORS.layerLine;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(ox, oy, 5, 0, Math.PI * 2);
+    if (own.orders.rudderDeg !== null) ctx.fill();
+    else ctx.stroke();
 
-    // Needle: rudder angle actually applied.
+    // Needle: where the rudder actually is.
     const [nx, ny] = this.point(own.rudderAngleDeg, 0.92);
     ctx.strokeStyle = COLORS.player;
     ctx.lineWidth = 3;
