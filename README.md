@@ -4,6 +4,13 @@ A browser submarine game played only through instruments. Under the hood there
 is a real, simulated 3D ocean. Players never see it; sensors read from it.
 
 **Play it in your browser:** https://krohnea.github.io/submarine-sim/
+(debug map with the hidden truth, a spoiler: https://krohnea.github.io/submarine-sim/debug.html)
+
+**Read about it:** the [design doc](docs/design-doc.md), the
+[simulation plan](docs/simulation-plan.md) (the real-world science behind each
+feature, with sources), the [field guide](docs/field-guide.md) (how to run the
+submarine) and the [sensor proof](docs/sensor-proof.md) (experiments showing
+the sensors read the real simulation, with screenshots).
 
 This repository holds:
 
@@ -25,7 +32,9 @@ This repository holds:
 - **Shared drawing helpers** (`src/ui/`): colours, sharp canvases and the
   seafloor chart picture, used by both the game and the debug map.
 
-The design doc is the source of truth for what the game should become.
+The [design doc](docs/design-doc.md) is the source of truth for what the game
+should become. The files in `docs/` are snapshots of the project's working
+documents (copied by hand, so they may lag behind).
 
 ## How the code is organised
 
@@ -116,7 +125,8 @@ side-on slice between the subs with the water layers, and charts of temperature,
 salinity and sound speed by depth. The side panels show the true numbers, including how loud the enemy
 is on your sonar right now. Time can run at 1×, 10×, 60× or 300×.
 
-It is a developer tool. Players never see it.
+It is a developer tool and a spoiler; the game itself never shows it. It is
+published at https://krohnea.github.io/submarine-sim/debug.html for the curious.
 
 ## How to work on it
 
@@ -144,10 +154,8 @@ which runs on GitHub's computers:
 2. runs `npm run check` and `npm test`; if anything fails, it stops and the
    live game stays as it was,
 3. runs `npm run build`,
-4. publishes `dist/index.html` as the website. This takes about 1–2 minutes.
-
-Only the game is published. The debug map (`dist/debug.html`) is left out
-because it shows where everything hidden is.
+4. publishes `dist/index.html` (the game) and `dist/debug.html` (the debug
+   map, at `/debug.html`) as the website. This takes about 1–2 minutes.
 
 To see whether a publish worked: on GitHub open the repository's **Actions**
 tab. A green tick means the new version is live; a red cross means it failed
@@ -177,4 +185,4 @@ the development machine:
 Hearing the sonar as sound, true sound bending through layers, an enemy that
 reacts to your noise (or hears your pings), position fixes at periscope depth,
 narrowband/target motion analysis, sea life and torpedoes. See
-the design doc's plan.
+the [design doc](docs/design-doc.md)'s plan.
