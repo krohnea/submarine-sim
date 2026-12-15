@@ -28,11 +28,15 @@
  *      about 7 times a second).
  *   6. Shows the debrief (with the hidden truth revealed) when the target
  *      is found.
+ *   7. The Manual (manual-view.ts): opened with the Manual button or H, at
+ *      any time; the game pauses while it is open. The Briefing button
+ *      shows the current mission's briefing again.
  *   Warnings on the panel: running aground, and nearing the edge of the
  *   operating area (see map-edge.ts).
  *
  *   Keyboard: ← → change course 5°, ↑ ↓ change speed, A D rudder 5° left or
- *   right, M marks the cursor bearing, P pings, Space pauses.
+ *   right, M marks the cursor bearing, P pings, Space pauses, H opens or
+ *   closes the Manual, Esc closes it.
  */
 
 import { MapView } from "../debug/map-view.ts";
@@ -69,6 +73,7 @@ import {
   underKeelColour,
   underKeelFraction,
 } from "./strip-gauges.ts";
+import { ManualView } from "./manual-view.ts";
 import { ScopeView } from "./scope-view.ts";
 import { WaterfallView, sectorCentre, type ListeningSector } from "./waterfall-view.ts";
 
@@ -175,6 +180,8 @@ byId("start").addEventListener("click", () => {
   showOverlay(null);
 });
 byId("help").addEventListener("click", () => showOverlay("briefing"));
+// The Manual (same in every mission); the game pauses while it is open.
+const manual = new ManualView();
 byId("menu-button").addEventListener("click", () => showOverlay("menu"));
 byId("debrief-menu").addEventListener("click", () => showOverlay("menu"));
 byId("again").addEventListener("click", () => {
@@ -581,7 +588,18 @@ refreshSoundControls();
 // ---- keyboard shortcuts ---------------------------------------------------------------
 
 document.addEventListener("keydown", (e) => {
-  if (overlayOpen || e.target instanceof HTMLInputElement) return;
+  // The Manual: H opens or closes it from anywhere (except while typing), Esc closes it.
+  if (manual.isOpen() && e.key === "Escape") {
+    e.preventDefault();
+    manual.close();
+    return;
+  }
+  if ((e.key === "h" || e.key === "H") && !(e.target instanceof HTMLInputElement)) {
+    e.preventDefault();
+    manual.toggle();
+    return;
+  }
+  if (manual.isOpen() || overlayOpen || e.target instanceof HTMLInputElement) return;
   const o = game.own.orders;
   const step = TELEGRAPH.indexOf(o.speedKnots);
   const handled = new Map<string, () => void>([
@@ -758,7 +776,8 @@ function frame(now: number): void {
   const realDt = clamp((now - lastFrame) / 1000, 0, 0.25);
   lastFrame = now;
   game.timeScale = timeScale;
-  if (!paused && !overlayOpen && game.mission.state === "running") game.world.advance(realDt * timeScale);
+  if (!paused && !overlayOpen && !manual.isOpen() && game.mission.state === "running")
+    game.world.advance(realDt * timeScale);
   // Only the open tab's displays are drawn; the small chart is always in view.
   if (tabOpen("passive")) waterfall.draw();
   if (tabOpen("active")) scope.draw();
@@ -779,7 +798,7 @@ function frame(now: number): void {
     lastInstruments = now;
     updateInstruments();
   }
-  updateSound(!paused && !overlayOpen && game.mission.state === "running", slowUpdate);
+  updateSound(!paused && !overlayOpen && !manual.isOpen() && game.mission.state === "running", slowUpdate);
   requestAnimationFrame(frame);
 }
 showTab("active");

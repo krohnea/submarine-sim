@@ -16,6 +16,11 @@
  *   Each is one self-contained file that never connects to the internet,
  *   named with its version so it can be shared.
  *
+ *   The game's Manual (Manual button, or H) is written in
+ *   src/manual/manual.md. This script turns it into HTML with
+ *   src/manual/markdown.ts and pastes it into the game at the MANUAL_TEXT
+ *   marker, with a button per section at MANUAL_SECTIONS.
+ *
  *   The version and release date come from package.json ("version" and
  *   "releaseDate"): change them there for each release. They are pasted
  *   into the pages wherever __GAME_VERSION__ / __GAME_RELEASE_DATE__ appear
@@ -26,6 +31,7 @@
 
 import { build } from "esbuild";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { manualToHtml } from "../src/manual/markdown.ts";
 
 const pkg = JSON.parse(await readFile("package.json", "utf8"));
 const VERSION = pkg.version;
@@ -92,6 +98,13 @@ const stamp = (text) =>
     .replaceAll("__GAME_LITE_FILE__", `${GAME_NAME}-offline-lite.html`)
     .replaceAll("__GAME_FONT_FILE__", `${GAME_NAME}-offline-font.html`);
 
+/** The Manual, turned into HTML once and pasted into every game page. */
+const manual = manualToHtml(await readFile("src/manual/manual.md", "utf8"));
+const manualSections = manual.sections
+  .map((s) => `<button type="button" data-manual-section="${s.id}">${s.title}</button>`)
+  .join("");
+console.log(`Manual: ${manual.sections.length} sections, ${manual.topicCount} topics`);
+
 await mkdir("dist", { recursive: true });
 for (const pageSpec of PAGES) {
   const result = await build({
@@ -112,6 +125,8 @@ for (const pageSpec of PAGES) {
   // Use functions so "$" characters in the code are not treated specially.
   const page = template
     .replace(/<!-- FONT_FACE[^>]*-->/, () => fontFace)
+    .replace("<!-- MANUAL_SECTIONS -->", () => manualSections)
+    .replace("<!-- MANUAL_TEXT -->", () => manual.html)
     .replace("<!-- APP_SCRIPT -->", () => `<script>\n${script}</script>`);
   await writeFile(pageSpec.output, page);
   console.log(`Built ${pageSpec.output} (${(page.length / 1024).toFixed(0)} KB)`);
