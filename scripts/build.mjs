@@ -11,6 +11,8 @@
  *     dist/submarine-sonar-missions-v<version>-offline-font.html - the same
  *       game with the IBM Plex Sans font built in: looks the same everywhere
  *     dist/debug.html  - the developer debug map (src/debug/), own fonts
+ *     dist/index.html  - the website's front page (src/site/): version,
+ *       Play button, and which game file to pick, with their sizes
  *   Each is one self-contained file that never connects to the internet,
  *   named with its version so it can be shared.
  *
@@ -114,3 +116,12 @@ for (const pageSpec of PAGES) {
   await writeFile(pageSpec.output, page);
   console.log(`Built ${pageSpec.output} (${(page.length / 1024).toFixed(0)} KB)`);
 }
+
+// The website's front page: version, Play button, and the two game files
+// with their measured sizes. Plain HTML, no code of its own.
+const kb = async (file) => ((await readFile(file)).length / 1024).toFixed(0);
+const frontPage = stamp(await readFile("src/site/index.html", "utf8"))
+  .replaceAll("__GAME_LITE_KB__", await kb(`dist/${GAME_NAME}-offline-lite.html`))
+  .replaceAll("__GAME_FONT_KB__", await kb(`dist/${GAME_NAME}-offline-font.html`));
+await writeFile("dist/index.html", frontPage);
+console.log(`Built dist/index.html (front page, ${(frontPage.length / 1024).toFixed(0)} KB)`);

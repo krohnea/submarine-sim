@@ -1,0 +1,155 @@
+<!doctype html>
+<!--
+  site/index.html — the website's front page (krohnea.github.io/submarine-sim/).
+
+  Plain-language summary:
+    A small page that says which version is current, has a Play button,
+    and explains the two game files so players can pick one:
+      - Lite: smallest, uses the computer's own fonts.
+      - Built-in font: looks the same everywhere, a little larger.
+    Both are one file that works with no internet. A future online
+    (multiplayer) build gets its own row here.
+    The build (scripts/build.mjs) fills in the version, release date and
+    file names (the double-underscore GAME_... markers) from package.json,
+    so this page updates itself with every release. No scripts, no web
+    fonts: it makes no network connections of its own.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Submarine sonar missions v__GAME_VERSION__</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0b1a1e;
+        --panel: #10252b;
+        --line: rgba(230, 238, 240, 0.12);
+        --ink: #e6eef0;
+        --muted: #8fa6ad;
+        --lime: #c8e66f;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          16px/1.55 system-ui,
+          "Segoe UI",
+          Roboto,
+          "Helvetica Neue",
+          Arial,
+          sans-serif;
+      }
+      main {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 40px 20px 60px;
+      }
+      h1 {
+        margin: 0 0 4px;
+        font-size: 32px;
+      }
+      .sub {
+        color: var(--muted);
+        margin: 0 0 24px;
+      }
+      .play {
+        display: inline-block;
+        background: var(--lime);
+        color: #0b1a1e;
+        font-weight: 600;
+        font-size: 18px;
+        padding: 12px 28px;
+        border-radius: 8px;
+        text-decoration: none;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 28px 0 8px;
+        background: var(--panel);
+        border-radius: 8px;
+        overflow: hidden;
+      }
+      th,
+      td {
+        text-align: left;
+        vertical-align: top;
+        padding: 12px 14px;
+        border-bottom: 1px solid var(--line);
+      }
+      th {
+        color: var(--muted);
+        font-weight: 500;
+        font-size: 14px;
+      }
+      tr:last-child td {
+        border-bottom: 0;
+      }
+      a {
+        color: var(--lime);
+      }
+      .muted {
+        color: var(--muted);
+      }
+      .nowrap {
+        white-space: nowrap;
+      }
+      .small {
+        font-size: 14px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Submarine sonar missions</h1>
+      <p class="sub">Version __GAME_VERSION__, released __GAME_RELEASE_DATE__</p>
+      <p>
+        Command a submarine from inside: no windows, only instruments. Find a sunken ship with active sonar, or hunt a
+        hidden submarine by listening.
+      </p>
+      <p><a class="play" href="__GAME_LITE_FILE__">Play now</a></p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Version</th>
+            <th>Who it's for</th>
+            <th>Size</th>
+            <th>Get it</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b>Lite</b></td>
+            <td>
+              Most players. Smallest and quickest to open or share. Text uses your computer's own font, so it can look
+              slightly different from one computer to another.
+            </td>
+            <td class="nowrap">__GAME_LITE_KB__ KB</td>
+            <td><a href="__GAME_LITE_FILE__">Play</a> · <a href="__GAME_LITE_FILE__" download>Download</a></td>
+          </tr>
+          <tr>
+            <td><b>Built-in font</b></td>
+            <td>
+              If you want it to look exactly the same on every computer, as designed. The font is packed inside, so the
+              file is a little bigger.
+            </td>
+            <td class="nowrap">__GAME_FONT_KB__ KB</td>
+            <td><a href="__GAME_FONT_FILE__">Play</a> · <a href="__GAME_FONT_FILE__" download>Download</a></td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="small muted">
+        Both are the same game in a single file. Neither one connects to the internet: once downloaded, it works offline
+        in any web browser, and you can share the file with anyone. An online multiplayer version will appear here later
+        as a separate download.
+      </p>
+      <p class="small muted">
+        <a href="debug.html">Debug map</a> (shows the hidden truth: a spoiler for the missions) ·
+        <a href="https://github.com/krohnea/submarine-sim">Source code</a>
+      </p>
+    </main>
+  </body>
+</html>
