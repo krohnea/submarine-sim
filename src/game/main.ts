@@ -6,7 +6,8 @@
  *      + your sensors + the mission score) and shows that mission's briefing.
  *   2. Connects the displays. Layout: a ship's-condition strip across the
  *      top (heading, rudder, speed, depth, planes, under keel, noise,
- *      position); tabs for passive sonar (waterfall), active sonar (scope),
+ *      position), with small pictures from strip-gauges.ts (phones show
+ *      only heading, speed, depth and under keel, as numbers); tabs for passive sonar (waterfall), active sonar (scope),
  *      narrowband (LOFAR and DEMON, trained on the shaded listening sector
  *      or else the waterfall cursor), fathometer (with keel depth, chart
  *      depth and tide), a detailed chart, and the helm (compass, rudder
@@ -59,6 +60,15 @@ import { NarrowbandView } from "./narrowband-view.ts";
 import { PlanesView } from "./planes-view.ts";
 import { RudderView } from "./rudder-view.ts";
 import { SonarAudio } from "./sonar-audio.ts";
+import {
+  drawMiniCompass,
+  noiseColour,
+  noiseFraction,
+  setBar,
+  setCentredBar,
+  underKeelColour,
+  underKeelFraction,
+} from "./strip-gauges.ts";
 import { ScopeView } from "./scope-view.ts";
 import { WaterfallView, sectorCentre, type ListeningSector } from "./waterfall-view.ts";
 
@@ -439,7 +449,7 @@ function refreshPingControls(): void {
   pressed("[data-beam]", "data-beam", s.beam);
   pressed("[data-range]", "data-range", String(s.rangeMetres));
   pressed("[data-interval]", "data-interval", String(game.autoPingIntervalSeconds));
-  byId("auto-ping").setAttribute("aria-pressed", String(game.autoPing));
+  showToggle("auto-ping", "auto-ping-state", game.autoPing, "Auto ping", "Start auto ping", "Stop auto ping");
   byId<HTMLButtonElement>("aim").disabled = s.beam !== "narrow";
 }
 const wireSetting = (attr: string, apply: (value: string) => void) => {
@@ -501,8 +511,7 @@ let listenMode: "beam" | "all" = "beam";
 let lastPingHeard = -Infinity;
 
 function refreshSoundControls(): void {
-  byId("sound-toggle").setAttribute("aria-pressed", String(audio.enabled));
-  setText("sound-toggle", audio.enabled ? "Sound on" : "Sound off");
+  showToggle("sound-toggle", "sound-state", audio.enabled, "Sound", "Turn sound on", "Turn sound off");
   byId("listen-beam").setAttribute("aria-pressed", String(listenMode === "beam"));
   byId("listen-all").setAttribute("aria-pressed", String(listenMode === "all"));
 }
@@ -598,6 +607,27 @@ document.addEventListener("keydown", (e) => {
 
 // ---- instruments ----------------------------------------------------------------------
 
+/**
+ * Show an on/off switch clearly: the lamp (`stateId`) is lit and says ON
+ * when the thing is on; the button's words say what pressing it will do.
+ */
+function showToggle(
+  buttonId: string,
+  stateId: string,
+  on: boolean,
+  name: string,
+  turnOn: string,
+  turnOff: string,
+): void {
+  setText(buttonId, on ? turnOff : turnOn);
+  const lamp = byId(stateId);
+  lamp.classList.toggle("on", on);
+  // Only the words change; the lamp itself (the <i>) stays.
+  const words = lamp.querySelector("b")!;
+  const text = `${name} ${on ? "ON" : "OFF"}`;
+  if (words.textContent !== text) words.textContent = text;
+}
+
 /** A rudder angle as the helm says it: "15° right", "3° left", "amidships". */
 function rudderText(deg: number): string {
   const whole = Math.round(deg);
@@ -625,6 +655,13 @@ function updateInstruments(): void {
   setText("c-rudder-order", `ordered ${rudderText(own.orderedRudderDeg)}`);
   setText("c-planes", planesText(own.planesAngleDeg));
   setText("c-planes-order", `ordered ${planesText(own.orderedPlanesDeg)}`);
+  // The strip's small pictures (strip-gauges.ts).
+  drawMiniCompass(byId<HTMLCanvasElement>("m-heading"), own.headingDeg, o.rudderDeg === null ? o.headingDeg : null);
+  setCentredBar(byId("m-rudder"), own.rudderAngleDeg / FULL_RUDDER_DEG, own.orderedRudderDeg / FULL_RUDDER_DEG);
+  setCentredBar(byId("m-planes"), own.planesAngleDeg / FULL_PLANES_DEG, own.orderedPlanesDeg / FULL_PLANES_DEG);
+  const flank = TELEGRAPH[TELEGRAPH.length - 1];
+  setBar(byId("m-speed"), own.speedKnots / flank, o.speedKnots / flank);
+  setBar(byId("m-noise"), noiseFraction(noise.broadbandDb), null, noiseColour(noise.broadbandDb));
   setText("depth", `${hullDepth.toFixed(0)} m`);
   const rate = own.verticalSpeedMps;
   setText(
@@ -673,13 +710,27 @@ function updateInstruments(): void {
   const underKeel = !game.fathometerOn ? "off" : sounding ? `${sounding.underKeelMetres.toFixed(0)} m` : "…";
   setText("under-keel", underKeel);
   setText("c-under-keel", underKeel);
+  if (game.fathometerOn && sounding) {
+    setBar(
+      byId("m-under-keel"),
+      underKeelFraction(sounding.underKeelMetres),
+      null,
+      underKeelColour(sounding.underKeelMetres),
+    );
+  } else setBar(byId("m-under-keel"), 0);
   setText("c-keel", `keel at ${keelDepth.toFixed(0)} m`);
   setText(
     "water-depth",
     game.fathometerOn && sounding ? `${(keelDepth + sounding.underKeelMetres).toFixed(0)} m` : "fathometer off",
   );
-  setText("fatho-toggle", game.fathometerOn ? "Turn off" : "Turn on");
-  byId("fatho-toggle").setAttribute("aria-pressed", String(game.fathometerOn));
+  showToggle(
+    "fatho-toggle",
+    "fatho-state",
+    game.fathometerOn,
+    "Fathometer",
+    "Turn fathometer on",
+    "Turn fathometer off",
+  );
   const ps = game.pingSettings;
   setText(
     "ping-status",

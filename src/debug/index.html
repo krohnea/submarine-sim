@@ -17,12 +17,7 @@
       name="claude:search"
       content="A developer debug map for a browser submarine simulator. It shows the hidden, truly simulated ocean from above and in cross-section: seafloor depth chart, water temperature layers, your sub and an enemy sub driving a circle, plus true readouts, time controls and a simple helm. Similar to a bathymetric chart or a sonar test bench."
     />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap"
-      rel="stylesheet"
-    />
+    <!-- FONT_FACE: the build puts the built-in IBM Plex Sans here (font builds) or nothing (lite). No web fonts are fetched. -->
     <style>
       /*
   VOICE: a calm engineering instrument; exact numbers, little decoration.
@@ -54,6 +49,10 @@
         font:
           15px/1.5 "IBM Plex Sans",
           system-ui,
+          "Segoe UI",
+          Roboto,
+          "Helvetica Neue",
+          Arial,
           sans-serif;
         font-variant-numeric: tabular-nums;
         overflow-x: clip;
