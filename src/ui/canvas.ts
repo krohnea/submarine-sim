@@ -34,8 +34,21 @@ export function trackCanvasSize(canvas: HTMLCanvasElement, onResize: () => void)
   measure();
   const observer = new ResizeObserver(() => {
     measure();
-    onResize();
+    // A canvas on a hidden tab has no size: skip the redraw until it's shown.
+    if (canvas.clientWidth > 0 && canvas.clientHeight > 0) onResize();
   });
   observer.observe(canvas);
+  // A canvas on a tab that was just opened may not have been re-measured yet:
+  // check its size before any click handler turns the click into a position.
+  canvas.addEventListener(
+    "pointerdown",
+    () => {
+      if (canvas.clientWidth !== sized.width || canvas.clientHeight !== sized.height) {
+        measure();
+        onResize();
+      }
+    },
+    { capture: true },
+  );
   return sized;
 }

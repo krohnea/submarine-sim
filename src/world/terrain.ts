@@ -54,6 +54,13 @@ export class Terrain {
   readonly bottomTypes: Uint8Array;
   readonly minDepth: number;
   readonly maxDepth: number;
+  /**
+   * Height of the tide above chart datum right now, metres. The grid holds
+   * depths below chart datum; depthAt adds the tide, because the sea surface
+   * is that much higher. The world updates this every tick (see tide.ts).
+   * The player's chart copy keeps it at 0: charts show depths at datum.
+   */
+  tideMetres = 0;
 
   /**
    * @param options.chartedOnly build the seafloor as the player's CHART shows
@@ -102,7 +109,10 @@ export class Terrain {
     return x >= 0 && y >= 0 && x <= this.sizeMetres && y <= this.sizeMetres;
   }
 
-  /** Seafloor depth (metres) at any map point, blended smoothly between grid points. */
+  /**
+   * Seafloor depth below the sea surface (metres) at any map point, blended
+   * smoothly between grid points: the depth below chart datum plus the tide.
+   */
   depthAt(x: number, y: number): number {
     const n = this.gridPoints;
     const gx = clamp(x / this.cellMetres, 0, n - 1.000001);
@@ -114,7 +124,7 @@ export class Terrain {
     const i = row * n + col;
     const south = lerp(this.depths[i], this.depths[i + 1], fx);
     const north = lerp(this.depths[i + n], this.depths[i + n + 1], fx);
-    return lerp(south, north, fy);
+    return lerp(south, north, fy) + this.tideMetres;
   }
 
   /** Bottom material at the grid point nearest (x, y). */

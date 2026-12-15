@@ -37,6 +37,7 @@ No 3D graphics are drawn, so the work is sound-path math plus flat 2D displays, 
 | Currents | Steady currents per area push your sub off its estimated track. | 5 | General knowledge |
 | Sea life | Whales, shrimp beds and fish schools as sound sources with typical pitches and patterns. They create false contacts. | 5 | General knowledge |
 | Imperfect charts | The chart shows known features only; some ridges, rocks and wrecks are missing. | 2 | General knowledge |
+| Tides and chart datum | Chart depths are measured from low water; the main lunar tide (12.42 h period, 2 m range) raises the sea surface on top, so real depth = chart depth + tide. One tide for the whole map, no tidal currents. | 3 (built) | [NOAA Tidal Datums](https://tidesandcurrents.noaa.gov/datum_options.html), [NOAA chart tutorial](https://oceanservice.noaa.gov/education/tutorial_nautical_charts/nautical_charts07_hydrography_7a.html) |
 
 ## 2. Sound propagation
 
@@ -61,7 +62,7 @@ Terms: "waterfall" means the broadband bearing-time display; "narrowband display
 | Active sonar and the circular display (PPI) | Ping, then time the echo. Controls for pitch, power, rate and beam width. Echoes show at their direction and distance on a 360° scope. | 2 (in progress) | General knowledge |
 | Fathometer (echo sounder) | Readout of water depth under the keel. | 2 | General knowledge |
 | Counter-detection | Others hear your ping farther away than you get echoes back. Simple range rule. | 3 | General knowledge |
-| Narrowband display (LOFAR) (built in milestone 3: `src/sensors/narrowband.ts`) | Locks on one bearing and shows pitch across, time down. Machinery tones appear as steady lines that identify subs, ships and sea life. Core display for most missions. A few tones per vessel type. | 3 | [LOFAR](https://en.wikipedia.org/wiki/Low_Frequency_Analyzer_and_Recorder) |
+| Narrowband display (LOFAR) (built in milestone 3: `src/sensors/narrowband.ts`) | Locks on one bearing (or a sector the player drags across the waterfall; a wider sector hears everything in it but its directional boost drops by 10 log10(width / beam width) dB) and shows pitch across, time down. Machinery tones appear as steady lines that identify subs, ships and sea life. Core display for most missions. A few tones per vessel type. | 3 | [LOFAR](https://en.wikipedia.org/wiki/Low_Frequency_Analyzer_and_Recorder) |
 | DEMON processing | Pulls out the propeller's beat to show shaft count, shaft rate and blade rate. A class database turns that into an estimated speed, with error. Built in milestone 3: shaft, blade and twice-blade lines (the class database and speed estimate come later). | 3 | [LOFAR and DEMON](https://yaoqs.github.io/20240410/lofar-and-demon-analysis-technical-description) |
 | Contact database | Reference book of fictional vessel classes and their sound signatures. | 3 | General knowledge |
 | Towed array | A long cable behind the sub. Hears farther and away from own-ship noise, can hang below the layer, can't tell left from right until you turn, and limits speed and turning. | 5 | [Towed array](https://en.wikipedia.org/wiki/Towed_array_sonar), [JHU APL](https://secwww.jhuapl.edu/techdigest/Content/techdigest/pdf/V16-N03/16-03-Allensworth.pdf) |
@@ -99,6 +100,7 @@ Real sonar operators listen as well as watch. The game will let players hear wha
 | Transients | Sudden sounds (a hatch, a hard rudder, a ping) are short, loud and easy to notice. | 3 | General knowledge |
 | Machinery tones | Pumps and other equipment hum at fixed pitches that show on an enemy's narrowband display. | 3 | [LOFAR](https://en.wikipedia.org/wiki/Low_Frequency_Analyzer_and_Recorder) |
 | Depth and pressure limits | Pressure rises about 44.45 psi per 100 ft of seawater. Operating, safe excursion and crush depths. | 1 (depth gauge), later (limits) | [FAS](https://man.fas.org/dod-101/sys/ship/deep.htm) |
+| Pressure depth gauge | Depth is worked out from sea pressure with the UNESCO 1983 formula (Fofonoff and Millard), at the middle of the hull; keel depth = gauge + 6 m. The formula assumes a standard ocean, so the gauge is slightly off (about 0.4 m at 250 m). Depth orders are held on the gauge. | 3 (built) | [NOAA NODC depth formula](https://www.nodc.noaa.gov/archive/arc0022/0001155/1.1/data/0-data/docs/common/depthCTD-calculated.htm) |
 | Engine plant | Propeller RPM, power, temperatures and limits. Pushing it raises noise or causes faults. | Not yet placed | General knowledge |
 
 ## 5. Navigation

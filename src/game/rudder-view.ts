@@ -53,7 +53,7 @@ export class RudderView {
   /** Pivot point and radius of the dial for the current canvas size. */
   private geometry() {
     const { width, height } = this.surface;
-    const radius = Math.min(width / 2 - 30, height - 30);
+    const radius = Math.max(10, Math.min(width / 2 - 30, height - 30));
     return { cx: width / 2, cy: height - 8, radius };
   }
 

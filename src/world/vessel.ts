@@ -119,6 +119,16 @@ export const FULL_PLANES_DEG = 20;
  */
 const AUTOPILOT_COUNTER_RUDDER_SECONDS = 4;
 
+/**
+ * Heading autopilot "rudder deadband", degrees: rudder orders smaller than
+ * this are treated as zero. Without it the autopilot "hunts": it flicks the
+ * rudder a fraction of a degree left and right every tick while holding
+ * course, which wiggles the rudder indicator. Real ship autopilots have the
+ * same kind of setting (often called rudder or weather deadband) for the
+ * same reason: to stop needless rudder movement on a steady course.
+ */
+const AUTOPILOT_RUDDER_DEADBAND_DEG = 0.5;
+
 /** Move `value` toward `target` by at most `maxStep`. */
 function moveToward(value: number, target: number, maxStep: number): number {
   return value + clamp(target - value, -maxStep, maxStep);
@@ -242,7 +252,8 @@ export class Vessel implements Position {
     // takes time to come back to amidships.
     const headingError = headingDifference(this.headingDeg, this.orders.headingDeg);
     const wantedTurnRate = (headingError - this.turnRateDeg * AUTOPILOT_COUNTER_RUDDER_SECONDS) * 0.5;
-    const autopilotRudder = (wantedTurnRate / p.maxTurnRateDeg) * FULL_RUDDER_DEG;
+    const rawAutopilotRudder = (wantedTurnRate / p.maxTurnRateDeg) * FULL_RUDDER_DEG;
+    const autopilotRudder = Math.abs(rawAutopilotRudder) < AUTOPILOT_RUDDER_DEADBAND_DEG ? 0 : rawAutopilotRudder;
     this.orderedRudderDeg = clamp(this.orders.rudderDeg ?? autopilotRudder, -FULL_RUDDER_DEG, FULL_RUDDER_DEG);
     // The steering gear swings the rudder toward the order at a fixed rate.
     this.rudderAngleDeg = moveToward(this.rudderAngleDeg, this.orderedRudderDeg, p.rudderRateDegPerSec * dt);

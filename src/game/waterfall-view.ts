@@ -19,7 +19,12 @@
  *       you) is moving across
  *     - the shaded band marks the baffles behind you, where the sonar is deaf
  *
- *   Clicking (or tapping) puts the bearing cursor on a spot, for marking.
+ *   Clicking (or tapping) puts the bearing cursor on a spot, for marking
+ *   (a dashed lime line). Dragging sideways instead shades a LISTENING
+ *   SECTOR (a see-through amber band, no edge lines, so it can't be taken
+ *   for a bearing line): the narrowband displays and the sound then listen
+ *   to that whole sector. The cursor and the sector are separate: clicking
+ *   moves the cursor without touching the sector.
  */
 
 import { BEARING_BINS, type SonarSweep } from "../sensors/passive-sonar.ts";
@@ -30,6 +35,19 @@ import { SWEEP_HISTORY, type Game } from "./game.ts";
 
 const AXIS_HEIGHT = 22;
 const BAFFLE_STRIP = 8;
+/** A press that moves less than this many pixels sideways is a click, not a drag. */
+const DRAG_THRESHOLD_PX = 6;
+/** Widest listening sector you can drag, degrees. */
+export const MAX_SECTOR_DEG = 120;
+
+/** A listening sector: everything from `fromDeg` clockwise to `fromDeg + widthDeg` (true bearings). */
+export interface ListeningSector {
+  fromDeg: number;
+  widthDeg: number;
+}
+
+/** The true bearing in the middle of a sector. */
+export const sectorCentre = (s: ListeningSector) => normalizeHeading(s.fromDeg + s.widthDeg / 2);
 
 /** Maps loudness above noise (dB) to a display colour: dark → teal → white. */
 function shade(levelDb: number): [number, number, number] {
@@ -44,6 +62,10 @@ export class WaterfallView {
   /** Bearing under the cursor, or null before the first click. */
   cursorBearing: number | null = null;
   onCursor: (bearing: number) => void = () => {};
+  /** The listening sector dragged across the display, or null for none. */
+  sector: ListeningSector | null = null;
+  /** Called while a sector is dragged out (and with null when it's cleared). */
+  onSector: (sector: ListeningSector | null) => void = () => {};
   /** Show relative bearing (bow at centre) instead of true bearing. */
   private relative = false;
   /** True bearing shown in the centre in true mode (degrees, 0-359). */
@@ -62,15 +84,65 @@ export class WaterfallView {
     this.row = this.historyCtx.createImageData(BEARING_BINS, 1);
     this.clear();
     this.surface = trackCanvasSize(canvas, () => this.draw());
+    // Press and release in place = move the cursor; press and drag sideways = shade a sector.
+    let pressColumn: number | null = null;
+    let pressX = 0;
+    let dragging = false;
     canvas.addEventListener("pointerdown", (e) => {
-      const column = Math.floor((e.offsetX / this.surface.width) * 360);
-      // The cursor is always kept as a TRUE bearing, whichever way it's shown.
-      this.cursorBearing = this.relative
-        ? normalizeHeading(Math.round(this.game.own.headingDeg) + column - 180)
-        : normalizeHeading(this.trueCentre + column - 180);
-      this.onCursor(this.cursorBearing);
+      pressColumn = this.columnAt(e.offsetX);
+      pressX = e.offsetX;
+      dragging = false;
+      canvas.setPointerCapture?.(e.pointerId);
+    });
+    canvas.addEventListener("pointermove", (e) => {
+      if (pressColumn === null) return;
+      if (!dragging && Math.abs(e.offsetX - pressX) < DRAG_THRESHOLD_PX) return;
+      dragging = true;
+      const here = this.columnAt(e.offsetX);
+      const left = Math.min(pressColumn, here);
+      const width = Math.min(MAX_SECTOR_DEG, Math.max(1, Math.abs(here - pressColumn) + 1));
+      this.sector = {
+        fromDeg: this.trueBearingOfColumn(here < pressColumn ? pressColumn - width + 1 : left),
+        widthDeg: width,
+      };
+      this.onSector(this.sector);
       this.draw();
     });
+    const release = (e: PointerEvent) => {
+      if (pressColumn === null) return;
+      if (!dragging) {
+        // The cursor is always kept as a TRUE bearing, whichever way it's shown.
+        this.cursorBearing = this.trueBearingOfColumn(this.columnAt(e.offsetX));
+        this.onCursor(this.cursorBearing);
+        this.draw();
+      }
+      pressColumn = null;
+      dragging = false;
+    };
+    canvas.addEventListener("pointerup", release);
+    canvas.addEventListener("pointercancel", () => {
+      pressColumn = null;
+      dragging = false;
+    });
+  }
+
+  /** Display column (0-359) under a horizontal pixel position. */
+  private columnAt(offsetX: number): number {
+    return Math.min(359, Math.max(0, Math.floor((offsetX / this.surface.width) * 360)));
+  }
+
+  /** The TRUE bearing (start of its 1° bin) shown in a display column right now. */
+  private trueBearingOfColumn(column: number): number {
+    return this.relative
+      ? normalizeHeading(Math.round(this.game.own.headingDeg) + column - 180)
+      : normalizeHeading(this.trueCentre + column - 180);
+  }
+
+  /** Remove the listening sector. */
+  clearSector(): void {
+    this.sector = null;
+    this.onSector(null);
+    this.draw();
   }
 
   /** Wipe the display (used when a new game starts). */
@@ -179,6 +251,21 @@ export class WaterfallView {
     ctx.closePath();
     ctx.fill();
     ctx.textAlign = "start";
+
+    // Listening sector: a see-through amber band with no edge lines, so it never
+    // looks like the cursor or a bearing line. (In relative mode it slides when
+    // you turn, because it stays on the same true bearings.)
+    if (this.sector) {
+      const a = x(this.sector.fromDeg);
+      const span = (this.sector.widthDeg / 360) * width;
+      ctx.fillStyle = "rgba(255, 196, 87, 0.22)";
+      // A sector can straddle the display's edge: draw both pieces.
+      ctx.fillRect(a, top, Math.min(span, width - a), plotH);
+      if (a + span > width) ctx.fillRect(0, top, a + span - width, plotH);
+      ctx.fillStyle = "rgba(255, 196, 87, 0.9)";
+      ctx.fillRect(a, AXIS_HEIGHT + BAFFLE_STRIP - 3, Math.min(span, width - a), 3);
+      if (a + span > width) ctx.fillRect(0, AXIS_HEIGHT + BAFFLE_STRIP - 3, a + span - width, 3);
+    }
 
     // Bearing cursor.
     if (this.cursorBearing !== null) {

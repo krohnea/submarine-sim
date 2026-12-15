@@ -4,14 +4,24 @@
  * Plain-language summary:
  *   1. Shows the mission menu. Picking a mission builds a Game (hidden world
  *      + your sensors + the mission score) and shows that mission's briefing.
- *   2. Connects the displays: passive sonar waterfall, narrowband (LOFAR
- *      and DEMON, trained on the waterfall cursor), active sonar scope,
- *      fathometer trace, chart, compass, rudder dial, planes indicator, gauges.
+ *   2. Connects the displays. Layout: a ship's-condition strip across the
+ *      top (heading, rudder, speed, depth, planes, under keel, noise,
+ *      position); tabs for passive sonar (waterfall), active sonar (scope),
+ *      narrowband (LOFAR and DEMON, trained on the shaded listening sector
+ *      or else the waterfall cursor), fathometer (with keel depth, chart
+ *      depth and tide), a detailed chart, and the helm (compass, rudder
+ *      dial, engine, depth and planes); and a small chart always on the
+ *      right. Only the open tab's displays are redrawn.
  *   3. Connects the controls: engine telegraph (speed), depth orders or
  *      manual diving planes, course orders or manual rudder, ping settings,
  *      fathometer, time compression, bearing marks, pins and reports.
  *   4. Connects the sound (sonar-audio.ts): what the sonar hears, made live
- *      from the simulation, on a beam steered by the waterfall cursor.
+ *      from the simulation, on the shaded listening sector or else a beam
+ *      steered by the waterfall cursor.
+ *   Depth: everything shown and ordered as "depth" is the pressure depth
+ *   gauge's reading (depth-gauge.ts), at the middle of the hull, as on a
+ *   real boat; the autopilot is given the true depth that makes the gauge
+ *   read the order.
  *   5. Every screen refresh: moves the world forward by the real time that
  *      passed times the time compression, then redraws (sound and gauges
  *      about 7 times a second).
@@ -26,10 +36,19 @@
 
 import { MapView } from "../debug/map-view.ts";
 import type { PingBand, PingBeam, PingPower } from "../sensors/active-sonar.ts";
+import { ACOUSTICS } from "../sensors/acoustics.ts";
 import { DEMON_BINS, LOFAR_BINS, NARROWBAND } from "../sensors/narrowband.ts";
 import { echoTrace, listenScene } from "../sensors/sonar-audio-model.ts";
 import { paintCentredSlider, setCentredSlider } from "../ui/centred-slider.ts";
-import { FULL_PLANES_DEG, FULL_RUDDER_DEG, clamp, degToRad, normalizeHeading } from "../world/index.ts";
+import {
+  FULL_PLANES_DEG,
+  FULL_RUDDER_DEG,
+  clamp,
+  degToRad,
+  normalizeHeading,
+  tideHeight,
+  tideTrend,
+} from "../world/index.ts";
 import { ChartView } from "./chart-view.ts";
 import { CompassView } from "./compass-view.ts";
 import { FathometerView } from "./fathometer-view.ts";
@@ -41,7 +60,7 @@ import { PlanesView } from "./planes-view.ts";
 import { RudderView } from "./rudder-view.ts";
 import { SonarAudio } from "./sonar-audio.ts";
 import { ScopeView } from "./scope-view.ts";
-import { WaterfallView } from "./waterfall-view.ts";
+import { WaterfallView, sectorCentre, type ListeningSector } from "./waterfall-view.ts";
 
 const byId = <T extends HTMLElement = HTMLElement>(id: string) => {
   const el = document.getElementById(id);
@@ -67,6 +86,8 @@ const waterfall = new WaterfallView(byId<HTMLCanvasElement>("waterfall"), game);
 const scope = new ScopeView(byId<HTMLCanvasElement>("scope"), game);
 const fathometerView = new FathometerView(byId<HTMLCanvasElement>("fathometer"), game);
 const chart = new ChartView(byId<HTMLCanvasElement>("chart"), game);
+// The Chart tab's detailed chart shares the pin and cursor line with the small one.
+const chartBig = new ChartView(byId<HTMLCanvasElement>("chart-big"), game, { detailed: true, marks: chart.marks });
 const compass = new CompassView(byId<HTMLCanvasElement>("compass"), game);
 const rudderDial = new RudderView(byId<HTMLCanvasElement>("rudder-dial"), game);
 const planesGauge = new PlanesView(byId<HTMLCanvasElement>("planes-gauge"), game);
@@ -114,8 +135,12 @@ function startMission(definition: MissionDefinition): void {
   rudderDial.game = game;
   planesGauge.game = game;
   chart.setGame(game);
+  chartBig.setGame(game);
   waterfall.clear();
   waterfall.cursorBearing = null;
+  waterfall.sector = null;
+  refreshSector();
+  depthOrderOnGauge = null;
   scope.reset();
   clearPin();
   setText("cursor-bearing", "click the waterfall");
@@ -127,7 +152,7 @@ function startMission(definition: MissionDefinition): void {
   for (const el of document.querySelectorAll<HTMLElement>("#briefing [data-mission]")) {
     el.hidden = el.dataset.mission !== definition.id;
   }
-  showSonar(definition.startSonar);
+  showTab(definition.startSonar);
   refreshPingControls();
   showOverlay("briefing");
 }
@@ -176,18 +201,20 @@ function showDebrief(): void {
   debriefMap.draw();
 }
 
-// ---- sonar screens: passive and active tabs -------------------------------------------
+// ---- tabs: sensors, fathometer, chart, helm ---------------------------------------------
 
-function showSonar(which: "passive" | "active" | "narrowband"): void {
-  for (const name of ["passive", "active", "narrowband"] as const) {
+const TABS = ["passive", "active", "narrowband", "fathometer", "chart", "helm"] as const;
+type TabName = (typeof TABS)[number];
+function showTab(which: TabName): void {
+  for (const name of TABS) {
     byId(`tab-${name}`).setAttribute("aria-selected", String(name === which));
     byId(`tab-${name}`).setAttribute("aria-pressed", String(name === which));
     byId(`panel-${name}`).hidden = name !== which;
   }
 }
-byId("tab-passive").addEventListener("click", () => showSonar("passive"));
-byId("tab-active").addEventListener("click", () => showSonar("active"));
-byId("tab-narrowband").addEventListener("click", () => showSonar("narrowband"));
+for (const name of TABS) byId(`tab-${name}`).addEventListener("click", () => showTab(name));
+/** Is this tab open (so its displays need drawing)? */
+const tabOpen = (name: TabName) => !byId(`panel-${name}`).hidden;
 
 // Centre bearing of the true-bearing waterfall (relative mode always centres on the bow).
 const centreInput = byId<HTMLInputElement>("wf-centre");
@@ -255,9 +282,18 @@ function orderSpeed(knots: number): void {
 }
 for (const b of telegraphButtons) b.addEventListener("click", () => orderSpeed(Number(b.dataset.knots)));
 
-/** Order a depth for the autopilot to reach and hold (takes the planes off manual). */
-function orderDepth(depth: number): void {
-  game.own.orders.depth = clamp(Math.round(depth), 20, 400);
+/**
+ * The depth last ordered, as the GAUGE should read it (null = none yet; the
+ * scenario's starting order is shown as the gauge reading at that depth).
+ * The autopilot itself is given the true depth that makes the gauge read
+ * this, the way a crew holds "depth 250" on their gauge.
+ */
+let depthOrderOnGauge: number | null = null;
+const orderedGaugeDepth = () => depthOrderOnGauge ?? Math.round(game.depthGauge.readingAt(game.own.orders.depth));
+/** Order a depth (as read on the gauge) for the autopilot to reach and hold (takes the planes off manual). */
+function orderDepth(gaugeDepth: number): void {
+  depthOrderOnGauge = clamp(Math.round(gaugeDepth), 20, 400);
+  game.own.orders.depth = game.depthGauge.trueDepthForReading(depthOrderOnGauge);
   game.own.orders.planesDeg = null;
   setCentredSlider(planesSlider, 0);
 }
@@ -267,11 +303,11 @@ for (const b of document.querySelectorAll<HTMLButtonElement>("[data-depth]")) {
 for (const b of document.querySelectorAll<HTMLButtonElement>("[data-depth-step]")) {
   b.addEventListener("click", () => {
     // From manual planes, step from the current depth rather than an old order.
-    const base = game.own.orders.planesDeg === null ? game.own.orders.depth : game.own.depth;
+    const base = game.own.orders.planesDeg === null ? orderedGaugeDepth() : game.depthGauge.hullCentreDepth();
     orderDepth(base + Number(b.dataset.depthStep));
   });
 }
-byId("hold-depth").addEventListener("click", () => orderDepth(game.own.depth));
+byId("hold-depth").addEventListener("click", () => orderDepth(game.depthGauge.hullCentreDepth()));
 
 // Diving planes (the sub's "elevator"): manual control of how fast it dives or rises.
 const planesSlider = byId<HTMLInputElement>("planes");
@@ -309,15 +345,41 @@ for (const b of document.querySelectorAll<HTMLButtonElement>("[data-course-step]
 
 // ---- sonar cursor, bearing marks and reports ---------------------------------------
 
+/**
+ * Point the narrowband sonar at the shaded sector, or else at the cursor
+ * bearing. A change starts its displays afresh.
+ */
+function trainNarrowband(): void {
+  const sector = waterfall.sector;
+  const cursor = waterfall.cursorBearing;
+  const before = [game.narrowbandBearing, game.narrowbandWidth].join();
+  if (sector) game.trainNarrowband(sectorCentre(sector), sector.widthDeg);
+  else game.trainNarrowband(cursor === null ? null : cursor + 0.5, ACOUSTICS.beamWidthDeg);
+  if ([game.narrowbandBearing, game.narrowbandWidth].join() !== before) {
+    lofar.clear();
+    demon.clear();
+  }
+  setText(
+    "nb-bearing",
+    sector ? `sector ${sectorText(sector)}` : cursor === null ? "no bearing yet" : pad3(cursor + 0.5),
+  );
+}
+/** "040° to 075° (35° wide)". */
+const sectorText = (s: ListeningSector) =>
+  `${pad3(s.fromDeg)} to ${pad3(s.fromDeg + s.widthDeg)} (${s.widthDeg}° wide)`;
+function refreshSector(): void {
+  const s = waterfall.sector;
+  setText("sector-text", s ? sectorText(s) : "none (drag across the waterfall)");
+  byId<HTMLButtonElement>("clear-sector").disabled = !s;
+  trainNarrowband();
+}
 waterfall.onCursor = (bearing) => {
   chart.cursorBearing = bearing;
   setText("cursor-bearing", pad3(bearing + 0.5));
-  // The narrowband sonar follows the cursor; a new bearing starts its displays afresh.
-  game.narrowbandBearing = bearing + 0.5;
-  lofar.clear();
-  demon.clear();
-  setText("nb-bearing", pad3(bearing + 0.5));
+  trainNarrowband();
 };
+waterfall.onSector = refreshSector;
+byId("clear-sector").addEventListener("click", () => waterfall.clearSector());
 lofar.onCursor = (hz) => setText("lofar-cursor", `${hz.toFixed(1)} Hz`);
 demon.onCursor = (hz) => setText("demon-cursor", `${hz.toFixed(1)} Hz (${(hz * 60).toFixed(0)} per minute)`);
 function markBearing(): void {
@@ -335,7 +397,7 @@ function markBearing(): void {
 byId("mark").addEventListener("click", markBearing);
 byId("undo-mark").addEventListener("click", () => game.mission.undoMark());
 
-chart.onPin = () => {
+chart.onPin = chartBig.onPin = () => {
   byId<HTMLButtonElement>("report").disabled = false;
   byId<HTMLButtonElement>("clear-pin").disabled = false;
   const pin = chart.pin!;
@@ -444,9 +506,19 @@ function refreshSoundControls(): void {
   byId("listen-beam").setAttribute("aria-pressed", String(listenMode === "beam"));
   byId("listen-all").setAttribute("aria-pressed", String(listenMode === "all"));
 }
-/** The true bearing the listening beam points at, or null when listening all round. */
-function listeningBearing(): number | null {
-  return listenMode === "beam" && waterfall.cursorBearing !== null ? waterfall.cursorBearing + 0.5 : null;
+/**
+ * Where the listening beam points: the shaded sector if there is one, else
+ * the cursor bearing (one beam wide). Null bearing = listening all round.
+ */
+function listeningBeam(): { bearing: number | null; widthDeg: number; sector: ListeningSector | null } {
+  const sector = waterfall.sector;
+  if (listenMode === "beam" && sector) return { bearing: sectorCentre(sector), widthDeg: sector.widthDeg, sector };
+  const cursor = waterfall.cursorBearing;
+  return {
+    bearing: listenMode === "beam" && cursor !== null ? cursor + 0.5 : null,
+    widthDeg: ACOUSTICS.beamWidthDeg,
+    sector: null,
+  };
 }
 byId("sound-toggle").addEventListener("click", async () => {
   if (audio.enabled) await audio.disable();
@@ -472,7 +544,8 @@ byId("listen-all").addEventListener("click", () => {
  * exact) and, when `refreshScene` is true, the latest audio picture.
  */
 function updateSound(running: boolean, refreshScene: boolean): void {
-  const bearing = listeningBearing();
+  const beam = listeningBeam();
+  const bearing = beam.bearing;
   setText(
     "listen-status",
     !audio.enabled
@@ -481,11 +554,13 @@ function updateSound(running: boolean, refreshScene: boolean): void {
         ? listenMode === "beam"
           ? "listening all round (click the waterfall to steer the beam)"
           : "listening all round"
-        : `listening on ${pad3(bearing)}`,
+        : beam.sector
+          ? `listening on sector ${sectorText(beam.sector)}`
+          : `listening on ${pad3(bearing)}`,
   );
   audio.setPaused(!running);
   if (!audio.enabled || !running) return;
-  if (refreshScene) audio.update(listenScene(game.world, game.own, game.sonar, bearing));
+  if (refreshScene) audio.update(listenScene(game.world, game.own, game.sonar, bearing, beam.widthDeg));
   const ping = game.pings[0];
   if (ping && ping.timeSeconds > lastPingHeard) {
     lastPingHeard = ping.timeSeconds;
@@ -540,8 +615,17 @@ function updateInstruments(): void {
   const o = own.orders;
   const noise = own.noiseSignature(world.water);
   const budget = sonar.noiseBudget();
+  const gauge = game.depthGauge;
+  const hullDepth = gauge.hullCentreDepth();
+  const keelDepth = gauge.keelDepth();
   setText("clock", clock(world.timeSeconds));
-  setText("depth", `${own.depth.toFixed(0)} m`);
+  // Ship's-condition strip (always in view).
+  setText("c-heading", pad3(own.headingDeg));
+  setText("c-rudder", rudderText(own.rudderAngleDeg));
+  setText("c-rudder-order", `ordered ${rudderText(own.orderedRudderDeg)}`);
+  setText("c-planes", planesText(own.planesAngleDeg));
+  setText("c-planes-order", `ordered ${planesText(own.orderedPlanesDeg)}`);
+  setText("depth", `${hullDepth.toFixed(0)} m`);
   const rate = own.verticalSpeedMps;
   setText(
     "depth-order",
@@ -550,7 +634,7 @@ function updateInstruments(): void {
   setText(
     "depth-mode",
     o.planesDeg === null
-      ? `Autopilot holding ${o.depth} m`
+      ? `Autopilot holding ${orderedGaugeDepth()} m (hull centre, on the gauge)`
       : `Manual planes: ${o.planesDeg === 0 ? "level" : `${Math.abs(o.planesDeg)}° ${o.planesDeg > 0 ? "dive" : "rise"}`}${own.speedKnots < 1 ? " (no effect when stopped)" : ""}`,
   );
   // Ordered vs actual: the rudder and planes swing to new orders over a few seconds.
@@ -560,19 +644,40 @@ function updateInstruments(): void {
     `Planes ordered <b>${planesText(own.orderedPlanesDeg)}</b> · actual <b>${planesText(own.planesAngleDeg)}</b>`;
   setText("speed", `${own.speedKnots.toFixed(1)} kn`);
   setText("speed-order", `ordered ${o.speedKnots} kn`);
-  setText(
-    "steer-mode",
+  const steer =
     o.rudderDeg === null
       ? `steering course ${pad3(o.headingDeg)}`
-      : `rudder ${Math.abs(o.rudderDeg)}° ${o.rudderDeg < 0 ? "left" : o.rudderDeg > 0 ? "right" : "amidships"}`,
+      : `rudder ${Math.abs(o.rudderDeg)}° ${o.rudderDeg < 0 ? "left" : o.rudderDeg > 0 ? "right" : "amidships"}`;
+  setText("steer-mode", steer);
+  setText("helm-steer", steer);
+  // Sea pressure on the gauge (decibars / 10 = bar), as the crew would read it.
+  setText("pressure", `sea pressure ${(gauge.pressureDecibars() / 10).toFixed(1)} bar`);
+  // Fathometer tab: keel depth, measured water depth, chart depth and tide.
+  const keelOffset = own.performance.keelOffsetMetres;
+  const chartDepth = world.chartTerrain.depthAt(navigation.x, navigation.y);
+  const tide = tideHeight(world.scenario.tide, world.timeSeconds);
+  const trend = tideTrend(world.scenario.tide, world.timeSeconds);
+  setText("keel-depth", `${keelDepth.toFixed(0)} m`);
+  setText("keel-offset", `hull centre ${hullDepth.toFixed(0)} m + ${keelOffset} m to the keel`);
+  setText("chart-depth", `${chartDepth.toFixed(0)} m`);
+  setText("tide", trend === "none" ? "none" : `+${tide.toFixed(1)} m`);
+  setText(
+    "tide-trend",
+    trend === "none" ? "no tide here" : `${trend}; range 0 to ${world.scenario.tide!.rangeMetres} m`,
   );
-  setText("pressure", `${(world.water.pressureAt(own.depth) / 100).toFixed(1)} bar`);
-  setText("chart-depth", `${world.chartTerrain.depthAt(navigation.x, navigation.y).toFixed(0)} m`);
+  setText("chart-plus-tide", `${(chartDepth + tide).toFixed(0)} m`);
   setText("own-noise", `${noise.broadbandDb.toFixed(0)} dB`);
   setText("deafening", budget.selfDeafeningDb < 0.5 ? "none" : `+${budget.selfDeafeningDb.toFixed(0)} dB`);
   setText("position", position(navigation));
   const sounding = game.fathometer.history.at(-1);
-  setText("under-keel", !game.fathometerOn ? "off" : sounding ? `${sounding.underKeelMetres.toFixed(0)} m` : "…");
+  const underKeel = !game.fathometerOn ? "off" : sounding ? `${sounding.underKeelMetres.toFixed(0)} m` : "…";
+  setText("under-keel", underKeel);
+  setText("c-under-keel", underKeel);
+  setText("c-keel", `keel at ${keelDepth.toFixed(0)} m`);
+  setText(
+    "water-depth",
+    game.fathometerOn && sounding ? `${(keelDepth + sounding.underKeelMetres).toFixed(0)} m` : "fathometer off",
+  );
   setText("fatho-toggle", game.fathometerOn ? "Turn off" : "Turn on");
   byId("fatho-toggle").setAttribute("aria-pressed", String(game.fathometerOn));
   const ps = game.pingSettings;
@@ -603,17 +708,21 @@ function frame(now: number): void {
   lastFrame = now;
   game.timeScale = timeScale;
   if (!paused && !overlayOpen && game.mission.state === "running") game.world.advance(realDt * timeScale);
-  if (!byId("panel-passive").hidden) waterfall.draw();
-  if (!byId("panel-active").hidden) scope.draw();
-  if (!byId("panel-narrowband").hidden) {
+  // Only the open tab's displays are drawn; the small chart is always in view.
+  if (tabOpen("passive")) waterfall.draw();
+  if (tabOpen("active")) scope.draw();
+  if (tabOpen("narrowband")) {
     lofar.draw();
     demon.draw();
   }
-  fathometerView.draw();
+  if (tabOpen("fathometer")) fathometerView.draw();
+  if (tabOpen("chart")) chartBig.draw();
+  if (tabOpen("helm")) {
+    compass.draw();
+    rudderDial.draw();
+    planesGauge.draw();
+  }
   chart.draw();
-  compass.draw();
-  rudderDial.draw();
-  planesGauge.draw();
   const slowUpdate = now - lastInstruments > 150;
   if (slowUpdate) {
     lastInstruments = now;
@@ -622,7 +731,7 @@ function frame(now: number): void {
   updateSound(!paused && !overlayOpen && game.mission.state === "running", slowUpdate);
   requestAnimationFrame(frame);
 }
-showSonar("active");
+showTab("active");
 refreshPingControls();
 showOverlay("menu");
 requestAnimationFrame(frame);

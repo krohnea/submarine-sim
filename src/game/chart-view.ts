@@ -13,6 +13,11 @@
  *     - your report pin, and earlier reports that didn't find anything
  *     - the mission's search area, if it has one (dashed box)
  *   Clicking the chart moves the report pin.
+ *
+ *   The page has two charts on the same data: a small one always in view,
+ *   and a detailed one on the Chart tab (finer grid, labelled bearing
+ *   lines, sharper depth shading). They share the pin and the cursor line
+ *   (ChartMarks), so a pin dropped on either shows on both.
  */
 
 import { degToRad } from "../world/index.ts";
@@ -23,39 +28,68 @@ import type { Game } from "./game.ts";
 
 const LINE_LENGTH_METRES = 40_000;
 
+/** What the player has put on the chart, shared by every chart view. */
+export interface ChartMarks {
+  /** Where the player has placed the report pin, in map metres. */
+  pin: { x: number; y: number } | null;
+  /** Bearing cursor from the waterfall, drawn as a preview line. */
+  cursorBearing: number | null;
+}
+
 export class ChartView {
   private game: Game;
-  /** Where the player has placed the report pin, in map metres. */
-  pin: { x: number; y: number } | null = null;
-  /** Bearing cursor from the waterfall, drawn as a preview line. */
-  cursorBearing: number | null = null;
+  readonly marks: ChartMarks;
+  /** Called after the player clicks to move the pin. */
   onPin: () => void = () => {};
+  private readonly detailed: boolean;
   private readonly surface: SizedCanvas;
   private readonly chart = document.createElement("canvas");
 
-  constructor(canvas: HTMLCanvasElement, game: Game) {
+  /**
+   * @param options.detailed the big Chart-tab version: 1 km grid, labelled bearing lines.
+   * @param options.marks share pin and cursor with another chart view.
+   */
+  constructor(canvas: HTMLCanvasElement, game: Game, options: { detailed?: boolean; marks?: ChartMarks } = {}) {
     this.game = game;
+    this.detailed = options.detailed ?? false;
+    this.marks = options.marks ?? { pin: null, cursorBearing: null };
     this.renderChart();
     this.surface = trackCanvasSize(canvas, () => this.draw());
     canvas.addEventListener("pointerdown", (e) => {
       const size = this.game.world.terrain.sizeMetres;
-      this.pin = { x: (e.offsetX / this.surface.width) * size, y: (1 - e.offsetY / this.surface.height) * size };
+      this.marks.pin = { x: (e.offsetX / this.surface.width) * size, y: (1 - e.offsetY / this.surface.height) * size };
       this.onPin();
       this.draw();
     });
   }
 
+  get pin(): ChartMarks["pin"] {
+    return this.marks.pin;
+  }
+  set pin(pin: ChartMarks["pin"]) {
+    this.marks.pin = pin;
+  }
+  get cursorBearing(): number | null {
+    return this.marks.cursorBearing;
+  }
+  set cursorBearing(bearing: number | null) {
+    this.marks.cursorBearing = bearing;
+  }
+
   /** Switch to a new game (possibly a different map) and redraw the chart. */
   setGame(game: Game): void {
     this.game = game;
-    this.pin = null;
-    this.cursorBearing = null;
+    this.marks.pin = null;
+    this.marks.cursorBearing = null;
     this.renderChart();
     this.draw();
   }
 
   private renderChart(): void {
-    renderBathymetry(this.chart, this.game.world.chartTerrain, { resolution: 480, brightness: 0.78 });
+    renderBathymetry(this.chart, this.game.world.chartTerrain, {
+      resolution: this.detailed ? 960 : 480,
+      brightness: 0.78,
+    });
   }
 
   private toScreen(x: number, y: number): [number, number] {
@@ -80,12 +114,27 @@ export class ChartView {
     ctx.clearRect(0, 0, width, height);
     ctx.drawImage(this.chart, 0, 0, width, height);
 
-    // Grid every 2 km, labelled in km, so positions can be read off.
+    // Grid lines (every 4 km; every 1 km on the detailed chart), labelled in km.
     const size = this.game.world.terrain.sizeMetres;
     ctx.strokeStyle = COLORS.gridLine;
     ctx.fillStyle = "rgba(230, 238, 240, 0.5)";
     ctx.font = "10px 'IBM Plex Sans', system-ui, sans-serif";
-    for (let km = 4; km < size / 1000; km += 4) {
+    const gridKm = this.detailed ? 1 : 4;
+    for (let km = gridKm; km < size / 1000; km += gridKm) {
+      if (this.detailed && km % 2 !== 0) {
+        // Unlabelled 1 km lines, fainter.
+        const [gx, gy] = this.toScreen(km * 1000, km * 1000);
+        ctx.save();
+        ctx.globalAlpha = 0.45;
+        ctx.beginPath();
+        ctx.moveTo(gx, 0);
+        ctx.lineTo(gx, height);
+        ctx.moveTo(0, gy);
+        ctx.lineTo(width, gy);
+        ctx.stroke();
+        ctx.restore();
+        continue;
+      }
       const [gx, gy] = this.toScreen(km * 1000, km * 1000);
       ctx.beginPath();
       ctx.moveTo(gx, 0);
@@ -121,6 +170,13 @@ export class ChartView {
       ctx.beginPath();
       ctx.arc(mx, my, 2.5, 0, Math.PI * 2);
       ctx.fill();
+      if (this.detailed) {
+        // Label each line with its bearing and the mission time it was taken.
+        const t = Math.floor(m.timeSeconds);
+        const time = `${Math.floor(t / 3600)}:${String(Math.floor((t % 3600) / 60)).padStart(2, "0")}`;
+        ctx.font = "11px 'IBM Plex Sans', system-ui, sans-serif";
+        ctx.fillText(`${String(Math.round(m.bearingDeg) % 360).padStart(3, "0")}° at ${time}`, mx + 6, my - 6);
+      }
     });
 
     // Cursor preview line.
