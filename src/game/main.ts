@@ -148,7 +148,7 @@ function startMission(definition: MissionDefinition): void {
   byId<HTMLButtonElement>("pin-echo").disabled = true;
   setText("report-result", "");
   setText("mission-title", `Mission ${definition.number}: ${definition.title}`);
-  document.title = `${definition.title} · Submarine sonar missions`;
+  document.title = `${definition.title} · Submarine sonar missions v__GAME_VERSION__`; // version filled in by the build
   for (const el of document.querySelectorAll<HTMLElement>("#briefing [data-mission]")) {
     el.hidden = el.dataset.mission !== definition.id;
   }

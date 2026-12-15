@@ -13,7 +13,9 @@
     right; and the briefing/debrief panels.
     Wide screens (1200 px and up) get a no-scroll layout that fits the
     window's height; narrower screens and phones stack the panels. Each
-    mission has its own briefing block (data-mission="...") here. All
+    mission has its own briefing block (data-mission="...") here. The
+    double-underscore GAME_... markers are filled in by the build (version and
+    release date from package.json; see scripts/build.mjs). All
     behaviour lives in the TypeScript files next to it (start at
     main.ts). The build script (scripts/build.mjs) pastes the compiled code
     in at the APP_SCRIPT marker, producing one self-contained file.
@@ -22,7 +24,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Submarine sonar missions</title>
+    <title>Submarine sonar missions v__GAME_VERSION__</title>
     <meta
       name="claude:search"
       content="A playable submarine sonar simulator. You command a submarine using only instruments: a passive sonar waterfall, an active sonar scope, a fathometer, a navigation chart, compass, depth and speed gauges. Mission 1: ping to find an uncharted sunken ship among uncharted rocks. Mission 2: listen for a hidden enemy submarine and triangulate it."
@@ -1366,6 +1368,16 @@
         <p>
           You command a submarine from inside: no windows, only instruments. Everything you know comes from sonar,
           gauges and your chart, as on a real boat.
+        </p>
+        <!-- Version and release date are filled in from package.json by scripts/build.mjs. -->
+        <p class="sub">
+          Version __GAME_VERSION__, released __GAME_RELEASE_DATE__.
+          <a
+            href="__GAME_SHARE_FILE__"
+            download
+            title="The whole game is one file: save it, share it, open it in any browser"
+            >Download the game as one file</a
+          >
         </p>
         <div class="missions">
           <button type="button" data-start="treasure">

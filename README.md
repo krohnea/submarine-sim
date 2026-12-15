@@ -3,7 +3,8 @@
 A browser submarine game played only through instruments. Under the hood there
 is a real, simulated 3D ocean. Players never see it; sensors read from it.
 
-**Play it in your browser:** https://krohnea.github.io/submarine-sim/
+**Play it in your browser:** https://krohnea.github.io/submarine-sim/submarine-sonar-missions-v0.3.0.html
+(version 0.3.0, released 2026-12-15; the address changes with each version)
 (debug map with the hidden truth, a spoiler: https://krohnea.github.io/submarine-sim/debug.html)
 
 **Read about it:** the [design doc](docs/design-doc.md), the
@@ -158,14 +159,21 @@ You need [Node.js](https://nodejs.org) 22 or newer. In a terminal, in this folde
 | `npm install`    | Downloads the build tools (once).                                                                                                  |
 | `npm test`       | Runs the automatic checks of the world's physics and behaviour.                                                                    |
 | `npm run check`  | Checks the code for type mistakes.                                                                                                 |
-| `npm run build`  | Makes `dist/index.html` (the game) and `dist/debug.html` (the debug map). Each is one self-contained file; open it in any browser. |
+| `npm run build`  | Makes `dist/submarine-sonar-missions-v<version>.html` (the game; version and release date from `package.json`) and `dist/debug.html` (the debug map). Each is one self-contained file: open it in any browser, or share it. |
 | `npm run bench`  | Measures how much computer time the simulation needs.                                                                              |
 | `npm run format` | Tidies code layout.                                                                                                                |
 
 ## How the website updates (publishing)
 
 The game is published free with GitHub Pages at
-https://krohnea.github.io/submarine-sim/.
+https://krohnea.github.io/submarine-sim/submarine-sonar-missions-v0.3.0.html
+(the file name carries the version, so the address changes with each
+release; the bare https://krohnea.github.io/submarine-sim/ address has no
+page). The game's menu shows the version and a "Download the game as one
+file" link.
+
+To make a new release: change `"version"` and `"releaseDate"` in
+`package.json`, update the play link at the top of this README, and push.
 
 Publishing is automatic. Every push to the `main` branch starts the
 "Deploy game to GitHub Pages" workflow (`.github/workflows/deploy-pages.yml`),
@@ -175,7 +183,7 @@ which runs on GitHub's computers:
 2. runs `npm run check` and `npm test`; if anything fails, it stops and the
    live game stays as it was,
 3. runs `npm run build`,
-4. publishes `dist/index.html` (the game) and `dist/debug.html` (the debug
+4. publishes `dist/submarine-sonar-missions-v<version>.html` (the game) and `dist/debug.html` (the debug
    map, at `/debug.html`) as the website. This takes about 1–2 minutes.
 
 To see whether a publish worked: on GitHub open the repository's **Actions**
