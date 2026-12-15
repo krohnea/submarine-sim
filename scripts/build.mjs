@@ -23,6 +23,12 @@
  *   src/manual/markdown.ts and pastes it into the game at the MANUAL_TEXT
  *   marker, with a button per section at MANUAL_SECTIONS.
  *
+ *   The front page's "Send feedback" button opens an anonymous Google Form.
+ *   Its address is "feedbackFormUrl" in package.json; if it holds the text
+ *   {version}, that is replaced with the game version, so a pre-filled form
+ *   link fills in the version for the player. Only the front page gets this
+ *   link: the game's briefings carry a plain-text reminder and no form or link.
+ *
  *   The version and release date come from package.json ("version" and
  *   "releaseDate"): change them there for each release. They are pasted
  *   into the pages wherever __GAME_VERSION__ / __GAME_RELEASE_DATE__ appear
@@ -143,7 +149,15 @@ for (const pageSpec of PAGES) {
 // The website's front page: version, Play button, and the two game files
 // with their measured sizes. Plain HTML, no code of its own.
 const kb = async (file) => ((await readFile(file)).length / 1024).toFixed(0);
+// The feedback form link: {version} becomes the game version, and "&" is
+// written as "&amp;" because it goes inside an HTML attribute.
+const feedbackUrl = String(pkg.feedbackFormUrl ?? "")
+  .replaceAll("{version}", encodeURIComponent(VERSION))
+  .replaceAll("&", "&amp;")
+  .replaceAll('"', "&quot;");
+if (!feedbackUrl.startsWith("https://")) throw new Error('package.json "feedbackFormUrl" must be an https:// link');
 const frontPage = stamp(await readFile("src/site/index.html", "utf8"))
+  .replaceAll("__FEEDBACK_FORM_URL__", feedbackUrl)
   .replaceAll("__GAME_LITE_KB__", await kb(`dist/${GAME_NAME}-offline-lite.html`))
   .replaceAll("__GAME_FONT_KB__", await kb(`dist/${GAME_NAME}-offline-font.html`));
 await writeFile("dist/index.html", frontPage);

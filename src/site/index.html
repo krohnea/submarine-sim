@@ -9,8 +9,12 @@
       - Built-in font: looks the same everywhere, a little larger.
     Both are one file that works with no internet. A future online
     (multiplayer) build gets its own row here.
+    At the bottom, a "Send feedback" button opens an anonymous Google Form
+    in a new tab, with a plain notice of what is and isn't collected. It is
+    a link, not an embedded form, so Google is contacted only when a player
+    clicks it. Its address comes from "feedbackFormUrl" in package.json.
     The build (scripts/build.mjs) fills in the version, release date and
-    file names (the double-underscore GAME_... markers) from package.json,
+    file names (the double-underscore GAME_... markers) and the feedback link from package.json,
     so this page updates itself with every release. No scripts, no web
     fonts: it makes no network connections of its own.
 -->
@@ -99,6 +103,28 @@
       .small {
         font-size: 14px;
       }
+      .feedback {
+        margin: 32px 0 20px;
+        padding: 16px 18px;
+        background: var(--panel);
+        border-radius: 8px;
+      }
+      .feedback h2 {
+        margin: 0 0 8px;
+        font-size: 20px;
+      }
+      .feedback p {
+        margin: 0 0 10px;
+      }
+      .button {
+        display: inline-block;
+        border: 1px solid var(--lime);
+        color: var(--lime);
+        font-weight: 600;
+        padding: 8px 20px;
+        border-radius: 8px;
+        text-decoration: none;
+      }
     </style>
   </head>
   <body>
@@ -146,6 +172,28 @@
         in any web browser, and you can share the file with anyone. An online multiplayer version will appear here later
         as a separate download.
       </p>
+      <!-- Feedback: a plain link to the Google Form (not embedded), so nothing loads from Google
+           unless the player clicks. rel="noreferrer" also stops this page's address being sent along. -->
+      <section class="feedback" aria-labelledby="feedback-title">
+        <h2 id="feedback-title">Send feedback</h2>
+        <p>
+          Found a bug, or have an idea? Feedback is <b>anonymous</b>: you don't need an account and you don't need to
+          sign in. The form asks only about the game: a category, which mission and which game file you played, your
+          browser, what kind of screen you used and whether everything fit, plus your comments. It does <b>not</b> ask
+          for your name or email, and your answers are <b>not linked to your Google account</b>. Please don't type
+          personal details into your comments.
+        </p>
+        <p class="small muted">
+          The form runs on Google Forms and opens in a new tab. Like any website, Google can see your internet (IP)
+          address and browser type when you open it. If you're already signed in to Google in this browser, Google may
+          know you opened the form, but your answers aren't attached to your account, and the game's maker never sees
+          your name, email or IP address. The form may offer an optional "Sign in to Google to save your progress" link:
+          you can ignore it. Nothing from Google loads on this page unless you click the button.
+        </p>
+        <p>
+          <a class="button" href="__FEEDBACK_FORM_URL__" target="_blank" rel="noopener noreferrer">Send feedback</a>
+        </p>
+      </section>
       <p class="small muted">
         <a href="debug.html">Debug map</a> (shows the hidden truth: a spoiler for the missions) ·
         <a href="audio-bench.html">Audio test bench</a> (developer tool for the sonar sound) ·
