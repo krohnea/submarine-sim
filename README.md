@@ -14,7 +14,8 @@ game, both a single file that never connects to the internet:
   https://krohnea.github.io/submarine-sim/submarine-sonar-missions-v0.3.1-offline-font.html
 
 A future online (multiplayer) build will be named `...-online.html`.
-(debug map with the hidden truth, a spoiler: https://krohnea.github.io/submarine-sim/debug.html)
+(debug map with the hidden truth, a spoiler: https://krohnea.github.io/submarine-sim/debug.html;
+audio test bench for the sonar sound: https://krohnea.github.io/submarine-sim/audio-bench.html)
 
 **Read about it:** the [design doc](docs/design-doc.md), the
 [simulation plan](docs/simulation-plan.md) (the real-world science behind each
@@ -46,6 +47,8 @@ This repository holds:
   about the world.
 - **A developer-only debug map** (`src/debug/`): shows the hidden truth, so we
   can check the sensors tell the truth. Players never see it.
+- **A developer-only audio test bench** (`src/bench/`): your sub and one
+  contact in an empty ocean, to judge the sonar sound by ear (see below).
 - **Shared drawing helpers** (`src/ui/`): colours, sharp canvases and the
   seafloor chart picture, used by both the game and the debug map.
 
@@ -58,6 +61,7 @@ documents (copied by hand, so they may lag behind).
 ```
 world  -->  sensors  -->  game screens        (players see only this side)
   +----------------------> debug map          (developers only)
+  +--> sensors + game displays --> audio test bench (developers only)
 ```
 
 Screens never read the enemy's true position from the world. They get the
@@ -162,6 +166,48 @@ is on your sonar right now. Time can run at 1×, 10×, 60× or 300×.
 It is a developer tool and a spoiler; the game itself never shows it. It is
 published at https://krohnea.github.io/submarine-sim/debug.html for the curious.
 
+## The audio test bench
+
+`src/bench/` (built to `dist/audio-bench.html`, linked from the debug map,
+published at https://krohnea.github.io/submarine-sim/audio-bench.html) is a
+page for judging the sonar sound by ear. It runs the game's own sensors,
+waterfall, LOFAR/DEMON displays and sound engine on an otherwise empty ocean
+(same seafloor and water as the missions, no traffic) with just your sub and
+one contact:
+
+- **Set-up** (`bench-setup.ts`): position, depth, course and speed for both,
+  and the contact's type from `src/world/hulls.ts` (your class of sub, the
+  enemy sub, merchant ship, fishing boat). The map can also be clicked to move
+  either one.
+- **Listening**: follow the contact, a fixed bearing (or click the waterfall),
+  or all round; switch the contact's sound off and on (M key) to compare. A
+  numbers panel shows what the sound is made of: range and bearing, whether
+  terrain, the layer or your baffles are in the way, how far the hiss and each
+  hum are above the background, the blade beat, cavitation and Doppler.
+- **Changes** (`commands.ts`): orders carried out at the vessels' real rates
+  (speed, flank, stop, turn, head toward/away, cross the layer, set depth;
+  your own speed, course, depth and pings), plus two set-up shortcuts that
+  jump the contact: "drive past you" at a chosen closest distance (for the
+  Doppler drop) and "hide behind terrain" / "back into clear water".
+- **Tuning** (`tuning.ts`): 14 knobs for the settings behind the sound
+  (`SONAR_AUDIO` in `src/sensors/sonar-audio-model.ts`, `SOUND_ENGINE` in
+  `src/game/sonar-audio.ts`), changed live. Two complete sets, A and B, can
+  be flipped between (X key). **Save settings** gives a text report of every
+  change from the game's values, with the code name to change, to copy or
+  download. The knobs affect the sound only, never the displays, and the game
+  itself is never changed by the bench.
+- **Tests** (`listening-tests.ts`): 11 guided listening tests (own noise,
+  steady sub, ship passing, cavitation, the layer, terrain, fishing boat and
+  merchant speed changes, the listening beam, baffles, ping and echo). Each
+  sets up a scene, runs it at its own speed, makes timed changes, and says
+  what you should hear, with the numbers the simulation predicts. Mark each
+  Pass or Fail with a comment and export the checklist as text.
+
+The tuning sets and test marks are kept in the browser's own storage
+(localStorage) only. Like every page here, it makes no network connections.
+`tests/audio-bench.test.ts` checks the bench, including that each test's
+promised effect really happens in the simulation.
+
 ## How to work on it
 
 You need [Node.js](https://nodejs.org) 22 or newer. In a terminal, in this folder:
@@ -171,7 +217,7 @@ You need [Node.js](https://nodejs.org) 22 or newer. In a terminal, in this folde
 | `npm install`    | Downloads the build tools (once).                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `npm test`       | Runs the automatic checks of the world's physics and behaviour.                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `npm run check`  | Checks the code for type mistakes.                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `npm run build`  | Makes `dist/submarine-sonar-missions-v<version>-offline-lite.html` (the game with your computer's fonts), `...-offline-font.html` (with IBM Plex Sans built in; SIL Open Font License notice included) `dist/debug.html` (the debug map) and `dist/index.html` (the website's front page). Version and release date come from `package.json`. Each is one self-contained, minified file that makes no network connections: open it in any browser, or share it. The game files include the Manual, built from `src/manual/manual.md`. |
+| `npm run build`  | Makes `dist/submarine-sonar-missions-v<version>-offline-lite.html` (the game with your computer's fonts), `...-offline-font.html` (with IBM Plex Sans built in; SIL Open Font License notice included) `dist/debug.html` (the debug map), `dist/audio-bench.html` (the audio test bench) and `dist/index.html` (the website's front page). Version and release date come from `package.json`. Each is one self-contained, minified file that makes no network connections: open it in any browser, or share it. The game files include the Manual, built from `src/manual/manual.md`. |
 | `npm run bench`  | Measures how much computer time the simulation needs.                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `npm run format` | Tidies code layout.                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 
@@ -197,7 +243,7 @@ which runs on GitHub's computers:
    live game stays as it was,
 3. runs `npm run build`,
 4. publishes the front page (`dist/index.html`), both game builds (`dist/submarine-sonar-missions-v<version>-offline-*.html`) and `dist/debug.html` (the debug
-   map, at `/debug.html`) as the website. This takes about 1–2 minutes.
+   map, at `/debug.html`) and `dist/audio-bench.html` (the audio test bench, at `/audio-bench.html`) as the website. This takes about 1–2 minutes.
 
 To see whether a publish worked: on GitHub open the repository's **Actions**
 tab. A green tick means the new version is live; a red cross means it failed

@@ -33,6 +33,12 @@ export class MapView {
   onPick: (point: { x: number; y: number }) => void = () => {};
   /** Called with a description of the point under the mouse (or "" when off the map). */
   onHover: (text: string) => void = () => {};
+  /**
+   * Text next to the mouse pointer, given the bearing from your sub to it.
+   * The debug map steers there; the audio test bench uses it to say what a
+   * click will place.
+   */
+  cursorLabel: (bearingDeg: number) => string = (b) => `click: steer ${b.toFixed(0).padStart(3, "0")}°`;
 
   constructor(canvas: HTMLCanvasElement, world: World) {
     this.world = world;
@@ -276,6 +282,7 @@ export class MapView {
     const target: Position = { x: p.x, y: p.y, depth: player.depth };
     ctx.font = "11px system-ui, sans-serif";
     ctx.fillStyle = "rgba(244, 247, 242, 0.8)";
-    ctx.fillText(`click: steer ${bearingTo(player, target).toFixed(0).padStart(3, "0")}°`, x + 10, y + 16);
+    const label = this.cursorLabel(bearingTo(player, target));
+    if (label) ctx.fillText(label, x + 10, y + 16);
   }
 }

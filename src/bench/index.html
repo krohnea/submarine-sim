@@ -1,0 +1,607 @@
+<!doctype html>
+<!--
+  index.html — page layout for the developer audio test bench.
+
+  Plain-language summary:
+    This file only describes WHERE things go on the page and how they look.
+    All behaviour lives in the TypeScript files next to it (start at main.ts).
+    The build script (scripts/build.mjs) pastes the compiled code in at the
+    APP_SCRIPT marker near the bottom, producing one self-contained file
+    (dist/audio-bench.html) that never connects to the internet.
+
+    Left: the true map (from the debug map) and the game's own passive
+    displays (waterfall, LOFAR, DEMON). Right: what you are hearing, in
+    numbers, then four tabs: Set-up, Changes, Tuning and Tests.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Audio test bench</title>
+    <!-- FONT_FACE: the build puts the built-in IBM Plex Sans here (font builds) or nothing (lite). No web fonts are fetched. -->
+    <style>
+      /*
+  VOICE: a calm engineering instrument; exact numbers, little decoration (same as the debug map).
+  LAYOUT: map and the game's sonar displays left; the numbers behind the sound and the bench's tabs right.
+*/
+      :root {
+        color-scheme: dark;
+        --bg: #0b1a1e;
+        --panel: #10252b;
+        --line: rgba(230, 238, 240, 0.12);
+        --ink: #e6eef0;
+        --muted: #8fa6ad;
+        --player: #f4f7f2;
+        --enemy: #ff7a59;
+        --layer: #c8e66f;
+        --clear: #6fd3c1;
+        --amber: #ffc857;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          15px/1.45 "IBM Plex Sans",
+          system-ui,
+          "Segoe UI",
+          Roboto,
+          "Helvetica Neue",
+          Arial,
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+        overflow-x: clip;
+      }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 24px;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px max(2vw, 12px) 10px;
+        border-bottom: 1px solid var(--line);
+      }
+      h1 {
+        font-size: clamp(20px, 2.4vw, 28px);
+        line-height: 1.05;
+        margin: 0;
+        font-weight: 600;
+      }
+      .note {
+        margin: 4px 0 0;
+        color: var(--muted);
+        font-size: 13.5px;
+      }
+      .note strong {
+        color: var(--layer);
+        font-weight: 500;
+      }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+      }
+      .clock {
+        font-size: 20px;
+        font-weight: 500;
+        margin-right: 6px;
+        min-width: 5.5ch;
+      }
+      a {
+        color: var(--clear);
+      }
+      button,
+      select,
+      input[type="number"],
+      textarea {
+        font: inherit;
+        font-size: 14px;
+        color: var(--ink);
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+      }
+      button {
+        min-height: 36px;
+        padding: 0 11px;
+        cursor: pointer;
+      }
+      button[aria-pressed="true"] {
+        background: var(--ink);
+        color: var(--bg);
+        border-color: var(--ink);
+      }
+      button.primary {
+        border-color: var(--clear);
+      }
+      button:focus-visible,
+      input:focus-visible,
+      select:focus-visible,
+      textarea:focus-visible {
+        outline: 2px solid var(--layer);
+        outline-offset: 2px;
+      }
+      input[type="number"] {
+        width: 6.5em;
+        min-height: 32px;
+        padding: 0 6px;
+      }
+      select {
+        min-height: 34px;
+        padding: 0 6px;
+      }
+      textarea {
+        width: 100%;
+        padding: 6px 8px;
+        font-size: 13px;
+        resize: vertical;
+      }
+      input[type="range"] {
+        width: 100%;
+        accent-color: var(--clear);
+        height: 24px;
+      }
+      .lamp {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #34484d;
+        margin-right: 6px;
+        vertical-align: 0;
+      }
+      .lamp.on {
+        background: var(--layer);
+        box-shadow: 0 0 6px var(--layer);
+      }
+      main {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(340px, 460px);
+        gap: 14px;
+        padding: 12px max(2vw, 12px);
+        max-width: 1700px;
+        margin: 0 auto;
+      }
+      .left {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 12px;
+        align-content: start;
+      }
+      section {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 10px 12px;
+      }
+      h2 {
+        font-size: 14.5px;
+        font-weight: 600;
+        margin: 0 0 6px;
+      }
+      h3 {
+        font-size: 13.5px;
+        font-weight: 600;
+        margin: 10px 0 4px;
+        color: var(--muted);
+      }
+      .mapbox {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 1;
+        border-radius: 6px;
+        overflow: hidden;
+        background: #09161c;
+      }
+      .fig {
+        position: relative;
+        width: 100%;
+      }
+      .fig canvas,
+      .mapbox canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      .mapbox canvas {
+        cursor: crosshair;
+      }
+      .fig.wf {
+        height: 290px;
+      }
+      .fig.nb {
+        height: 200px;
+      }
+      .span2 {
+        grid-column: 1 / -1;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 10px;
+        align-items: center;
+      }
+      .muted,
+      .hint {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .hint {
+        margin: 6px 0 0;
+      }
+      dl {
+        display: grid;
+        grid-template-columns: 10.5em minmax(0, 1fr);
+        gap: 1px 10px;
+        margin: 6px 0 0;
+        font-size: 13.5px;
+      }
+      dt {
+        color: var(--muted);
+      }
+      dd {
+        margin: 0;
+      }
+      .warn {
+        color: var(--amber);
+      }
+      aside {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        /* Stays in view (scrolling on its own) while the displays on the left stay put. */
+        position: sticky;
+        top: 8px;
+        max-height: calc(100vh - 16px);
+        overflow-y: auto;
+        align-self: start;
+      }
+      [role="tablist"] {
+        display: flex;
+        gap: 4px;
+        margin-bottom: 8px;
+      }
+      [role="tab"] {
+        flex: 1;
+      }
+      [role="tab"][aria-selected="true"] {
+        background: var(--ink);
+        color: var(--bg);
+      }
+      .setup-grid {
+        display: grid;
+        grid-template-columns: 7.5em repeat(2, minmax(0, 1fr));
+        gap: 4px 8px;
+        align-items: center;
+        font-size: 13.5px;
+      }
+      .setup-grid input {
+        width: 100%;
+      }
+      .setup-grid .head {
+        font-weight: 600;
+      }
+      .cmd {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 4px 8px;
+        align-items: center;
+        padding: 4px 0;
+        border-top: 1px solid var(--line);
+      }
+      .cmd button {
+        width: 100%;
+        text-align: left;
+      }
+      .cmd label {
+        font-size: 12.5px;
+        color: var(--muted);
+        display: flex;
+        gap: 4px;
+        align-items: center;
+      }
+      .cmd input {
+        width: 5.5em;
+      }
+      .log {
+        margin: 6px 0 0;
+        padding: 0;
+        list-style: none;
+        font-size: 12.5px;
+        color: var(--muted);
+        max-height: 9.5em;
+        overflow-y: auto;
+      }
+      .knob {
+        padding: 5px 0;
+        border-top: 1px solid var(--line);
+      }
+      .knob .top {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 13.5px;
+      }
+      .knob .changed {
+        color: var(--amber);
+      }
+      .knob p {
+        margin: 0;
+        font-size: 12.5px;
+        color: var(--muted);
+      }
+      .ab {
+        display: flex;
+        gap: 4px;
+        align-items: center;
+      }
+      .ab button {
+        min-width: 3em;
+        font-weight: 600;
+      }
+      .test {
+        border-top: 1px solid var(--line);
+        padding: 8px 0;
+      }
+      .test h3 {
+        margin: 0 0 4px;
+        color: var(--ink);
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .test p {
+        margin: 0 0 6px;
+        font-size: 13px;
+      }
+      .verdict-pass {
+        color: var(--layer);
+      }
+      .verdict-fail {
+        color: var(--enemy);
+      }
+      .running {
+        outline: 1px solid var(--clear);
+        outline-offset: 4px;
+        border-radius: 4px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (max-width: 1100px) {
+        main {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        aside {
+          position: static;
+          max-height: none;
+          overflow: visible;
+        }
+      }
+      @media (max-width: 700px) {
+        .left {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1>Audio test bench</h1>
+        <p class="note">
+          <strong>Developer tool.</strong> An empty ocean with your sub and one contact. Headphones recommended.
+          <a href="debug.html">Back to the debug map</a>
+        </p>
+      </div>
+      <div class="controls" role="group" aria-label="Time and sound">
+        <span class="clock" id="clock" title="Game time since the set-up started">0:00:00</span>
+        <button id="pause" type="button">Pause</button>
+        <button type="button" data-speed="1" title="Real time (echo timing is only true at 1×)">1×</button>
+        <button type="button" data-speed="2">2×</button>
+        <button type="button" data-speed="4">4×</button>
+        <button type="button" data-speed="10">10×</button>
+        <button id="sound-toggle" type="button" class="primary">
+          <span class="lamp" id="sound-lamp"></span><span id="sound-label">Turn sound on</span>
+        </button>
+        <label class="muted" style="display: flex; gap: 6px; align-items: center"
+          >Volume <input type="range" id="volume" min="0" max="100" value="70" style="width: 90px"
+        /></label>
+      </div>
+    </header>
+
+    <main>
+      <div class="left">
+        <section>
+          <h2>True map</h2>
+          <div class="mapbox">
+            <canvas id="map" aria-label="Top-down map of the seafloor with your sub and the contact"></canvas>
+          </div>
+          <div class="row" style="margin-top: 6px" role="group" aria-label="What a click on the map does">
+            <span class="muted">Click the map to:</span>
+            <button type="button" data-place="own">Move your sub</button>
+            <button type="button" data-place="contact">Move the contact</button>
+            <button type="button" data-place="none">Nothing</button>
+          </div>
+          <p class="hint" id="hover">Hover for depth. The dashed line means the seafloor blocks the sound path.</p>
+        </section>
+
+        <section>
+          <h2>Passive waterfall (the game's own display)</h2>
+          <div class="fig wf"><canvas id="waterfall" aria-label="Passive sonar waterfall"></canvas></div>
+          <p class="hint">Click it to listen on that bearing. Same display and physics as in the game.</p>
+        </section>
+
+        <section>
+          <h2>LOFAR: hums by pitch</h2>
+          <div class="fig nb"><canvas id="lofar" aria-label="LOFAR narrowband display"></canvas></div>
+          <p class="hint">
+            Trained on the listening bearing (the contact's when listening all round). Unlike the game, its history is
+            kept when the bearing moves.
+          </p>
+        </section>
+
+        <section>
+          <h2>DEMON: propeller beat rates</h2>
+          <div class="fig nb"><canvas id="demon" aria-label="DEMON narrowband display"></canvas></div>
+          <p class="hint">Blade rate, shaft rate and twice blade rate, in pulses per second.</p>
+        </section>
+      </div>
+
+      <aside>
+        <section aria-labelledby="h-hear">
+          <h2 id="h-hear">Listening</h2>
+          <div class="row" role="group" aria-label="Where the listening beam points">
+            <button type="button" data-listen="contact">Follow contact</button>
+            <button type="button" data-listen="fixed">Fixed bearing</button>
+            <input type="number" id="listen-bearing" min="0" max="359" step="1" value="90" aria-label="Fixed bearing" />
+            <button type="button" data-listen="all">All round</button>
+          </div>
+          <div class="row" style="margin-top: 6px">
+            <button type="button" id="mute" title="Keyboard: M">Contact sound: on</button>
+            <span class="ab" role="group" aria-label="Tuning set (keyboard: X flips)">
+              <span class="muted">Tuning set</span>
+              <button type="button" data-ab="A">A</button>
+              <button type="button" data-ab="B">B</button>
+            </span>
+          </div>
+          <dl id="numbers"></dl>
+        </section>
+
+        <section>
+          <div role="tablist" aria-label="Bench panels">
+            <button type="button" role="tab" id="tab-setup" aria-controls="panel-setup" aria-selected="true">
+              Set-up
+            </button>
+            <button type="button" role="tab" id="tab-changes" aria-controls="panel-changes" aria-selected="false">
+              Changes
+            </button>
+            <button type="button" role="tab" id="tab-tuning" aria-controls="panel-tuning" aria-selected="false">
+              Tuning
+            </button>
+            <button type="button" role="tab" id="tab-tests" aria-controls="panel-tests" aria-selected="false">
+              Tests
+            </button>
+          </div>
+
+          <div role="tabpanel" id="panel-setup" aria-labelledby="tab-setup">
+            <div class="setup-grid">
+              <span></span><span class="head">Your sub</span><span class="head">Contact</span>
+              <span class="muted">Type</span><span class="muted">Attack sub</span
+              ><select id="contact-type"></select>
+              <span class="muted">East (km)</span><input type="number" id="own-x" step="0.1" /><input
+                type="number"
+                id="contact-x"
+                step="0.1"
+              />
+              <span class="muted">North (km)</span><input type="number" id="own-y" step="0.1" /><input
+                type="number"
+                id="contact-y"
+                step="0.1"
+              />
+              <span class="muted">Depth (m)</span><input type="number" id="own-depth" step="5" min="0" /><input
+                type="number"
+                id="contact-depth"
+                step="5"
+                min="0"
+              />
+              <span class="muted">Course (°)</span
+              ><input type="number" id="own-course" step="1" min="0" max="359" /><input
+                type="number"
+                id="contact-course"
+                step="1"
+                min="0"
+                max="359"
+              />
+              <span class="muted">Speed (kn)</span
+              ><input type="number" id="own-speed" step="1" min="0" max="25" /><input
+                type="number"
+                id="contact-speed"
+                step="1"
+                min="0"
+                max="25"
+              />
+            </div>
+            <div class="row" style="margin-top: 8px">
+              <button type="button" id="apply-setup" class="primary">Start from this set-up</button>
+              <button type="button" id="setup-from-now">Copy positions from now</button>
+              <button type="button" id="setup-default">Default set-up</button>
+            </div>
+            <p class="hint">
+              The map is 24 km square (0-24 km east and north). A ridge runs roughly north-south at about 9-13 km east;
+              the water is deeper to the east. Surface ships stay at their propeller depth. Starting restarts the clock
+              and clears the displays.
+            </p>
+          </div>
+
+          <div role="tabpanel" id="panel-changes" aria-labelledby="tab-changes" hidden>
+            <p class="hint" style="margin-top: 0">
+              Each change is an order the vessel carries out at its real turn, speed and dive rates. "Drive past" and
+              the terrain moves jump the contact (set-up shortcuts). Hover a button for what you should hear.
+            </p>
+            <h3>Contact</h3>
+            <div id="contact-commands"></div>
+            <h3>Your sub</h3>
+            <div id="own-commands"></div>
+            <h3>Log</h3>
+            <ol class="log" id="log"></ol>
+          </div>
+
+          <div role="tabpanel" id="panel-tuning" aria-labelledby="tab-tuning" hidden>
+            <p class="hint" style="margin-top: 0">
+              Knobs change the sound only (not the displays), live, for the set shown below (A or B). Values in amber
+              differ from the game. Press X to flip between A and B. Nothing here changes the game itself.
+            </p>
+            <div class="row" style="margin: 6px 0">
+              <span class="muted">Editing set <b id="editing-set">A</b>:</span>
+              <button type="button" id="copy-set">Copy to B</button>
+              <button type="button" id="reset-set">Reset to game values</button>
+            </div>
+            <div id="knobs"></div>
+            <h3>Save settings</h3>
+            <label class="muted" for="tuning-note">Note to go with them (optional)</label>
+            <textarea id="tuning-note" rows="2" placeholder="e.g. B sounds more natural on the pass-by test"></textarea>
+            <div class="row" style="margin-top: 6px">
+              <button type="button" id="save-tuning" class="primary">Save settings</button>
+            </div>
+            <div id="tuning-out" hidden>
+              <textarea id="tuning-report" rows="9" readonly></textarea>
+              <div class="row">
+                <button type="button" id="copy-tuning">Copy text</button>
+                <button type="button" id="download-tuning">Download as a file</button>
+                <span class="muted" id="tuning-status"></span>
+              </div>
+            </div>
+          </div>
+
+          <div role="tabpanel" id="panel-tests" aria-labelledby="tab-tests" hidden>
+            <p class="hint" style="margin-top: 0">
+              Run a test, listen, then mark it. Each test sets up the scene, starts the clock at its own speed and makes
+              its changes on a timer. Marks and comments are kept in this browser until you clear them.
+            </p>
+            <div id="tests"></div>
+            <div class="row" style="margin-top: 6px">
+              <button type="button" id="export-tests" class="primary">Export results</button>
+              <button type="button" id="clear-tests">Clear all marks</button>
+            </div>
+            <div id="tests-out" hidden>
+              <textarea id="tests-report" rows="9" readonly></textarea>
+              <div class="row">
+                <button type="button" id="copy-tests">Copy text</button>
+                <button type="button" id="download-tests">Download as a file</button>
+                <span class="muted" id="tests-status"></span>
+              </div>
+            </div>
+          </div>
+        </section>
+      </aside>
+    </main>
+    <!-- APP_SCRIPT -->
+  </body>
+</html>
