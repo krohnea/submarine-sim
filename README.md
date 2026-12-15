@@ -3,9 +3,10 @@
 A browser submarine game played only through instruments. Under the hood there
 is a real, simulated 3D ocean. Players never see it; sensors read from it.
 
-**Play it in your browser** (version 0.3.0, released 2026-12-15; the
-addresses change with each version). Two builds of the same game, both a
-single file that never connects to the internet:
+**Play it in your browser:** https://krohnea.github.io/submarine-sim/ (the
+front page always has the current version, a Play button and both
+downloads). Version 0.3.0, released 2026-12-15. Two builds of the same
+game, both a single file that never connects to the internet:
 
 - **Lite**, smallest, uses your computer's own fonts:
   https://krohnea.github.io/submarine-sim/submarine-sonar-missions-v0.3.0-offline-lite.html
@@ -164,22 +165,23 @@ published at https://krohnea.github.io/submarine-sim/debug.html for the curious.
 
 You need [Node.js](https://nodejs.org) 22 or newer. In a terminal, in this folder:
 
-| Command          | What it does                                                                                                                                                                                                                                                                                                                                                                                                       |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `npm install`    | Downloads the build tools (once).                                                                                                                                                                                                                                                                                                                                                                                  |
-| `npm test`       | Runs the automatic checks of the world's physics and behaviour.                                                                                                                                                                                                                                                                                                                                                    |
-| `npm run check`  | Checks the code for type mistakes.                                                                                                                                                                                                                                                                                                                                                                                 |
-| `npm run build`  | Makes `dist/submarine-sonar-missions-v<version>-offline-lite.html` (the game with your computer's fonts), `...-offline-font.html` (with IBM Plex Sans built in; SIL Open Font License notice included) and `dist/debug.html` (the debug map). Version and release date come from `package.json`. Each is one self-contained, minified file that makes no network connections: open it in any browser, or share it. |
-| `npm run bench`  | Measures how much computer time the simulation needs.                                                                                                                                                                                                                                                                                                                                                              |
-| `npm run format` | Tidies code layout.                                                                                                                                                                                                                                                                                                                                                                                                |
+| Command          | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm install`    | Downloads the build tools (once).                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `npm test`       | Runs the automatic checks of the world's physics and behaviour.                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `npm run check`  | Checks the code for type mistakes.                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `npm run build`  | Makes `dist/submarine-sonar-missions-v<version>-offline-lite.html` (the game with your computer's fonts), `...-offline-font.html` (with IBM Plex Sans built in; SIL Open Font License notice included) `dist/debug.html` (the debug map) and `dist/index.html` (the website's front page). Version and release date come from `package.json`. Each is one self-contained, minified file that makes no network connections: open it in any browser, or share it. |
+| `npm run bench`  | Measures how much computer time the simulation needs.                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `npm run format` | Tidies code layout.                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 
 ## How the website updates (publishing)
 
 The game is published free with GitHub Pages at
 https://krohnea.github.io/submarine-sim/submarine-sonar-missions-v0.3.0-offline-lite.html
-and ...-offline-font.html (the file name carries the version, so the address changes with each
-release; the bare https://krohnea.github.io/submarine-sim/ address has no
-page). The game's menu shows the version and download links for
+and ...-offline-font.html (the file name carries the version, so those addresses change with each
+release). The front page, https://krohnea.github.io/submarine-sim/, is
+built from `src/site/index.html` and always points to the current files,
+with their sizes and who each one is for. The game's menu shows the version and download links for
 both builds.
 
 To make a new release: change `"version"` and `"releaseDate"` in
@@ -193,7 +195,7 @@ which runs on GitHub's computers:
 2. runs `npm run check` and `npm test`; if anything fails, it stops and the
    live game stays as it was,
 3. runs `npm run build`,
-4. publishes both game builds (`dist/submarine-sonar-missions-v<version>-offline-*.html`) and `dist/debug.html` (the debug
+4. publishes the front page (`dist/index.html`), both game builds (`dist/submarine-sonar-missions-v<version>-offline-*.html`) and `dist/debug.html` (the debug
    map, at `/debug.html`) as the website. This takes about 1–2 minutes.
 
 To see whether a publish worked: on GitHub open the repository's **Actions**
