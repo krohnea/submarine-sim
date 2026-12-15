@@ -11,6 +11,8 @@
  *     dist/submarine-sonar-missions-v<version>-offline-font.html - the same
  *       game with the IBM Plex Sans font built in: looks the same everywhere
  *     dist/debug.html  - the developer debug map (src/debug/), own fonts
+ *     dist/audio-bench.html - the developer audio test bench (src/bench/),
+ *       linked from the debug map, own fonts
  *     dist/index.html  - the website's front page (src/site/): version,
  *       Play button, and which game file to pick, with their sizes
  *   Each is one self-contained file that never connects to the internet,
@@ -87,6 +89,12 @@ const PAGES = [
     entry: "src/debug/main.ts",
     template: "src/debug/index.html",
     output: "dist/debug.html",
+    font: FONT_BUILDS[0].font,
+  },
+  {
+    entry: "src/bench/main.ts",
+    template: "src/bench/index.html",
+    output: "dist/audio-bench.html",
     font: FONT_BUILDS[0].font,
   },
 ];

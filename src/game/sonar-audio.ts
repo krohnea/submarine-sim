@@ -15,7 +15,7 @@
  *     compressed), each as a fainter copy of the ping.
  *
  *   Pitches: many machinery hums are too low for laptop speakers (50-200 Hz),
- *   so tones are played TONE_SHIFT times higher (two octaves). Multiplying
+ *   so tones are played SOUND_ENGINE.toneShift times higher (two octaves). Multiplying
  *   keeps their ratios, so harmonics still line up and a Doppler shift is
  *   still the same percentage. The hiss is already in hearing range and is
  *   played at its real pitch. The high-pitched 25 kHz ping is far above
@@ -31,28 +31,39 @@ import type { AudioScene, ContactSound, EchoTrace } from "../sensors/sonar-audio
 import { SONAR_AUDIO } from "../sensors/sonar-audio-model.ts";
 import type { PingBand } from "../sensors/active-sonar.ts";
 
-/** Tones are played this many times higher than their real pitch (2 octaves). */
-export const TONE_SHIFT = 4;
 /**
- * Loudness (RMS, on the 0-1 scale) of the background hiss when your own sub
- * adds nothing to it. Every other level is set relative to this.
+ * The sound engine's own settings (how the audio picture is turned into
+ * sound). Not frozen: the audio test bench (src/bench/) changes them live
+ * while a developer tunes the sound by ear. The game never changes them.
  */
-const REFERENCE_AMPLITUDE = 0.03;
-/** Pitch at which each ping band is heard, hertz. Low is real; high is mixed down. */
-const PING_HEARD_HZ: Record<PingBand, number> = { low: 3_500, high: 6_000 };
-/**
- * Echo levels from the active sonar are measured after the scope's full
- * processing (the whole array and the matched pulse), which the ear doesn't
- * get; they are also so strong near the seafloor that they would drown the
- * ping itself. They are played this many dB quieter, so the seafloor's echo
- * is clear but your own outgoing ping stays the loudest thing you hear.
- */
-const ECHO_ATTENUATION_DB = 30;
+export const SOUND_ENGINE = {
+  /** Tones are played this many times higher than their real pitch (4 = 2 octaves). */
+  toneShift: 4,
+  /**
+   * Loudness (RMS, on the 0-1 scale) of the background hiss when your own sub
+   * adds nothing to it. Every other level is set relative to this.
+   */
+  referenceAmplitude: 0.03,
+  /** Pitch at which a low-band ping is heard, hertz (its real pitch). */
+  pingLowHeardHz: 3_500,
+  /** Pitch at which a high-band ping is heard, hertz (mixed down from 25 kHz). */
+  pingHighHeardHz: 6_000,
+  /**
+   * Echo levels from the active sonar are measured after the scope's full
+   * processing (the whole array and the matched pulse), which the ear doesn't
+   * get; they are also so strong near the seafloor that they would drown the
+   * ping itself. They are played this many dB quieter, so the seafloor's echo
+   * is clear but your own outgoing ping stays the loudest thing you hear.
+   */
+  echoAttenuationDb: 30,
+  /** Most your own noise can raise the background hiss, dB (protects ears). */
+  selfDeafeningCapDb: 25,
+};
 /** How quickly levels glide to new values, seconds (avoids clicks). */
 const GLIDE_SECONDS = 0.15;
 
 /** dB above the background -> RMS loudness on the 0-1 scale. */
-const amplitude = (db: number) => REFERENCE_AMPLITUDE * 10 ** (db / 20);
+const amplitude = (db: number) => SOUND_ENGINE.referenceAmplitude * 10 ** (db / 20);
 /** A sine wave's peak is √2 times its RMS: tones use this so they match the hiss in power. */
 const SINE_PEAK = Math.SQRT2;
 
@@ -110,7 +121,11 @@ export class SonarAudio {
     const ctx = this.ctx;
     if (!ctx || !this.enabled) return;
     const now = ctx.currentTime;
-    this.backgroundGain.gain.setTargetAtTime(amplitude(Math.min(25, scene.selfDeafeningDb)), now, GLIDE_SECONDS);
+    this.backgroundGain.gain.setTargetAtTime(
+      amplitude(Math.min(SOUND_ENGINE.selfDeafeningCapDb, scene.selfDeafeningDb)),
+      now,
+      GLIDE_SECONDS,
+    );
     const seen = new Set<string>();
     for (const contact of scene.contacts) {
       seen.add(contact.key);
@@ -130,7 +145,7 @@ export class SonarAudio {
     const ctx = this.ctx;
     if (!ctx || !this.enabled) return;
     const rate = ctx.sampleRate;
-    const pitch = PING_HEARD_HZ[band];
+    const pitch = band === "low" ? SOUND_ENGINE.pingLowHeardHz : SOUND_ENGINE.pingHighHeardHz;
     const pulseSeconds = 0.12;
     const echoSeconds = (trace.levelsDb.length * trace.secondsPerBin) / timeScale;
     const length = Math.ceil((pulseSeconds + echoSeconds + 0.2) * rate);
@@ -153,7 +168,7 @@ export class SonarAudio {
       const r = Math.floor(((i / rate) * timeScale) / trace.secondsPerBin);
       const db = trace.levelsDb[r];
       // Only echoes above the noise are heard.
-      const target = db > 0 ? Math.min(0.2, SINE_PEAK * amplitude(db - ECHO_ATTENUATION_DB)) : 0;
+      const target = db > 0 ? Math.min(0.2, SINE_PEAK * amplitude(db - SOUND_ENGINE.echoAttenuationDb)) : 0;
       envelope += (target - envelope) * smoothing;
       data[pulse + i] += envelope * Math.sin((2 * Math.PI * pitch * (pulse + i)) / rate);
     }
@@ -233,7 +248,9 @@ export class SonarAudio {
     const audible = c.aboveNoiseDb > SONAR_AUDIO.silentBelowDb;
     // Contacts are heard relative to the background, which itself rises with your own noise.
     const relative = (db: number) =>
-      db > SONAR_AUDIO.silentBelowDb ? amplitude(db + Math.min(25, scene.selfDeafeningDb)) : 0;
+      db > SONAR_AUDIO.silentBelowDb
+        ? amplitude(db + Math.min(SOUND_ENGINE.selfDeafeningCapDb, scene.selfDeafeningDb))
+        : 0;
     voice.level.gain.setTargetAtTime(relative(c.aboveNoiseDb), now, GLIDE_SECONDS);
     voice.lowpass.frequency.setTargetAtTime(c.lowpassHz, now, GLIDE_SECONDS);
     voice.pan.pan.setTargetAtTime(c.pan, now, GLIDE_SECONDS);
@@ -249,14 +266,14 @@ export class SonarAudio {
       wanted.add(tone.label);
       let t = voice.tones.get(tone.label);
       if (!t) {
-        const osc = new OscillatorNode(ctx, { frequency: tone.hz * TONE_SHIFT });
+        const osc = new OscillatorNode(ctx, { frequency: tone.hz * SOUND_ENGINE.toneShift });
         const gain = new GainNode(ctx, { gain: 0 });
         osc.connect(gain).connect(voice.pan);
         osc.start();
         t = { osc, gain };
         voice.tones.set(tone.label, t);
       }
-      t.osc.frequency.setTargetAtTime(tone.hz * TONE_SHIFT, now, GLIDE_SECONDS);
+      t.osc.frequency.setTargetAtTime(tone.hz * SOUND_ENGINE.toneShift, now, GLIDE_SECONDS);
       t.gain.gain.setTargetAtTime(SINE_PEAK * relative(tone.aboveNoiseDb), now, GLIDE_SECONDS);
     }
     for (const [label, t] of voice.tones) {

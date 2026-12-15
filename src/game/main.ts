@@ -59,7 +59,7 @@ import { CompassView } from "./compass-view.ts";
 import { FathometerView } from "./fathometer-view.ts";
 import { Game } from "./game.ts";
 import { edgeWarning } from "./map-edge.ts";
-import { MISSIONS, type MissionDefinition } from "./missions.ts";
+import { MISSIONS, type MissionDefinition, type MissionId } from "./missions.ts";
 import { NarrowbandView } from "./narrowband-view.ts";
 import { PlanesView } from "./planes-view.ts";
 import { RudderView } from "./rudder-view.ts";
@@ -173,7 +173,7 @@ function startMission(definition: MissionDefinition): void {
 }
 
 for (const b of document.querySelectorAll<HTMLButtonElement>("[data-start]")) {
-  b.addEventListener("click", () => startMission(MISSIONS[b.dataset.start as MissionDefinition["id"]]));
+  b.addEventListener("click", () => startMission(MISSIONS[b.dataset.start as MissionId]));
 }
 byId("start").addEventListener("click", () => {
   if (game.mission.state === "briefing") game.mission.state = "running";

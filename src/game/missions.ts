@@ -10,8 +10,12 @@
 
 import { CIRCLING_SUB_SCENARIO, TREASURE_HUNT_SCENARIO, type Scenario } from "../world/index.ts";
 
+/** The missions on the menu. */
+export type MissionId = "treasure" | "circling";
+
 export interface MissionDefinition {
-  id: "treasure" | "circling";
+  /** A menu mission's id, or "bench" for the developer audio test bench (src/bench/). */
+  id: MissionId | "bench";
   number: number;
   title: string;
   scenario: Scenario;
@@ -27,7 +31,7 @@ export interface MissionDefinition {
   targetName: string;
 }
 
-export const MISSIONS: Record<MissionDefinition["id"], MissionDefinition> = {
+export const MISSIONS: Record<MissionId, MissionDefinition> = {
   treasure: {
     id: "treasure",
     number: 1,
