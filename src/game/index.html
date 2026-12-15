@@ -470,6 +470,141 @@
         border-radius: 4px;
         padding: 0 5px;
       }
+      /* ---- The Manual (Manual button or H): a large window over the game. ----
+         Topics are <details> elements, so they open and close without code. */
+      .overlay.manual {
+        z-index: 20;
+        place-items: stretch center;
+      }
+      .manual .card {
+        max-width: 900px;
+        display: flex;
+        flex-direction: column;
+        padding: 0;
+        overflow: hidden;
+      }
+      .m-head {
+        padding: 16px clamp(16px, 3vw, 28px) 10px;
+        border-bottom: 1px solid var(--line);
+      }
+      .m-head .row {
+        margin-top: 8px;
+      }
+      .m-head h2 {
+        margin: 0;
+      }
+      .m-head input[type="search"] {
+        font: inherit;
+        font-size: 14px;
+        color: var(--ink);
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        min-height: 40px;
+        padding: 0 10px;
+        flex: 1 1 200px;
+      }
+      .m-scroll {
+        overflow: auto;
+        padding: 6px clamp(16px, 3vw, 28px) 24px;
+        flex: 1;
+      }
+      .manual section.m-section {
+        background: none;
+        border: 0;
+        border-radius: 0;
+        padding: 0;
+      }
+      #manual-close {
+        flex: 0 0 auto;
+      }
+      /* Phones: keep the search and Close; the section buttons would fill
+         half the screen, and the search finds topics faster anyway. */
+      @media (max-width: 700px) {
+        .m-sections {
+          display: none !important;
+        }
+        .m-head button {
+          min-height: 34px;
+        }
+        .overlay.manual {
+          padding: 8px;
+        }
+        .manual .card {
+          max-height: calc(100vh - 16px);
+        }
+      }
+      .m-section h3 {
+        font-size: 19px;
+        margin: 22px 0 6px;
+        color: var(--teal);
+      }
+      .m-intro,
+      .m-lead {
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .m-topic {
+        border-top: 1px solid var(--line);
+      }
+      .m-topic summary {
+        cursor: pointer;
+        padding: 9px 4px;
+        font-weight: 500;
+        list-style-position: inside;
+      }
+      .m-topic summary:hover {
+        color: var(--lime);
+      }
+      .m-topic summary:focus-visible {
+        outline: 2px solid var(--lime);
+        outline-offset: 2px;
+      }
+      .m-body {
+        padding: 0 4px 12px 22px;
+        font-size: 14px;
+      }
+      .m-body ul,
+      .m-body ol {
+        padding-left: 1.3em;
+        margin: 6px 0;
+      }
+      .m-body li {
+        margin: 3px 0;
+      }
+      .m-body table {
+        border-collapse: collapse;
+        margin: 8px 0;
+        width: 100%;
+      }
+      .m-body th,
+      .m-body td {
+        border: 1px solid var(--line);
+        padding: 4px 8px;
+        text-align: left;
+        vertical-align: top;
+      }
+      .m-body th {
+        color: var(--muted);
+        font-weight: 500;
+      }
+      .m-body code {
+        font-size: 13px;
+      }
+      .m-url {
+        color: var(--muted);
+        font-size: 12px;
+        word-break: break-all;
+        user-select: all;
+      }
+      .m-hidden {
+        display: none;
+      }
+      mark.m-hit {
+        background: var(--lime);
+        color: var(--bg);
+        border-radius: 2px;
+      }
       .debrief-map {
         position: relative;
         aspect-ratio: 1;
@@ -938,7 +1073,14 @@
         <button type="button" data-time="4">4×</button>
         <button type="button" data-time="8">8×</button>
         <button type="button" data-time="16">16×</button>
-        <button type="button" id="help" title="Show this mission's briefing and how-to again">Guide</button>
+        <button type="button" id="help" title="Show this mission's briefing again">Briefing</button>
+        <button
+          type="button"
+          id="manual-button"
+          title="Open the Manual: how to play, the real science, and how to run a submarine (keyboard: H). The game pauses while it is open."
+        >
+          Manual
+        </button>
         <button type="button" id="menu-button" title="Choose a different mission (your current mission is lost)">
           Missions
         </button>
@@ -1544,10 +1686,42 @@
         </p>
         <p class="tips">
           Keyboard: <kbd>←</kbd> <kbd>→</kbd> course 5°, <kbd>↑</kbd> <kbd>↓</kbd> engine order, <kbd>A</kbd>
-          <kbd>D</kbd> rudder 5° left/right, <kbd>M</kbd> mark, <kbd>P</kbd> ping, <kbd>Space</kbd> pause.
+          <kbd>D</kbd> rudder 5° left/right, <kbd>M</kbd> mark, <kbd>P</kbd> ping, <kbd>Space</kbd> pause,
+          <kbd>H</kbd> Manual.
+        </p>
+        <p class="tips">
+          <b>Manual.</b> Press <b>Manual</b> (<kbd>H</kbd>) at any time for how to play, the real science behind the
+          sonar, and how real crews run a submarine. The game pauses while it is open.
         </p>
         <div class="row" style="margin-top: 14px">
           <button type="button" id="start" class="primary">Take command</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- The Manual: the same in every mission. Its text comes from
+         src/manual/manual.md; the build pastes it in at MANUAL_TEXT. -->
+    <div class="overlay manual" id="manual" role="dialog" aria-modal="true" aria-labelledby="manual-title" hidden>
+      <div class="card">
+        <div class="m-head">
+          <div class="row" style="margin-top: 0; justify-content: space-between">
+            <h2 id="manual-title">Manual</h2>
+            <button type="button" id="manual-close" title="Close the Manual and carry on (keyboard: Esc or H)">
+              Close
+            </button>
+          </div>
+          <div class="row m-sections" role="group" aria-label="Manual sections">
+            <!-- MANUAL_SECTIONS -->
+          </div>
+          <div class="row">
+            <input type="search" id="manual-search" placeholder="Search the Manual" aria-label="Search the Manual" />
+            <button type="button" id="manual-expand" title="Open every topic">Expand all</button>
+            <button type="button" id="manual-collapse" title="Close every topic">Collapse all</button>
+          </div>
+          <p class="sub" id="manual-status" role="status" style="margin: 6px 0 0"></p>
+        </div>
+        <div class="m-scroll" id="manual-scroll">
+          <!-- MANUAL_TEXT -->
         </div>
       </div>
     </div>
