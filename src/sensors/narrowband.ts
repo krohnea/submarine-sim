@@ -6,7 +6,8 @@
  *   The waterfall (passive-sonar.ts) adds up all pitches together and shows
  *   WHERE sounds come from. Real sonar crews then point a listening beam at
  *   one bearing and split the sound into its pitches, to find out WHAT it is.
- *   This file does two such analyses every 2 seconds, on the trained bearing:
+ *   This file does two such analyses every 2 seconds, on the trained bearing
+ *   (one 5° beam) or on a wider sector the player drags on the waterfall:
  *
  *   LOFAR (low-frequency analysis and recording), 0-250 Hz:
  *     Machinery hums at fixed pitches: generators (50 or 60 Hz), pumps,
@@ -140,9 +141,15 @@ export class NarrowbandSonar {
 
   /**
    * Strength (dB above the background, before flicker) of one hum from
-   * `source` on a beam trained at `bearingDeg`. Exposed for tests.
+   * `source` on a beam trained at `bearingDeg`, `widthDeg` wide. Exposed for tests.
    */
-  toneExcessDb(source: Vessel, toneHz: number, toneLevelDb: number, bearingDeg: number): number {
+  toneExcessDb(
+    source: Vessel,
+    toneHz: number,
+    toneLevelDb: number,
+    bearingDeg: number,
+    widthDeg: number = ACOUSTICS.beamWidthDeg,
+  ): number {
     const path = this.world.soundPath(this.own, source);
     return (
       toneLevelDb -
@@ -150,13 +157,17 @@ export class NarrowbandSonar {
       this.noisePerHzDb(toneHz) +
       ACOUSTICS.arrayGainDb +
       NARROWBAND.processingGainDb -
-      beamLossDb(bearingDeg, path.bearingDeg) -
+      beamLossDb(bearingDeg, path.bearingDeg, widthDeg) -
       this.sonar.baffleLossDb(path.bearingDeg)
     );
   }
 
-  /** Listen on `bearingDeg` and return one line for each narrowband display. */
-  sample(bearingDeg: number): NarrowbandLine {
+  /**
+   * Listen on `bearingDeg` and return one line for each narrowband display.
+   * `widthDeg`: one beam (default) or a wider sector dragged on the waterfall,
+   * which hears every contact inside it but with a higher noise floor.
+   */
+  sample(bearingDeg: number, widthDeg: number = ACOUSTICS.beamWidthDeg): NarrowbandLine {
     const lofarPower = new Float64Array(LOFAR_BINS);
     const demonPower = new Float64Array(DEMON_BINS);
     for (const source of this.world.vessels) {
@@ -165,17 +176,24 @@ export class NarrowbandSonar {
       const doppler = dopplerFactor(this.own, source);
       // LOFAR: each hum is a line; the hiss raises the whole floor a little.
       const hissPerHz = signature.broadbandDb - 10 * Math.log10(NARROWBAND.hissBandHz);
-      const floor = this.toneExcessDb(source, 100, hissPerHz, bearingDeg);
+      const floor = this.toneExcessDb(source, 100, hissPerHz, bearingDeg, widthDeg);
       for (let i = 0; i < LOFAR_BINS; i++) lofarPower[i] += 10 ** (floor / 10);
       for (const tone of signature.tonals) {
         const hz = tone.hz * doppler;
-        addLine(lofarPower, NARROWBAND.lofarBinHz, hz, this.toneExcessDb(source, hz, tone.levelDb, bearingDeg));
+        addLine(
+          lofarPower,
+          NARROWBAND.lofarBinHz,
+          hz,
+          this.toneExcessDb(source, hz, tone.levelDb, bearingDeg, widthDeg),
+        );
       }
       // DEMON: how strongly the hiss pulses, at shaft rate, blade rate and twice blade rate.
       if (source.speedKnots > 0.5) {
         const path = this.world.soundPath(this.own, source);
         const hissExcess =
-          this.sonar.signalExcessDb(source) - beamLossDb(bearingDeg, path.bearingDeg) + NARROWBAND.demonGainDb;
+          this.sonar.signalExcessDb(source) -
+          beamLossDb(bearingDeg, path.bearingDeg, widthDeg) +
+          NARROWBAND.demonGainDb;
         const depth = signature.cavitating ? NARROWBAND.modulationDepthCavitating : NARROWBAND.modulationDepth;
         const bladeDb = hissExcess + 20 * Math.log10(depth);
         const shaftHz = ((source.speedKnots * source.noise.shaftRpmPerKnot) / 60) * doppler;

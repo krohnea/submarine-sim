@@ -14,6 +14,9 @@
  *   which asks the world. Keeping the world separate from screens is what
  *   lets it move to a shared server later for multiplayer.
  *
+ *   The tide (tide.ts) raises and lowers the sea surface over 12.42 hours;
+ *   the world keeps the seafloor's depth below the surface up to date.
+ *
  *   The map is a square "operating area". The player's sub can't leave it:
  *   at the edge it is held on the line (it can still turn and drive along
  *   or away from it). Real submarines are given an assigned patrol area
@@ -38,6 +41,7 @@ import { Terrain, type TerrainLineCheck } from "./terrain.ts";
 import { bearingTo, clamp, horizontalDistance, slantDistance, type Position } from "./units.ts";
 import { Vessel } from "./vessel.ts";
 import { Wreck } from "./wreck.ts";
+import { tideHeight } from "./tide.ts";
 import { WaterColumn, type WaterLayerName } from "./water.ts";
 
 /** Length of one simulation tick, in seconds. */
@@ -119,7 +123,8 @@ export class World {
   readonly terrain: Terrain;
   /**
    * The seafloor as the player's chart shows it: the same as `terrain` except
-   * that uncharted features are missing. Only charts and navigation use this.
+   * that uncharted features are missing and depths are at chart datum (no
+   * tide). Only charts and navigation use this.
    */
   readonly chartTerrain: Terrain;
   readonly wrecks: Wreck[];
@@ -146,8 +151,9 @@ export class World {
   constructor(scenario: Scenario) {
     this.scenario = scenario;
     this.terrain = new Terrain(scenario);
-    const anyUncharted = (scenario.outcrops ?? []).some((o) => !o.charted);
-    this.chartTerrain = anyUncharted ? new Terrain(scenario, { chartedOnly: true }) : this.terrain;
+    // Always a separate copy: the chart shows depths at chart datum (no tide).
+    this.chartTerrain = new Terrain(scenario, { chartedOnly: true });
+    this.terrain.tideMetres = tideHeight(scenario.tide, 0);
     this.wrecks = (scenario.wrecks ?? []).map((spec) => new Wreck(spec, this.terrain));
     this.water = new WaterColumn(scenario.water, this.terrain.maxDepth);
     this.surface = new SeaSurface(scenario.seaState);
@@ -192,6 +198,7 @@ export class World {
   /** One fixed step of the whole world. */
   private tick(): void {
     const dt = TICK_SECONDS;
+    this.terrain.tideMetres = tideHeight(this.scenario.tide, this.timeSeconds);
     for (const vessel of this.vessels) {
       const wasGrounded = vessel.grounded;
       this.controllers.get(vessel.id)?.update(vessel, dt);

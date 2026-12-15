@@ -16,14 +16,16 @@ import { degToRad } from "./units.ts";
 
 export class Wreck {
   readonly spec: WreckSpec;
-  /** Depth of the seafloor the wreck rests on (its keel). */
-  readonly bottomDepth: number;
+  /** Depth of the seafloor the wreck rests on, below chart datum. */
+  private readonly bottomBelowDatum: number;
+  private readonly terrain: Terrain;
   /** Unit vector along the hull (bow direction) in map x/y. */
   private readonly along: { x: number; y: number };
 
   constructor(spec: WreckSpec, terrain: Terrain) {
     this.spec = spec;
-    this.bottomDepth = terrain.depthAt(spec.x, spec.y);
+    this.terrain = terrain;
+    this.bottomBelowDatum = terrain.depthAt(spec.x, spec.y) - terrain.tideMetres;
     const h = degToRad(spec.headingDeg);
     this.along = { x: Math.sin(h), y: Math.cos(h) };
   }
@@ -33,6 +35,10 @@ export class Wreck {
   }
   get y(): number {
     return this.spec.y;
+  }
+  /** Depth of the seafloor the wreck rests on (its keel), below the surface (includes the tide). */
+  get bottomDepth(): number {
+    return this.bottomBelowDatum + this.terrain.tideMetres;
   }
   /** Depth of the top of the hull. */
   get topDepth(): number {

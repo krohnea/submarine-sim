@@ -4,7 +4,8 @@
  *
  * Plain-language summary:
  *   Bundles together the world (the hidden truth) for the chosen mission,
- *   your sensors (passive sonar, active sonar, fathometer), your dead
+ *   your sensors (passive sonar, active sonar, narrowband, fathometer, the
+ *   pressure depth gauge), your dead
  *   reckoning navigation, the mission score, and the recent sensor history
  *   the screens show. Starting a new game builds a fresh one of these.
  *
@@ -14,15 +15,17 @@
  *   Timing: every simulation tick, this object
  *     - updates dead reckoning
  *     - takes a passive sonar sweep every 2 simulated seconds, and at the
- *       same moment a narrowband line on the trained bearing, if any
+ *       same moment a narrowband line on the trained bearing or sector, if any
  *     - takes a fathometer sounding every 2 seconds, if switched on
  *     - sends an active ping when asked, or automatically if auto-ping is on
  *       (every autoPingIntervalSeconds, never more often than once per
  *       2 real seconds, and never before the last echoes are back)
  */
 
+import { ACOUSTICS } from "../sensors/acoustics.ts";
 import { ActiveSonar, type PingResult, type PingSettings } from "../sensors/active-sonar.ts";
 import { FATHOMETER, Fathometer } from "../sensors/fathometer.ts";
+import { DepthGauge } from "../sensors/depth-gauge.ts";
 import { DeadReckoning } from "../sensors/navigation.ts";
 import { NarrowbandSonar, type NarrowbandLine } from "../sensors/narrowband.ts";
 import { PassiveSonar, type SonarSweep } from "../sensors/passive-sonar.ts";
@@ -48,6 +51,8 @@ export class Game {
   readonly sonar: PassiveSonar;
   readonly activeSonar: ActiveSonar;
   readonly fathometer: Fathometer;
+  /** The pressure depth gauge: what the crew reads as "depth". */
+  readonly depthGauge: DepthGauge;
   readonly narrowband: NarrowbandSonar;
   /** Newest narrowband line first; cleared whenever the trained bearing changes. */
   readonly narrowbandLines: NarrowbandLine[] = [];
@@ -83,6 +88,8 @@ export class Game {
   fathometerOn = false;
   /** True bearing the narrowband sonar is trained on, or null for none yet. */
   private trainedBearing: number | null = null;
+  /** Width of the trained beam or sector, degrees (one beam unless a sector is dragged). */
+  private trainedWidth: number = ACOUSTICS.beamWidthDeg;
 
   private sinceSweep = 0;
   private sinceSounding = 0;
@@ -97,6 +104,7 @@ export class Game {
     this.sonar = new PassiveSonar(this.world, "player", random);
     this.activeSonar = new ActiveSonar(this.world, "player", random);
     this.fathometer = new Fathometer(this.world, "player");
+    this.depthGauge = new DepthGauge(this.world, this.own);
     this.narrowband = new NarrowbandSonar(this.world, this.own, this.sonar, random);
     // The mission starts with an accurate position fix, as if just surveyed.
     this.navigation = new DeadReckoning({ x: this.own.x, y: this.own.y }, this.world.terrain.sizeMetres);
@@ -114,10 +122,26 @@ export class Game {
     return this.trainedBearing;
   }
 
-  /** Train the narrowband sonar on a new true bearing; its history starts afresh. */
+  /** Train the narrowband sonar on a new true bearing (one beam wide); its history starts afresh. */
   set narrowbandBearing(bearing: number | null) {
-    if (bearing === this.trainedBearing) return;
+    this.trainNarrowband(bearing, ACOUSTICS.beamWidthDeg);
+  }
+
+  /** Width (degrees) of the beam or sector the narrowband sonar listens on. */
+  get narrowbandWidth(): number {
+    return this.trainedWidth;
+  }
+
+  /**
+   * Train the narrowband sonar on a sector `widthDeg` wide centred on
+   * `bearing` (a single beam when widthDeg is the beam width). A change
+   * starts its history afresh.
+   */
+  trainNarrowband(bearing: number | null, widthDeg: number): void {
+    const width = Math.max(ACOUSTICS.beamWidthDeg, widthDeg);
+    if (bearing === this.trainedBearing && width === this.trainedWidth) return;
     this.trainedBearing = bearing;
+    this.trainedWidth = width;
     this.narrowbandLines.length = 0;
   }
 
@@ -143,7 +167,7 @@ export class Game {
       if (this.sweeps.length > SWEEP_HISTORY) this.sweeps.pop();
       this.onSweep(sweep);
       if (this.trainedBearing !== null) {
-        const line = this.narrowband.sample(this.trainedBearing);
+        const line = this.narrowband.sample(this.trainedBearing, this.trainedWidth);
         this.narrowbandLines.unshift(line);
         if (this.narrowbandLines.length > NARROWBAND_HISTORY) this.narrowbandLines.pop();
         this.onNarrowband(line);

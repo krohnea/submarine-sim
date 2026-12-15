@@ -213,6 +213,22 @@ test("on autopilot the rudder and planes also lag, and a 90° turn still ends wi
   assert.ok(Math.abs(player.depth - 100) < 1, `depth ${player.depth.toFixed(1)}`);
 });
 
+test("holding a steady course, the autopilot leaves the rudder still (no hunting)", () => {
+  const world = freshWorld();
+  const player = world.getVessel("player");
+  player.orders = { speedKnots: 12, headingDeg: 90, rudderDeg: null, depth: 100, planesDeg: null };
+  world.advance(300); // finish the turn
+  let moves = 0;
+  let last = player.rudderAngleDeg;
+  for (let i = 0; i < 600; i++) {
+    world.advance(0.1);
+    if (player.rudderAngleDeg !== last) moves++;
+    last = player.rudderAngleDeg;
+  }
+  assert.equal(moves, 0, `rudder moved on ${moves} of 600 ticks`);
+  assert.ok(Math.abs(headingDifference(player.headingDeg, 90)) < 0.1);
+});
+
 test("the current pushes a stopped sub along", () => {
   const world = freshWorld();
   const player = world.getVessel("player");

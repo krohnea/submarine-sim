@@ -26,6 +26,7 @@ import {
   MERCHANT_PERFORMANCE,
   PLAYER_SUB_NOISE,
 } from "./hulls.ts";
+import type { TideSpec } from "./tide.ts";
 import type { HullPerformance, NoiseProfile } from "./vessel.ts";
 
 /** A long underwater mountain chain, described by a centre line. */
@@ -166,6 +167,8 @@ export interface Scenario {
   /** Optional sunken ships. */
   wrecks?: WreckSpec[];
   water: WaterSpec;
+  /** The tide (see tide.ts). Leave out for no tide. */
+  tide?: TideSpec;
   /** Sea state on the standard 0 (glassy calm) to 6 (very rough) scale. */
   seaState: number;
   vessels: VesselSpec[];
@@ -253,6 +256,9 @@ export const CIRCLING_SUB_SCENARIO: Scenario = {
     currentKnots: 0.3,
   },
   seaState: 3,
+  // A 2 m tidal range, typical of an open coast; the missions start an hour
+  // after high water, so the tide is falling.
+  tide: { rangeMetres: 2, startHoursAfterHighWater: 1 },
   vessels: [
     {
       id: "player",

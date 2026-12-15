@@ -154,16 +154,46 @@ export function dopplerFactor(listener: Vessel, source: Vessel, soundSpeed: numb
   return (soundSpeed + listenerToward) / (soundSpeed + sourceAway);
 }
 
-/** How much a contact fades because it is off the listening beam (dB). */
-export function beamLossDb(beamBearingDeg: number | null, contactBearingDeg: number): number {
+/**
+ * How much a contact fades because of where the listening beam points (dB).
+ *
+ * `widthDeg` is how wide a sector the beam covers: one normal beam
+ * (ACOUSTICS.beamWidthDeg, 5°), or a wider sector the player drags on the
+ * waterfall. A wider sector hears everything inside it at full strength, but
+ * it also collects sea noise from that whole width, so the array's
+ * directional boost shrinks: about 10 x log10(width / one beam's width) dB
+ * (the directivity index of a line array falls as its beam widens; see
+ * Urick, "Principles of Underwater Sound", ch. 3, and DOSITS "Sonar
+ * equation"). Outside the sector, a contact fades as it does off one beam.
+ */
+export function beamLossDb(
+  beamBearingDeg: number | null,
+  contactBearingDeg: number,
+  widthDeg: number = ACOUSTICS.beamWidthDeg,
+): number {
   // All round: no beam to point, and so none of the array's directional boost.
   if (beamBearingDeg === null) return ACOUSTICS.arrayGainDb;
-  const off = Math.abs(headingDifference(beamBearingDeg, contactBearingDeg));
-  return Math.min(SONAR_AUDIO.maxBeamLossDb, 12 * (off / ACOUSTICS.beamWidthDeg) ** 2);
+  const width = Math.max(ACOUSTICS.beamWidthDeg, widthDeg);
+  const widening = Math.min(ACOUSTICS.arrayGainDb, 10 * Math.log10(width / ACOUSTICS.beamWidthDeg));
+  // Distance outside the sector's flat middle part (0 anywhere inside it).
+  const off = Math.max(
+    0,
+    Math.abs(headingDifference(beamBearingDeg, contactBearingDeg)) - (width - ACOUSTICS.beamWidthDeg) / 2,
+  );
+  return Math.min(SONAR_AUDIO.maxBeamLossDb, widening + 12 * (off / ACOUSTICS.beamWidthDeg) ** 2);
 }
 
-/** Build the audio picture for `own`'s sonar, listening on `beamBearingDeg` (null = all round). */
-export function listenScene(world: World, own: Vessel, sonar: PassiveSonar, beamBearingDeg: number | null): AudioScene {
+/**
+ * Build the audio picture for `own`'s sonar, listening on `beamBearingDeg`
+ * (null = all round) with a beam `beamWidthDeg` wide (default: one beam).
+ */
+export function listenScene(
+  world: World,
+  own: Vessel,
+  sonar: PassiveSonar,
+  beamBearingDeg: number | null,
+  beamWidthDeg: number = ACOUSTICS.beamWidthDeg,
+): AudioScene {
   const budget = sonar.noiseBudget();
   const contacts: ContactSound[] = [];
   for (const source of world.vessels) {
@@ -172,7 +202,9 @@ export function listenScene(world: World, own: Vessel, sonar: PassiveSonar, beam
     const signature = source.noiseSignature(world.water);
     const aboveNoiseDb = Math.min(
       SONAR_AUDIO.maxAboveNoiseDb,
-      sonar.signalExcessDb(source) - SONAR_AUDIO.earPenaltyDb - beamLossDb(beamBearingDeg, path.bearingDeg),
+      sonar.signalExcessDb(source) -
+        SONAR_AUDIO.earPenaltyDb -
+        beamLossDb(beamBearingDeg, path.bearingDeg, beamWidthDeg),
     );
     let lowpassHz = Math.min(SONAR_AUDIO.topHz, absorptionCutoffHz(path.slantRange));
     if (path.terrain.blocked) lowpassHz = Math.min(lowpassHz, SONAR_AUDIO.terrainMuffleHz);
