@@ -29,12 +29,7 @@
       name="claude:search"
       content="A playable submarine sonar simulator. You command a submarine using only instruments: a passive sonar waterfall, an active sonar scope, a fathometer, a navigation chart, compass, depth and speed gauges. Mission 1: ping to find an uncharted sunken ship among uncharted rocks. Mission 2: listen for a hidden enemy submarine and triangulate it."
     />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap"
-      rel="stylesheet"
-    />
+    <!-- FONT_FACE: the build puts the built-in IBM Plex Sans here (font builds) or nothing (lite). No web fonts are fetched. -->
     <style>
       /*
   VOICE: a control room at night; calm, exact, only what the crew would see.
@@ -68,6 +63,10 @@
         font:
           15px/1.5 "IBM Plex Sans",
           system-ui,
+          "Segoe UI",
+          Roboto,
+          "Helvetica Neue",
+          Arial,
           sans-serif;
         font-variant-numeric: tabular-nums;
         overflow-x: clip;
@@ -248,6 +247,28 @@
         background: #33464b;
         margin-right: 6px;
         vertical-align: middle;
+      }
+      /* On/off status lamps beside toggle buttons: the lamp shows what IS on;
+         the button's words say what pressing it WILL do. */
+      .state {
+        display: inline-flex;
+        align-items: center;
+        white-space: nowrap;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .state b {
+        font-weight: 600;
+      }
+      .state.on {
+        color: var(--ink);
+      }
+      .state.on .light {
+        background: var(--lime);
+        box-shadow: 0 0 8px var(--lime);
+      }
+      button.toggle {
+        flex: none;
       }
       .light.on {
         background: var(--coral);
@@ -572,6 +593,125 @@
       .strip .alerts:not(:has(.alert:not([hidden]))) {
         display: none;
       }
+      /* Strip pictures (strip-gauges.ts): thin bars, white = actual, lime tick = ordered. */
+      .mini {
+        position: relative;
+        height: 6px;
+        margin: 3px 0 2px;
+        background: #0a171b;
+        border-radius: 3px;
+        overflow: hidden;
+      }
+      .mini .fill {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: 0;
+        background: #e6eef0;
+        border-radius: 3px;
+      }
+      .mini .order {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 3px;
+        margin-left: -1.5px;
+        background: var(--lime);
+      }
+      .mini.centred::before {
+        content: "";
+        position: absolute;
+        left: 50%;
+        top: 0;
+        bottom: 0;
+        width: 1px;
+        background: rgba(230, 238, 240, 0.35);
+      }
+      /* Own noise: faint quiet-to-loud colour scale behind the bar. */
+      .mini.scale {
+        /* Stops match NOISE_SCALE in strip-gauges.ts: 115 dB = 26.7 %, 135 dB = 53.3 %. */
+        background: linear-gradient(
+          90deg,
+          rgba(111, 211, 193, 0.18) 26.7%,
+          rgba(255, 196, 87, 0.2) 26.7% 53.3%,
+          rgba(255, 122, 89, 0.22) 53.3%
+        );
+      }
+      /* Upright bar (planes): up = rise, down = dive. */
+      .mini.upright {
+        width: 6px;
+        height: 30px;
+        margin: 0;
+        flex: none;
+      }
+      .mini.upright .fill {
+        left: 0;
+        right: 0;
+        width: auto;
+        top: 50%;
+        height: 0;
+      }
+      .mini.upright .order {
+        left: 0;
+        right: 0;
+        width: auto;
+        height: 3px;
+        margin: -1.5px 0 0;
+      }
+      .mini.upright.centred::before {
+        left: 0;
+        right: 0;
+        top: 50%;
+        bottom: auto;
+        width: auto;
+        height: 1px;
+      }
+      .gline {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+      }
+      .minidial {
+        width: 34px;
+        height: 34px;
+        flex: none;
+      }
+      /* Phones: only the key numbers (heading, speed, depth, under keel), no pictures; the Helm tab has the rest. */
+      @media (max-width: 700px) {
+        .strip {
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          gap: 4px;
+          padding: 6px 8px;
+        }
+        .strip .gauge:not(.key),
+        .strip .mini,
+        .strip .minidial {
+          display: none;
+        }
+        .strip .gauge {
+          padding: 3px 6px;
+        }
+        .strip .gauge b {
+          font-size: 15px;
+        }
+        .strip .gauge > span:last-child {
+          display: none;
+        }
+        .strip .long {
+          display: none;
+        }
+        /* Six tabs in two rows of three. */
+        .tabs {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+        .tabs button {
+          font-size: 13px;
+          padding: 4px 6px;
+        }
+      }
       /* ---- Tabs area (sensors and helm) beside the small chart ---- */
       main.tabbed {
         grid-template-columns: minmax(0, 1.7fr) minmax(260px, 1fr);
@@ -625,6 +765,20 @@
         header,
         .strip {
           flex: none;
+        }
+        /* Keep the header on one line whatever font the computer uses:
+           the mission title gives way (ends in "…") before anything wraps. */
+        header {
+          flex-wrap: nowrap;
+        }
+        header > .bar {
+          flex: none;
+        }
+        h1 {
+          min-width: 0;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
         }
         .strip {
           grid-template-columns: repeat(9, minmax(0, 1fr));
@@ -706,6 +860,17 @@
         .strip .gauge b {
           font-size: 16px;
         }
+        .strip .mini:not(.upright) {
+          height: 5px;
+          margin: 2px 0 1px;
+        }
+        .strip .minidial {
+          width: 28px;
+          height: 28px;
+        }
+        .strip .mini.upright {
+          height: 26px;
+        }
         main,
         .col {
           gap: 8px;
@@ -741,13 +906,14 @@
     <header>
       <h1 id="mission-title">Submarine sonar missions</h1>
       <div class="bar" role="group" aria-label="Sound">
+        <span class="state" id="sound-state" role="status"><i class="light"></i><b>Sound OFF</b></span>
         <button
           type="button"
           id="sound-toggle"
-          aria-pressed="false"
+          class="toggle"
           title="Hear the sonar: hiss, machinery hums, propeller beat and pings, made live from the simulation. Headphones recommended."
         >
-          Sound off
+          Turn sound on
         </button>
         <label class="check" title="Sound volume"
           >Vol <input type="range" id="volume" min="0" max="100" value="70" style="width: 64px"
@@ -781,16 +947,46 @@
 
     <!-- Ship's condition: always in view, whichever tab is open. -->
     <div class="strip" role="region" aria-label="Ship's condition">
-      <div class="gauge"><span>Heading</span><b id="c-heading"></b><span id="steer-mode"></span></div>
-      <div class="gauge"><span>Rudder</span><b id="c-rudder"></b><span id="c-rudder-order"></span></div>
-      <div class="gauge"><span>Speed</span><b id="speed"></b><span id="speed-order"></span></div>
-      <div class="gauge" title="Depth gauge: worked out from sea pressure, measured at the middle of the hull">
-        <span>Depth (hull centre)</span><b id="depth"></b><span id="depth-order"></span>
+      <div class="gauge key">
+        <span>Heading</span>
+        <div class="gline">
+          <b id="c-heading"></b><canvas class="minidial" id="m-heading" aria-hidden="true"></canvas>
+        </div>
+        <span id="steer-mode"></span>
       </div>
-      <div class="gauge"><span>Planes</span><b id="c-planes"></b><span id="c-planes-order"></span></div>
-      <div class="gauge"><span>Under keel</span><b id="c-under-keel"></b><span id="c-keel"></span></div>
       <div class="gauge">
-        <span>Own noise</span><b id="own-noise"></b><span><i class="light" id="cav-light"></i>cavitation</span>
+        <span>Rudder</span><b id="c-rudder"></b>
+        <div class="mini centred" id="m-rudder" aria-hidden="true"><i class="fill"></i><i class="order"></i></div>
+        <span id="c-rudder-order"></span>
+      </div>
+      <div class="gauge key">
+        <span>Speed</span><b id="speed"></b>
+        <div class="mini" id="m-speed" aria-hidden="true"><i class="fill"></i><i class="order"></i></div>
+        <span id="speed-order"></span>
+      </div>
+      <div class="gauge key" title="Depth gauge: worked out from sea pressure, measured at the middle of the hull">
+        <span>Depth<span class="long"> (hull centre)</span></span
+        ><b id="depth"></b><span id="depth-order"></span>
+      </div>
+      <div class="gauge">
+        <span>Planes</span>
+        <div class="gline">
+          <b id="c-planes"></b>
+          <div class="mini centred upright" id="m-planes" aria-hidden="true">
+            <i class="fill"></i><i class="order"></i>
+          </div>
+        </div>
+        <span id="c-planes-order"></span>
+      </div>
+      <div class="gauge key">
+        <span>Under keel</span><b id="c-under-keel"></b>
+        <div class="mini" id="m-under-keel" aria-hidden="true"><i class="fill"></i></div>
+        <span id="c-keel"></span>
+      </div>
+      <div class="gauge">
+        <span>Own noise</span><b id="own-noise"></b>
+        <div class="mini scale" id="m-noise" aria-hidden="true"><i class="fill"></i></div>
+        <span><i class="light" id="cav-light"></i>cavitation</span>
       </div>
       <div class="gauge">
         <span>Sonar deafened by</span><b id="deafening"></b>
@@ -994,9 +1190,15 @@
               >
                 Ping
               </button>
-              <button type="button" id="auto-ping" title="Ping again automatically, every ping interval (set below)">
-                Auto ping
+              <button
+                type="button"
+                id="auto-ping"
+                class="toggle"
+                title="Ping again automatically, every ping interval (set below)"
+              >
+                Start auto ping
               </button>
+              <span class="state" id="auto-ping-state" role="status"><i class="light"></i><b>Auto ping OFF</b></span>
             </div>
             <!-- On its own line with a fixed height, so its changing text never resizes the buttons above. -->
             <p id="ping-status" class="sub ping-status" role="status">Ready</p>
@@ -1092,12 +1294,14 @@
             </p>
             <div class="row">
               <span>Under keel: <b id="under-keel">off</b></span>
+              <span class="state" id="fatho-state" role="status"><i class="light"></i><b>Fathometer OFF</b></span>
               <button
                 type="button"
                 id="fatho-toggle"
+                class="toggle"
                 title="Pings straight down every 2 s to measure the water under your keel. Quiet, but someone close could hear it."
               >
-                Turn on
+                Turn fathometer on
               </button>
             </div>
             <div class="fig fatho">
@@ -1318,12 +1522,12 @@
           go past it.
         </p>
         <p class="tips">
-          <b>Sound (headphones recommended).</b> Press <b>Sound off</b> to switch it on. You hear the water on the
-          waterfall cursor bearing, or on a listening sector you drag across the waterfall (<b>Beam</b>), or everything
-          at once (<b>All round</b>), made live from the simulation: hiss, machinery hums (played two octaves higher so
-          speakers can reproduce them), the beat of propeller blades, and pings with their echoes at the real travel
-          time. Hums rise in pitch while a contact closes and drop as it passes. Speed up and your own noise drowns
-          everything.
+          <b>Sound (headphones recommended).</b> Press <b>Turn sound on</b> (the lamp beside it lights when sound is
+          on). You hear the water on the waterfall cursor bearing, or on a listening sector you drag across the
+          waterfall (<b>Beam</b>), or everything at once (<b>All round</b>), made live from the simulation: hiss,
+          machinery hums (played two octaves higher so speakers can reproduce them), the beat of propeller blades, and
+          pings with their echoes at the real travel time. Hums rise in pitch while a contact closes and drop as it
+          passes. Speed up and your own noise drowns everything.
         </p>
         <p class="tips">
           <b>Layout.</b> The strip across the top always shows the ship's condition. The tabs below it switch between
@@ -1371,13 +1575,16 @@
         </p>
         <!-- Version and release date are filled in from package.json by scripts/build.mjs. -->
         <p class="sub">
-          Version __GAME_VERSION__, released __GAME_RELEASE_DATE__.
+          Version __GAME_VERSION__, released __GAME_RELEASE_DATE__. Download the whole game as one file (works with no
+          internet):
+          <a href="__GAME_LITE_FILE__" download title="Smallest file; uses your computer's own fonts">lite</a>
+          or
           <a
-            href="__GAME_SHARE_FILE__"
+            href="__GAME_FONT_FILE__"
             download
-            title="The whole game is one file: save it, share it, open it in any browser"
-            >Download the game as one file</a
-          >
+            title="Larger file with its font built in, so it looks the same everywhere"
+            >with built-in font</a
+          >.
         </p>
         <div class="missions">
           <button type="button" data-start="treasure">
