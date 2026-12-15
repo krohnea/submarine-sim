@@ -13,6 +13,8 @@ export const COLORS = {
   gridLine: "rgba(230, 238, 240, 0.10)",
   player: "#f4f7f2",
   enemy: "#ff7a59",
+  /** Civilian ships (fishing boats, merchant ships). */
+  neutral: "#9ecbff",
   soundClear: "#6fd3c1",
   soundBlocked: "#ff7a59",
   layerLine: "#c8e66f",
@@ -59,4 +61,9 @@ export function temperatureColor(celsius: number): string {
   const g = Math.round(34 + 110 * t);
   const b = Math.round(70 + 90 * t);
   return `rgb(${r}, ${g}, ${b})`;
+}
+
+/** The colour for a vessel on the debug map and debrief, by whose it is. */
+export function sideColor(side: "player" | "enemy" | "neutral"): string {
+  return side === "enemy" ? COLORS.enemy : side === "neutral" ? COLORS.neutral : COLORS.player;
 }

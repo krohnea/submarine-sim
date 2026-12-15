@@ -13,7 +13,7 @@
 
 import type { World } from "../world/index.ts";
 import { trackCanvasSize, type SizedCanvas } from "../ui/canvas.ts";
-import { COLORS } from "../ui/palette.ts";
+import { COLORS, sideColor } from "../ui/palette.ts";
 
 interface Series {
   title: string;
@@ -99,7 +99,7 @@ export class WaterView {
 
       for (const vessel of this.world.vessels) {
         if (vessel.depth > maxDepth) continue;
-        ctx.fillStyle = vessel.side === "enemy" ? COLORS.enemy : COLORS.player;
+        ctx.fillStyle = sideColor(vessel.side);
         ctx.beginPath();
         ctx.arc(sx(s.value(vessel.depth)), sy(vessel.depth), 4, 0, Math.PI * 2);
         ctx.fill();

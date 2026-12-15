@@ -83,6 +83,13 @@ export interface NoiseProfile {
   shaftRpmPerKnot: number;
   /** Fixed-pitch machinery hums (pumps, generators). */
   machineryTonals: { hz: number; levelDb: number; label: string }[];
+  /**
+   * For a diesel engine bolted straight to the propeller shaft (as on most
+   * big merchant ships), the engine's firing hum is locked to shaft speed:
+   * firing rate = shaft turns per second x cylinders (two-stroke engine).
+   * Leave out for engines that run at a fixed speed.
+   */
+  directDriveCylinders?: number;
 }
 
 /** One steady hum in a sub's noise. */
@@ -137,7 +144,8 @@ export interface VesselOrders {
   planesDeg: number | null;
 }
 
-export type VesselSide = "player" | "enemy";
+/** Whose vessel it is. "neutral" = civilian traffic (fishing boats, merchant ships). */
+export type VesselSide = "player" | "enemy" | "neutral";
 
 export class Vessel implements Position {
   readonly id: string;
@@ -166,6 +174,8 @@ export class Vessel implements Position {
   /** Diving-plane angle being asked for this tick (by the player or the autopilot), degrees. */
   orderedPlanesDeg = 0;
   grounded = false;
+  /** True while the world is holding this vessel on the edge of the map (player only). */
+  atMapEdge = false;
 
   orders: VesselOrders;
 
@@ -309,6 +319,13 @@ export class Vessel implements Position {
         levelDb: flowDb - 6,
         label: `blade rate (${n.propellerBlades} blades)`,
       });
+      if (n.directDriveCylinders) {
+        tonals.push({
+          hz: shaftHz * n.directDriveCylinders,
+          levelDb: flowDb - 10,
+          label: `engine firing rate (${n.directDriveCylinders} cylinders)`,
+        });
+      }
     }
     return { broadbandDb, cavitating, cavitationOnsetKnots: onset, tonals };
   }

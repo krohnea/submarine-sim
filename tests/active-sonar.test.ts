@@ -8,13 +8,16 @@
  *   doesn't also appear dead ahead, high pitch fades faster with distance,
  *   a narrow beam only looks one way, every ping is heard in the world,
  *   the fathometer reads the true water under the keel, and the chart
- *   really leaves out the uncharted rocks and wreck. Run with:  npm test
+ *   really leaves out the uncharted rocks and wreck, and auto ping keeps to
+ *   its chosen ping interval. Run with:  npm test
  */
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ActiveSonar, type PingResult, type PingSettings } from "../src/sensors/active-sonar.ts";
 import { Fathometer } from "../src/sensors/fathometer.ts";
+import { Game } from "../src/game/game.ts";
+import { MISSIONS } from "../src/game/missions.ts";
 import { TREASURE_HUNT_SCENARIO, World, createRandom } from "../src/world/index.ts";
 
 const LOW: PingSettings = { band: "low", power: "medium", beam: "wide", steerDeg: 0, rangeMetres: 2_000 };
@@ -99,4 +102,28 @@ test("the chart leaves out the uncharted rocks", () => {
     const missing = world.chartTerrain.depthAt(rock.x, rock.y) - world.terrain.depthAt(rock.x, rock.y);
     assert.ok(missing > rock.height * 0.8, `rock at ${rock.x},${rock.y}: chart only ${missing.toFixed(0)} m deeper`);
   }
+});
+
+test("auto ping waits for the chosen ping interval (default 30 s), a ping by hand doesn't", () => {
+  const game = new Game(MISSIONS.treasure, () => 0.5);
+  game.pingSettings.rangeMetres = 1_000; // echoes back in 1.3 s
+  game.autoPing = true;
+  game.world.advance(121);
+  // Pings at the start, then 30, 60, 90 and 120 s later.
+  assert.equal(game.pingCount, 5);
+  game.autoPing = false;
+  game.requestPing();
+  game.world.advance(3.1);
+  assert.equal(game.pingCount, 6, "a ping by hand only waits for the echoes (3 s minimum)");
+});
+
+test("at 16x, auto ping on 'echo time' still waits 2 real seconds (32 game seconds)", () => {
+  const game = new Game(MISSIONS.treasure, () => 0.5);
+  game.pingSettings.rangeMetres = 1_000;
+  game.autoPingIntervalSeconds = 0;
+  game.timeScale = 16;
+  game.autoPing = true;
+  game.world.advance(100);
+  // At the start, then 32, 64 and 96 game seconds later.
+  assert.equal(game.pingCount, 4);
 });

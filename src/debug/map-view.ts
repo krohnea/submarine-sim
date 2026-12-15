@@ -17,7 +17,7 @@
 import { BOTTOM_TYPES, CircleController, bearingTo, type Position, type Vessel, type World } from "../world/index.ts";
 import { trackCanvasSize, type SizedCanvas } from "../ui/canvas.ts";
 import { renderBathymetry } from "../ui/bathymetry.ts";
-import { COLORS } from "../ui/palette.ts";
+import { COLORS, sideColor } from "../ui/palette.ts";
 
 /** Pixel resolution of the cached seafloor image (independent of screen size). */
 const CHART_RESOLUTION = 600;
@@ -169,7 +169,7 @@ export class MapView {
     const track = this.world.history.get(vessel.id);
     if (!track || track.length < 2) return;
     const { ctx } = this.surface;
-    ctx.strokeStyle = vessel.side === "enemy" ? "rgba(255, 122, 89, 0.7)" : "rgba(244, 247, 242, 0.7)";
+    ctx.strokeStyle = sideColor(vessel.side) + "b3" /* 70% opaque */;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     track.forEach((p, i) => {
@@ -210,7 +210,7 @@ export class MapView {
   private drawVessel(vessel: Vessel): void {
     const { ctx } = this.surface;
     const [x, y] = this.toScreen(vessel);
-    const color = vessel.side === "enemy" ? COLORS.enemy : COLORS.player;
+    const color = sideColor(vessel.side);
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate((vessel.headingDeg * Math.PI) / 180);

@@ -16,7 +16,7 @@
 
 import { BOTTOM_TYPES, type World } from "../world/index.ts";
 import { trackCanvasSize, type SizedCanvas } from "../ui/canvas.ts";
-import { BOTTOM_COLORS, COLORS, temperatureColor } from "../ui/palette.ts";
+import { BOTTOM_COLORS, COLORS, sideColor, temperatureColor } from "../ui/palette.ts";
 
 const MARGIN = { left: 44, right: 12, top: 14, bottom: 24 };
 
@@ -128,7 +128,7 @@ export class SectionView {
       [player, tPlayer],
       [enemy, tEnemy],
     ] as const) {
-      ctx.fillStyle = vessel.side === "enemy" ? COLORS.enemy : COLORS.player;
+      ctx.fillStyle = sideColor(vessel.side);
       ctx.beginPath();
       ctx.ellipse(sx(t), sy(vessel.depth), 9, 4, 0, 0, Math.PI * 2);
       ctx.fill();

@@ -3,9 +3,10 @@
  *
  * Plain-language summary:
  *   The World owns everything that exists: the seafloor (Terrain), the water
- *   (WaterColumn), the surface (SeaSurface) and every submarine (Vessel). It
- *   moves time forward in small fixed ticks of 0.1 seconds, so the result is
- *   the same no matter how fast or slow the computer is.
+ *   (WaterColumn), the surface (SeaSurface) and every vessel (Vessel), both
+ *   submarines and civilian ships. It moves time forward in small fixed ticks
+ *   of 0.1 seconds, so the result is the same no matter how fast or slow the
+ *   computer is.
  *
  *   It is the single source of truth. Nothing here draws anything. Screens
  *   never read the world directly: the debug map does (it is a developer
@@ -13,15 +14,28 @@
  *   which asks the world. Keeping the world separate from screens is what
  *   lets it move to a shared server later for multiplayer.
  *
+ *   The map is a square "operating area". The player's sub can't leave it:
+ *   at the edge it is held on the line (it can still turn and drive along
+ *   or away from it). Real submarines are given an assigned patrol area
+ *   ("water space management") to keep boats from running into each other.
+ *   Other vessels may sail beyond the edge (a merchant ship's route runs
+ *   in and out of the area); the world just keeps simulating them.
+ *
  *   The world also keeps a light history of where each sub has been, for the
  *   debug map's trails and, later, the after-action replay.
  */
 
-import { CircleController, HoldController, type Controller } from "./controllers.ts";
-import type { Scenario } from "./scenario.ts";
+import {
+  CircleController,
+  HoldController,
+  TransitController,
+  WanderController,
+  type Controller,
+} from "./controllers.ts";
+import type { Scenario, VesselSpec } from "./scenario.ts";
 import { SeaSurface } from "./surface.ts";
 import { Terrain, type TerrainLineCheck } from "./terrain.ts";
-import { bearingTo, horizontalDistance, slantDistance, type Position } from "./units.ts";
+import { bearingTo, clamp, horizontalDistance, slantDistance, type Position } from "./units.ts";
 import { Vessel } from "./vessel.ts";
 import { Wreck } from "./wreck.ts";
 import { WaterColumn, type WaterLayerName } from "./water.ts";
@@ -86,6 +100,20 @@ export interface WorldSnapshot {
   }[];
 }
 
+/** Build the controller a scenario asks for. */
+function makeController(c: VesselSpec["controller"]): Controller {
+  switch (c.kind) {
+    case "circle":
+      return new CircleController(c.centerX, c.centerY, c.radius, c.clockwise);
+    case "transit":
+      return new TransitController(c.from, c.to, c.speedKnots);
+    case "wander":
+      return new WanderController(c);
+    case "hold":
+      return new HoldController();
+  }
+}
+
 export class World {
   readonly scenario: Scenario;
   readonly terrain: Terrain;
@@ -135,11 +163,7 @@ export class World {
       });
       this.vessels.push(vessel);
       this.history.set(vessel.id, []);
-      const c = spec.controller;
-      this.controllers.set(
-        vessel.id,
-        c.kind === "circle" ? new CircleController(c.centerX, c.centerY, c.radius, c.clockwise) : new HoldController(),
-      );
+      this.controllers.set(vessel.id, makeController(spec.controller));
     }
     this.recordHistory();
   }
@@ -172,6 +196,7 @@ export class World {
       const wasGrounded = vessel.grounded;
       this.controllers.get(vessel.id)?.update(vessel, dt);
       vessel.step(dt, this.terrain, this.water);
+      if (vessel.side === "player") this.keepInsideMap(vessel);
       if (vessel.grounded && !wasGrounded) {
         this.logEvent(vessel.id, `${vessel.name} ran aground at ${vessel.depth.toFixed(0)} m`);
       } else if (!vessel.grounded && wasGrounded) {
@@ -181,6 +206,22 @@ export class World {
     this.timeSeconds += dt;
     if (this.timeSeconds >= this.nextHistoryTime) this.recordHistory();
     for (const listener of this.tickListeners) listener(this, dt);
+  }
+
+  /**
+   * Hold a vessel on the map edge if it tried to cross it. Only the part of
+   * its movement that points outward is stopped, so it can slide along the
+   * edge or turn away.
+   */
+  private keepInsideMap(vessel: Vessel): void {
+    const size = this.terrain.sizeMetres;
+    const x = clamp(vessel.x, 0, size);
+    const y = clamp(vessel.y, 0, size);
+    const hit = x !== vessel.x || y !== vessel.y;
+    vessel.x = x;
+    vessel.y = y;
+    if (hit && !vessel.atMapEdge) this.logEvent(vessel.id, `${vessel.name} reached the edge of the operating area`);
+    vessel.atMapEdge = hit;
   }
 
   /** Describe the straight sound path from a source point to a listener point. */

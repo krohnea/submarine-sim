@@ -61,8 +61,8 @@ Terms: "waterfall" means the broadband bearing-time display; "narrowband display
 | Active sonar and the circular display (PPI) | Ping, then time the echo. Controls for pitch, power, rate and beam width. Echoes show at their direction and distance on a 360° scope. | 2 (in progress) | General knowledge |
 | Fathometer (echo sounder) | Readout of water depth under the keel. | 2 | General knowledge |
 | Counter-detection | Others hear your ping farther away than you get echoes back. Simple range rule. | 3 | General knowledge |
-| Narrowband display (LOFAR) | Locks on one bearing and shows pitch across, time down. Machinery tones appear as steady lines that identify subs, ships and sea life. Core display for most missions. A few tones per vessel type. | 3 | [LOFAR](https://en.wikipedia.org/wiki/Low_Frequency_Analyzer_and_Recorder) |
-| DEMON processing | Pulls out the propeller's beat to show shaft count, shaft rate and blade rate. A class database turns that into an estimated speed, with error. | 3 | [LOFAR and DEMON](https://yaoqs.github.io/20240410/lofar-and-demon-analysis-technical-description) |
+| Narrowband display (LOFAR) (built in milestone 3: `src/sensors/narrowband.ts`) | Locks on one bearing and shows pitch across, time down. Machinery tones appear as steady lines that identify subs, ships and sea life. Core display for most missions. A few tones per vessel type. | 3 | [LOFAR](https://en.wikipedia.org/wiki/Low_Frequency_Analyzer_and_Recorder) |
+| DEMON processing | Pulls out the propeller's beat to show shaft count, shaft rate and blade rate. A class database turns that into an estimated speed, with error. Built in milestone 3: shaft, blade and twice-blade lines (the class database and speed estimate come later). | 3 | [LOFAR and DEMON](https://yaoqs.github.io/20240410/lofar-and-demon-analysis-technical-description) |
 | Contact database | Reference book of fictional vessel classes and their sound signatures. | 3 | General knowledge |
 | Towed array | A long cable behind the sub. Hears farther and away from own-ship noise, can hang below the layer, can't tell left from right until you turn, and limits speed and turning. | 5 | [Towed array](https://en.wikipedia.org/wiki/Towed_array_sonar), [JHU APL](https://secwww.jhuapl.edu/techdigest/Content/techdigest/pdf/V16-N03/16-03-Allensworth.pdf) |
 | Submarine-launched temperature probe (SSXBT) | Launched from a signal tube, floats up, then profiles temperature from the surface to 760 m over a thin wire. The game turns it into a sound speed graph, with salinity assumed. Limited supply. | 5 | [Lockheed Martin SSXBT](https://www.lockheedmartin.com/content/dam/lockheed-martin/rms/documents/oceanographic-instrumentation/20050053_SSXBT_Aug2013.pdf), [NOAA](https://oceanexplorer.noaa.gov/technology/xbts/xbts.html) |
@@ -84,7 +84,7 @@ Real sonar operators listen as well as watch. The game will let players hear wha
 | Pings and echoes | Generated live: a short tone, with echoes delayed by real travel time | Echo timing is the actual range |
 | Whales, shrimp, ice cracking, hull creaks | Short recordings, mixed in by the simulation | Hard to synthesize convincingly; needs public-domain or licensed recordings |
 
-**Simplified:** many real machinery tones are too low for laptop speakers, so the game shifts them up into the audible range while keeping their spacing. Headphones are recommended.
+**Simplified:** many real machinery tones are too low for laptop speakers, so the game plays them two octaves higher (4 times the pitch). Multiplying keeps their ratios, so harmonics still line up and a Doppler shift stays the same percentage. The hiss (300-3,000 Hz) is already audible and plays at its real pitch; the 25 kHz high ping is mixed down to a 6 kHz whistle, as real sonar sets do for their operators. Headphones are recommended. Built in milestone 3 (`src/sensors/sonar-audio-model.ts`, `src/game/sonar-audio.ts`).
 
 **Milestone (confirmed):** with milestone 3 (narrowband), since audio and the narrowband display share the same tone data.
 
@@ -173,6 +173,8 @@ Ordinary ships clutter the sonar picture, so the player has to sort harmless con
 | Each ship sounds different | Noise depends on ship type, size, hull, propulsion, speed and load. Each traffic type gets its own tone set and propeller beat in the contact database. | 3 | [DOSITS](https://dosits.org/science/sounds-in-the-sea/how-does-shipping-affect-ocean-sound-levels/) |
 | Sorting contacts | The player uses narrowband tones, DEMON blade counts and movement (steady merchant course, slow wandering fishing boats) to decide what each contact is. A warship or sub can hide among them. | 3 | [LOFAR](https://en.wikipedia.org/wiki/Low_Frequency_Analyzer_and_Recorder) |
 | Traffic as cover | Busy shipping lanes mask your own noise, and an enemy's. | 3 | [DOSITS](https://dosits.org/science/sounds-in-the-sea/how-does-shipping-affect-ocean-sound-levels/) |
+| Measured ship noise levels (built) | One merchant ship (about 161 dB in our 300-3,000 Hz band at 12 kn) on a lane through the area and two fishing boats (about 141 dB at 8 kn). Levels: the RANDI model's per-hertz levels at 300 Hz (merchant 137, fishing 117 dB re 1 µPa²/Hz at 1 m), summed over the band assuming the usual fall of about 20 dB per tenfold rise in pitch. | 3 | [NRC, Ocean Noise and Marine Mammals (2003), Table 2-3](https://www.nationalacademies.org/read/10564/chapter/4); [McKenna et al. 2012](https://www.cetus.ucsd.edu/docs/publications/McKennaJASA2012.pdf) |
+| Operating area edge (built) | The map is the sub's assigned patrol area; warnings 2 km and 1 km out, and the sub can't cross it. | 3 | [Hydro International: prevention of mutual interference](https://www.hydro-international.com/content/article/the-prevention-of-mutual-interference-within-the-subsea-littoral) |
 
 Confirmed for milestone 3, because sorting traffic is exactly what the narrowband display is for.
 
@@ -206,7 +208,7 @@ Proposed order. Each one builds on the last.
 
 1. **Prototype (built):** hidden world, passive waterfall, navigation instruments, chart. Find a circling sub by listening.
 2. **Active sonar (in progress):** pinging, circular display, fathometer, seafloor materials, imperfect charts. Treasure hunt for a wreck.
-3. **Narrowband and stealth:** narrowband display, DEMON, contact database, Doppler, own-ship noise and cavitation, baffles, audio (hearing sonar), and neutral traffic to sort through, and the contact log (proposed). The enemy listens back.
+3. **Narrowband and stealth** (built so far: narrowband display with LOFAR and DEMON, Doppler, audio, neutral traffic, auto-ping interval; still to come: contact database, own-ship cavitation sounds, baffle work, an enemy that listens back): narrowband display, DEMON, contact database, Doppler, own-ship noise and cavitation, baffles, audio (hearing sonar), and neutral traffic to sort through, and the contact log (proposed). The enemy listens back.
 4. **Target motion analysis:** legs, bearing plot, fitted solutions.
 5. **Ocean environment:** varied layers, temperature probes, towed array, sea life, currents.
 6. **Weapons:** torpedoes, fire control, and surface ships with escorts (Mission 3).
