@@ -1,6 +1,7 @@
 {
   "name": "submarine-sim",
-  "version": "0.1.0",
+  "version": "0.3.0",
+  "releaseDate": "2026-12-15",
   "description": "Browser submarine simulator: a hidden, truly simulated ocean read only through instruments.",
   "scripts": {
     "build": "node scripts/build.mjs",

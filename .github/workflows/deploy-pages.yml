@@ -6,9 +6,12 @@
 #     1. download the code and install the build tools,
 #     2. run the type check and all tests (if any fail, nothing is published,
 #        so a broken game never replaces the working one),
-#     3. build the game (dist/index.html) and the debug map (dist/debug.html),
-#     4. publish both as the website: the game at the site's main address,
-#        the debug map at /debug.html.
+#     3. build the game (dist/submarine-sonar-missions-v<version>.html, the
+#        version from package.json) and the debug map (dist/debug.html),
+#     4. publish both as the website: the game at
+#        /submarine-sonar-missions-v<version>.html, the debug map at
+#        /debug.html. There is no index.html, so the site's bare main
+#        address shows "not found" (Austin's choice, 2026-12-15).
 #   You can also start it by hand: GitHub > Actions tab > "Deploy game to
 #   GitHub Pages" > "Run workflow".
 #
@@ -49,7 +52,7 @@ jobs:
       - run: npm test
       - run: npm run build
       # Put the game and the debug map into the folder that becomes the website.
-      - run: mkdir -p _site && cp dist/index.html dist/debug.html _site/
+      - run: mkdir -p _site && cp dist/submarine-sonar-missions-v*.html dist/debug.html _site/
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
