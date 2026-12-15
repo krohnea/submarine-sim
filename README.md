@@ -5,17 +5,24 @@ is a real, simulated 3D ocean. Players never see it; sensors read from it.
 
 **Play it in your browser:** https://krohnea.github.io/submarine-sim/ (the
 front page always has the current version, a Play button and both
-downloads). Version 0.3.1, released 2026-12-15. Two builds of the same
+downloads). Version 0.3.2, released 2026-12-15. Two builds of the same
 game, both a single file that never connects to the internet:
 
 - **Lite**, smallest, uses your computer's own fonts:
-  https://krohnea.github.io/submarine-sim/submarine-sonar-missions-v0.3.1-offline-lite.html
+  https://krohnea.github.io/submarine-sim/submarine-sonar-missions-v0.3.2-offline-lite.html
 - **With built-in font** (IBM Plex Sans, looks the same everywhere, larger):
-  https://krohnea.github.io/submarine-sim/submarine-sonar-missions-v0.3.1-offline-font.html
+  https://krohnea.github.io/submarine-sim/submarine-sonar-missions-v0.3.2-offline-font.html
 
 A future online (multiplayer) build will be named `...-online.html`.
 (debug map with the hidden truth, a spoiler: https://krohnea.github.io/submarine-sim/debug.html;
 audio test bench for the sonar sound: https://krohnea.github.io/submarine-sim/audio-bench.html)
+
+**Send feedback:** the front page has a "Send feedback" button that opens an
+anonymous Google Form in a new tab (no account, no sign-in, no name or email;
+the page explains what is and isn't collected). It is only a link, so Google
+is contacted only when someone clicks it. The game files never contain the
+form or a link to it: the end of every mission briefing just tells players, in
+plain text, how to find the front page.
 
 **Read about it:** the [design doc](docs/design-doc.md), the
 [simulation plan](docs/simulation-plan.md) (the real-world science behind each
@@ -217,19 +224,26 @@ You need [Node.js](https://nodejs.org) 22 or newer. In a terminal, in this folde
 | `npm install`    | Downloads the build tools (once).                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `npm test`       | Runs the automatic checks of the world's physics and behaviour.                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `npm run check`  | Checks the code for type mistakes.                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `npm run build`  | Makes `dist/submarine-sonar-missions-v<version>-offline-lite.html` (the game with your computer's fonts), `...-offline-font.html` (with IBM Plex Sans built in; SIL Open Font License notice included) `dist/debug.html` (the debug map), `dist/audio-bench.html` (the audio test bench) and `dist/index.html` (the website's front page). Version and release date come from `package.json`. Each is one self-contained, minified file that makes no network connections: open it in any browser, or share it. The game files include the Manual, built from `src/manual/manual.md`. |
+| `npm run build`  | Makes `dist/submarine-sonar-missions-v<version>-offline-lite.html` (the game with your computer's fonts), `...-offline-font.html` (with IBM Plex Sans built in; SIL Open Font License notice included) `dist/debug.html` (the debug map), `dist/audio-bench.html` (the audio test bench) and `dist/index.html` (the website's front page). Version, release date and the feedback form link come from `package.json`. Each is one self-contained, minified file that makes no network connections (the front page's feedback button contacts Google only when clicked): open it in any browser, or share it. The game files include the Manual, built from `src/manual/manual.md`. |
 | `npm run bench`  | Measures how much computer time the simulation needs.                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `npm run format` | Tidies code layout.                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 
 ## How the website updates (publishing)
 
 The game is published free with GitHub Pages at
-https://krohnea.github.io/submarine-sim/submarine-sonar-missions-v0.3.1-offline-lite.html
+https://krohnea.github.io/submarine-sim/submarine-sonar-missions-v0.3.2-offline-lite.html
 and ...-offline-font.html (the file name carries the version, so those addresses change with each
 release). The front page, https://krohnea.github.io/submarine-sim/, is
 built from `src/site/index.html` and always points to the current files,
-with their sizes and who each one is for. The game's menu shows the version and download links for
-both builds.
+with their sizes and who each one is for, plus the "Send feedback" button. The game's menu shows
+the version and download links for both builds.
+
+The feedback form's address is `"feedbackFormUrl"` in `package.json`. The
+form itself lives in the project owner's Google account (Collect email
+addresses: Do not collect; Limit to 1 response: off, because it forces a
+sign-in; no file-upload questions, same reason). If the address contains
+`{version}`, the build replaces it with the game version, so a Google
+"pre-filled link" fills in the Game version answer for the player.
 
 To make a new release: change `"version"` and `"releaseDate"` in
 `package.json`, update the play link at the top of this README, and push.
