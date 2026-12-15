@@ -51,6 +51,11 @@ import { ACTIVE_SONAR, type PingResult } from "./active-sonar.ts";
 import { ACOUSTICS, thorpAbsorptionDbPerKm } from "./acoustics.ts";
 import type { PassiveSonar } from "./passive-sonar.ts";
 
+/**
+ * The listening model's settings. Not frozen: the audio test bench
+ * (src/bench/) changes them live while a developer tunes the sound by ear.
+ * The game itself never changes them, so the values below are what players hear.
+ */
 export const SONAR_AUDIO = {
   /** The ear doesn't get the waterfall's long averaging: contacts sound this much quieter (dB). */
   earPenaltyDb: ACOUSTICS.processingGainDb,
@@ -75,7 +80,7 @@ export const SONAR_AUDIO = {
   /** Beat strength (0-1) of a propeller's hiss: normal, and when cavitating. */
   beatDepth: 0.2,
   beatDepthCavitating: 0.6,
-} as const;
+};
 
 /** One steady hum as heard here. */
 export interface HeardTone {
