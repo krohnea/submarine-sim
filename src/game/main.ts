@@ -4,15 +4,21 @@
  * Plain-language summary:
  *   1. Shows the mission menu. Picking a mission builds a Game (hidden world
  *      + your sensors + the mission score) and shows that mission's briefing.
- *   2. Connects the displays: passive sonar waterfall, active sonar scope,
+ *   2. Connects the displays: passive sonar waterfall, narrowband (LOFAR
+ *      and DEMON, trained on the waterfall cursor), active sonar scope,
  *      fathometer trace, chart, compass, rudder dial, planes indicator, gauges.
  *   3. Connects the controls: engine telegraph (speed), depth orders or
  *      manual diving planes, course orders or manual rudder, ping settings,
  *      fathometer, time compression, bearing marks, pins and reports.
- *   4. Every screen refresh: moves the world forward by the real time that
- *      passed times the time compression, then redraws.
- *   5. Shows the debrief (with the hidden truth revealed) when the target
+ *   4. Connects the sound (sonar-audio.ts): what the sonar hears, made live
+ *      from the simulation, on a beam steered by the waterfall cursor.
+ *   5. Every screen refresh: moves the world forward by the real time that
+ *      passed times the time compression, then redraws (sound and gauges
+ *      about 7 times a second).
+ *   6. Shows the debrief (with the hidden truth revealed) when the target
  *      is found.
+ *   Warnings on the panel: running aground, and nearing the edge of the
+ *   operating area (see map-edge.ts).
  *
  *   Keyboard: ← → change course 5°, ↑ ↓ change speed, A D rudder 5° left or
  *   right, M marks the cursor bearing, P pings, Space pauses.
@@ -20,15 +26,20 @@
 
 import { MapView } from "../debug/map-view.ts";
 import type { PingBand, PingBeam, PingPower } from "../sensors/active-sonar.ts";
+import { DEMON_BINS, LOFAR_BINS, NARROWBAND } from "../sensors/narrowband.ts";
+import { echoTrace, listenScene } from "../sensors/sonar-audio-model.ts";
 import { paintCentredSlider, setCentredSlider } from "../ui/centred-slider.ts";
 import { FULL_PLANES_DEG, FULL_RUDDER_DEG, clamp, degToRad, normalizeHeading } from "../world/index.ts";
 import { ChartView } from "./chart-view.ts";
 import { CompassView } from "./compass-view.ts";
 import { FathometerView } from "./fathometer-view.ts";
 import { Game } from "./game.ts";
+import { edgeWarning } from "./map-edge.ts";
 import { MISSIONS, type MissionDefinition } from "./missions.ts";
+import { NarrowbandView } from "./narrowband-view.ts";
 import { PlanesView } from "./planes-view.ts";
 import { RudderView } from "./rudder-view.ts";
+import { SonarAudio } from "./sonar-audio.ts";
 import { ScopeView } from "./scope-view.ts";
 import { WaterfallView } from "./waterfall-view.ts";
 
@@ -59,6 +70,18 @@ const chart = new ChartView(byId<HTMLCanvasElement>("chart"), game);
 const compass = new CompassView(byId<HTMLCanvasElement>("compass"), game);
 const rudderDial = new RudderView(byId<HTMLCanvasElement>("rudder-dial"), game);
 const planesGauge = new PlanesView(byId<HTMLCanvasElement>("planes-gauge"), game);
+const lofar = new NarrowbandView(byId<HTMLCanvasElement>("lofar"), game, {
+  kind: "lofar",
+  binHz: NARROWBAND.lofarBinHz,
+  bins: LOFAR_BINS,
+  tickHz: 25,
+});
+const demon = new NarrowbandView(byId<HTMLCanvasElement>("demon"), game, {
+  kind: "demon",
+  binHz: NARROWBAND.demonBinHz,
+  bins: DEMON_BINS,
+  tickHz: 5,
+});
 let debriefMap: MapView | null = null;
 
 // ---- missions: menu, starting, briefing and debrief -------------------------------
@@ -75,6 +98,15 @@ function showOverlay(id: OverlayId | null): void {
 function startMission(definition: MissionDefinition): void {
   game = new Game(definition);
   game.onSweep = (sweep) => waterfall.addSweep(sweep);
+  game.onNarrowband = (line) => {
+    lofar.addLine(line);
+    demon.addLine(line);
+  };
+  lofar.game = game;
+  demon.game = game;
+  lofar.clear();
+  demon.clear();
+  setText("nb-bearing", "no bearing yet");
   waterfall.game = game;
   scope.game = game;
   fathometerView.game = game;
@@ -134,8 +166,8 @@ function showDebrief(): void {
   setText(
     "debrief-map-help",
     d.target.kind === "wreck"
-      ? "What really happened: the true seafloor, including the rocks your chart didn't show, the wreck (yellow) and your real track (white)."
-      : "What really happened: the true seafloor, your real track (white), the enemy's circle (coral), and the straight sound path between you.",
+      ? "What really happened: the true seafloor, including the rocks your chart didn't show, the wreck (yellow), your real track (white) and the civilian ships (blue)."
+      : "What really happened: the true seafloor, your real track (white), the enemy's circle (coral), the civilian ships (blue), and the straight sound path between you and the enemy.",
   );
   showOverlay("debrief");
   // The after-action map: the same truth view as the developer debug map.
@@ -146,8 +178,8 @@ function showDebrief(): void {
 
 // ---- sonar screens: passive and active tabs -------------------------------------------
 
-function showSonar(which: "passive" | "active"): void {
-  for (const name of ["passive", "active"] as const) {
+function showSonar(which: "passive" | "active" | "narrowband"): void {
+  for (const name of ["passive", "active", "narrowband"] as const) {
     byId(`tab-${name}`).setAttribute("aria-selected", String(name === which));
     byId(`tab-${name}`).setAttribute("aria-pressed", String(name === which));
     byId(`panel-${name}`).hidden = name !== which;
@@ -155,6 +187,7 @@ function showSonar(which: "passive" | "active"): void {
 }
 byId("tab-passive").addEventListener("click", () => showSonar("passive"));
 byId("tab-active").addEventListener("click", () => showSonar("active"));
+byId("tab-narrowband").addEventListener("click", () => showSonar("narrowband"));
 
 // Centre bearing of the true-bearing waterfall (relative mode always centres on the bow).
 const centreInput = byId<HTMLInputElement>("wf-centre");
@@ -279,7 +312,14 @@ for (const b of document.querySelectorAll<HTMLButtonElement>("[data-course-step]
 waterfall.onCursor = (bearing) => {
   chart.cursorBearing = bearing;
   setText("cursor-bearing", pad3(bearing + 0.5));
+  // The narrowband sonar follows the cursor; a new bearing starts its displays afresh.
+  game.narrowbandBearing = bearing + 0.5;
+  lofar.clear();
+  demon.clear();
+  setText("nb-bearing", pad3(bearing + 0.5));
 };
+lofar.onCursor = (hz) => setText("lofar-cursor", `${hz.toFixed(1)} Hz`);
+demon.onCursor = (hz) => setText("demon-cursor", `${hz.toFixed(1)} Hz (${(hz * 60).toFixed(0)} per minute)`);
 function markBearing(): void {
   if (waterfall.cursorBearing === null) {
     setText("cursor-bearing", "click the waterfall first");
@@ -336,6 +376,7 @@ function refreshPingControls(): void {
   pressed("[data-power]", "data-power", s.power);
   pressed("[data-beam]", "data-beam", s.beam);
   pressed("[data-range]", "data-range", String(s.rangeMetres));
+  pressed("[data-interval]", "data-interval", String(game.autoPingIntervalSeconds));
   byId("auto-ping").setAttribute("aria-pressed", String(game.autoPing));
   byId<HTMLButtonElement>("aim").disabled = s.beam !== "narrow";
 }
@@ -351,6 +392,7 @@ wireSetting("data-band", (v) => (game.pingSettings.band = v as PingBand));
 wireSetting("data-power", (v) => (game.pingSettings.power = v as PingPower));
 wireSetting("data-beam", (v) => (game.pingSettings.beam = v as PingBeam));
 wireSetting("data-range", (v) => (game.pingSettings.rangeMetres = Number(v)));
+wireSetting("data-interval", (v) => (game.autoPingIntervalSeconds = Number(v)));
 byId("auto-ping").addEventListener("click", () => {
   game.autoPing = !game.autoPing;
   refreshPingControls();
@@ -387,6 +429,70 @@ byId("pin-echo").addEventListener("click", () => {
 byId("fatho-toggle").addEventListener("click", () => {
   game.fathometerOn = !game.fathometerOn;
 });
+
+// ---- sound: listening to the sonar -----------------------------------------------------
+
+const audio = new SonarAudio();
+/** "beam" listens on the waterfall cursor bearing; "all" listens all round. */
+let listenMode: "beam" | "all" = "beam";
+/** Time of the newest ping already played, so each ping is played once. */
+let lastPingHeard = -Infinity;
+
+function refreshSoundControls(): void {
+  byId("sound-toggle").setAttribute("aria-pressed", String(audio.enabled));
+  setText("sound-toggle", audio.enabled ? "Sound on" : "Sound off");
+  byId("listen-beam").setAttribute("aria-pressed", String(listenMode === "beam"));
+  byId("listen-all").setAttribute("aria-pressed", String(listenMode === "all"));
+}
+/** The true bearing the listening beam points at, or null when listening all round. */
+function listeningBearing(): number | null {
+  return listenMode === "beam" && waterfall.cursorBearing !== null ? waterfall.cursorBearing + 0.5 : null;
+}
+byId("sound-toggle").addEventListener("click", async () => {
+  if (audio.enabled) await audio.disable();
+  else await audio.enable();
+  // Don't replay pings sent while the sound was off.
+  lastPingHeard = game.pings[0]?.timeSeconds ?? -Infinity;
+  refreshSoundControls();
+});
+byId<HTMLInputElement>("volume").addEventListener("input", (e) => {
+  audio.setVolume(Number((e.target as HTMLInputElement).value) / 100);
+});
+byId("listen-beam").addEventListener("click", () => {
+  listenMode = "beam";
+  refreshSoundControls();
+});
+byId("listen-all").addEventListener("click", () => {
+  listenMode = "all";
+  refreshSoundControls();
+});
+
+/**
+ * Feed the sound engine any new ping (checked every frame, so echo timing is
+ * exact) and, when `refreshScene` is true, the latest audio picture.
+ */
+function updateSound(running: boolean, refreshScene: boolean): void {
+  const bearing = listeningBearing();
+  setText(
+    "listen-status",
+    !audio.enabled
+      ? "sound is off"
+      : bearing === null
+        ? listenMode === "beam"
+          ? "listening all round (click the waterfall to steer the beam)"
+          : "listening all round"
+        : `listening on ${pad3(bearing)}`,
+  );
+  audio.setPaused(!running);
+  if (!audio.enabled || !running) return;
+  if (refreshScene) audio.update(listenScene(game.world, game.own, game.sonar, bearing));
+  const ping = game.pings[0];
+  if (ping && ping.timeSeconds > lastPingHeard) {
+    lastPingHeard = ping.timeSeconds;
+    audio.playPing(ping.settings.band, echoTrace(ping, bearing), timeScale);
+  }
+}
+refreshSoundControls();
 
 // ---- keyboard shortcuts ---------------------------------------------------------------
 
@@ -461,7 +567,7 @@ function updateInstruments(): void {
       : `rudder ${Math.abs(o.rudderDeg)}° ${o.rudderDeg < 0 ? "left" : o.rudderDeg > 0 ? "right" : "amidships"}`,
   );
   setText("pressure", `${(world.water.pressureAt(own.depth) / 100).toFixed(1)} bar`);
-  setText("chart-depth", `${world.terrain.depthAt(navigation.x, navigation.y).toFixed(0)} m`);
+  setText("chart-depth", `${world.chartTerrain.depthAt(navigation.x, navigation.y).toFixed(0)} m`);
   setText("own-noise", `${noise.broadbandDb.toFixed(0)} dB`);
   setText("deafening", budget.selfDeafeningDb < 0.5 ? "none" : `+${budget.selfDeafeningDb.toFixed(0)} dB`);
   setText("position", position(navigation));
@@ -479,6 +585,11 @@ function updateInstruments(): void {
   byId("cav-light").classList.toggle("on", noise.cavitating);
   byId("deaf-meter").style.width = `${clamp(budget.selfDeafeningDb * 4, 0, 100)}%`;
   byId("aground").hidden = !own.grounded;
+  const edge = edgeWarning(navigation.x, navigation.y, world.terrain.sizeMetres, own.atMapEdge);
+  const edgeAlert = byId("edge-alert");
+  edgeAlert.hidden = edge.level === "none";
+  edgeAlert.classList.toggle("caution", edge.level === "caution");
+  setText("edge-alert", edge.text);
   for (const b of telegraphButtons) b.setAttribute("aria-pressed", String(Number(b.dataset.knots) === o.speedKnots));
   setCentredSlider(planesSlider, o.planesDeg ?? 0);
 }
@@ -490,18 +601,25 @@ let lastInstruments = 0;
 function frame(now: number): void {
   const realDt = clamp((now - lastFrame) / 1000, 0, 0.25);
   lastFrame = now;
+  game.timeScale = timeScale;
   if (!paused && !overlayOpen && game.mission.state === "running") game.world.advance(realDt * timeScale);
   if (!byId("panel-passive").hidden) waterfall.draw();
   if (!byId("panel-active").hidden) scope.draw();
+  if (!byId("panel-narrowband").hidden) {
+    lofar.draw();
+    demon.draw();
+  }
   fathometerView.draw();
   chart.draw();
   compass.draw();
   rudderDial.draw();
   planesGauge.draw();
-  if (now - lastInstruments > 150) {
+  const slowUpdate = now - lastInstruments > 150;
+  if (slowUpdate) {
     lastInstruments = now;
     updateInstruments();
   }
+  updateSound(!paused && !overlayOpen && game.mission.state === "running", slowUpdate);
   requestAnimationFrame(frame);
 }
 showSonar("active");

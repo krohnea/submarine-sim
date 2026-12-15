@@ -170,6 +170,14 @@
         height: clamp(380px, calc(100vh - 230px), 900px);
         cursor: crosshair;
       }
+      .nb-lofar {
+        height: clamp(200px, calc(55vh - 160px), 520px);
+        cursor: crosshair;
+      }
+      .nb-demon {
+        height: clamp(120px, calc(30vh - 80px), 300px);
+        cursor: crosshair;
+      }
       .chart {
         aspect-ratio: 1;
         cursor: crosshair;
@@ -354,6 +362,9 @@
         font-weight: 600;
         border-radius: 6px;
         padding: 6px 10px;
+      }
+      .alert.caution {
+        background: var(--lime);
       }
       .msg {
         font-size: 13px;
@@ -674,6 +685,31 @@
   <body>
     <header>
       <h1 id="mission-title">Submarine sonar missions</h1>
+      <div class="bar" role="group" aria-label="Sound">
+        <button
+          type="button"
+          id="sound-toggle"
+          aria-pressed="false"
+          title="Hear the sonar: hiss, machinery hums, propeller beat and pings, made live from the simulation. Headphones recommended."
+        >
+          Sound off
+        </button>
+        <label class="check" title="Sound volume"
+          >Vol <input type="range" id="volume" min="0" max="100" value="70" style="width: 80px"
+        /></label>
+        <button
+          type="button"
+          id="listen-beam"
+          aria-pressed="true"
+          title="Listen on a narrow beam steered to the waterfall cursor bearing (click the waterfall to steer it)"
+        >
+          Beam
+        </button>
+        <button type="button" id="listen-all" aria-pressed="false" title="Listen in every direction at once">
+          All round
+        </button>
+        <span class="sub" id="listen-status" style="margin: 0">sound is off</span>
+      </div>
       <div class="bar" role="group" aria-label="Time controls">
         <span class="clock" id="clock" title="Mission time">0:00:00</span>
         <button type="button" id="pause">Pause</button>
@@ -729,6 +765,15 @@
               title="Active sonar: send a ping and see the echoes"
             >
               Active sonar (ping)
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="tab-narrowband"
+              aria-controls="panel-narrowband"
+              title="Narrowband: split the sound on one bearing into its pitches, to tell what is making it"
+            >
+              Narrowband (identify)
             </button>
           </div>
 
@@ -799,6 +844,37 @@
             </label>
           </div>
 
+          <div id="panel-narrowband" role="tabpanel" aria-labelledby="tab-narrowband" hidden>
+            <p class="sub">
+              Trained on <b id="nb-bearing">no bearing yet</b> (follows the cursor on the passive waterfall). Across:
+              pitch in hertz. Down: time, newest at top. A thin steady line is a machine or propeller.
+            </p>
+            <p class="sub" style="margin: 4px 0 2px">
+              <b>LOFAR: machinery hums, 0-250 Hz.</b> Generators (50 or 60 Hz), pumps, engines: a fingerprint of the
+              vessel. Lines slide right while a contact closes, left as it opens (Doppler). Cursor:
+              <b id="lofar-cursor">click a line</b>
+            </p>
+            <div class="fig nb-lofar">
+              <canvas
+                id="lofar"
+                aria-label="LOFAR display: pitch across, time down"
+                title="Click a line to read its pitch"
+              ></canvas>
+            </div>
+            <p class="sub" style="margin: 8px 0 2px">
+              <b>DEMON: propeller beat, 0-30 Hz.</b> Strongest line = blade rate; a weaker line to its left = shaft rate
+              (turns per second). Blade rate ÷ shaft rate = number of blades. Cursor:
+              <b id="demon-cursor">click a line</b>
+            </p>
+            <div class="fig nb-demon">
+              <canvas
+                id="demon"
+                aria-label="DEMON display: beat rate across, time down"
+                title="Click a line to read its rate"
+              ></canvas>
+            </div>
+          </div>
+
           <div id="panel-active" role="tabpanel" aria-labelledby="tab-active" hidden>
             <p class="sub">
               You at the centre, north up. Echoes paint in as they come back: far ones arrive later. Bright = strong
@@ -822,10 +898,24 @@
               >
                 Ping
               </button>
-              <button type="button" id="auto-ping" title="Ping again automatically as soon as the echoes are back">
+              <button type="button" id="auto-ping" title="Ping again automatically, every ping interval (set below)">
                 Auto ping
               </button>
               <span id="ping-status" class="sub" style="margin: 0" role="status">Ready</span>
+            </div>
+            <div
+              class="ctl"
+              title="How often Auto ping pings, in game time. Never faster than the echoes can come back."
+            >
+              <span>Auto ping every</span>
+              <div class="seg" role="group" aria-label="Auto ping interval">
+                <button type="button" data-interval="0" title="As soon as the echoes from the last ping are back">
+                  Echo time
+                </button>
+                <button type="button" data-interval="15">15 s</button>
+                <button type="button" data-interval="30" title="The default">30 s</button>
+                <button type="button" data-interval="60">60 s</button>
+              </div>
             </div>
             <div class="ctl">
               <span>Pitch</span>
@@ -908,6 +998,7 @@
       <div class="col right">
         <div class="col right-a">
           <div class="alert" id="aground" hidden>AGROUND. Order a shallower depth to float free.</div>
+          <div class="alert" id="edge-alert" role="status" hidden></div>
           <section aria-labelledby="h-nav">
             <h2 id="h-nav">Heading</h2>
             <div class="fig compass"><canvas id="compass" aria-label="Compass"></canvas></div>
@@ -1067,7 +1158,8 @@
             <b>Real-world tips.</b> A narrow beam is 6 dB stronger: point it with <b>Aim at cursor</b>. The dark shadow
             behind an echo tells you something stands up off the bottom. Switch the fathometer on: it shows the water
             under your keel, and uncharted rocks show up there first. Every ping can be heard by anyone listening.
-            Nobody is listening here, but remember that for later missions.
+            Nobody is listening here, but remember that for later missions. A fishing boat works the search area (fish
+            gather around wrecks): its echo moves, the wreck's doesn't. A merchant ship passes to the south.
           </p>
         </div>
         <div data-mission="circling">
@@ -1097,10 +1189,24 @@
             layer at about 60 m well, and ridges block it. Active sonar works here too, but a real enemy would hear
             every ping.
           </p>
+          <p class="tips">
+            <b>You're not alone.</b> A merchant ship and two fishing boats are about. They're far louder than the
+            submarine. Tell them apart by ear and by how they move: the merchant holds a steady course and its big
+            propeller thumps slowly; fishing boats wander and their small propellers beat fast.
+          </p>
         </div>
         <p class="tips">
           <b>Navigation.</b> The chart shows where you <i>think</i> you are; an unseen current slowly pushes you off.
-          Watch the depth under you so you don't run aground.
+          Watch the depth under you so you don't run aground. "Chart depth here" is only what the chart says; the
+          fathometer measures the real water under you. The area is 24 km square: you'll be warned 2 km and 1 km before
+          its edge, and you can't go past it.
+        </p>
+        <p class="tips">
+          <b>Sound (headphones recommended).</b> Press <b>Sound off</b> to switch it on. You hear the water on the
+          waterfall cursor bearing (<b>Beam</b>), or everything at once (<b>All round</b>), made live from the
+          simulation: hiss, machinery hums (played two octaves higher so speakers can reproduce them), the beat of
+          propeller blades, and pings with their echoes at the real travel time. Hums rise in pitch while a contact
+          closes and drop as it passes. Speed up and your own noise drowns everything.
         </p>
         <p class="tips">
           <b>Steering and depth.</b> Order a course with the buttons or arrow keys (the autopilot steers), or take the

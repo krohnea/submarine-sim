@@ -11,17 +11,28 @@
  *     3. where the two bearing lines cross is the estimate; report it
  *   If this ever fails, a change has made the mission unwinnable or the
  *   sonar misleading. Run with:  npm test
+ *
+ *   The scripted player can only pick "the loudest bearing", so it plays a
+ *   copy of the mission WITHOUT the civilian ships: a real player tells the
+ *   merchant ship and fishing boats apart by ear and by how they move, which
+ *   this simple script can't. A separate test (traffic.test.ts) checks that
+ *   the ships show up where they really are.
  */
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Game } from "../src/game/game.ts";
-import { MISSIONS } from "../src/game/missions.ts";
+import { MISSIONS, type MissionDefinition } from "../src/game/missions.ts";
 import { BEARING_BINS } from "../src/sensors/passive-sonar.ts";
 import { createRandom, degToRad } from "../src/world/index.ts";
 
 test("a player using only sonar and chart can find the circling sub", () => {
-  const game = new Game(MISSIONS.circling, createRandom(42));
+  const definition = MISSIONS.circling;
+  const quiet: MissionDefinition = {
+    ...definition,
+    scenario: { ...definition.scenario, vessels: definition.scenario.vessels.filter((v) => v.side !== "neutral") },
+  };
+  const game = new Game(quiet, createRandom(42));
   game.mission.state = "running";
   const orders = game.own.orders;
 

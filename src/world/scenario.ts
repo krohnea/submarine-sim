@@ -8,11 +8,24 @@
  *   another scenario object with different numbers. Every value here is in
  *   the units described in units.ts (metres, seconds, compass degrees).
  *
+ * Both maps also carry civilian traffic: a merchant ship on a shipping lane
+ * across the south of the area and two fishing boats working their own
+ * patches. They are harmless, but they fill the sonar picture, as real
+ * traffic does.
+ *
  * Distances are scaled down for pace, as the design doc describes: a real
  * hunt can span 100+ km, this map is 24 km across.
  */
 
-import { ATTACK_SUB_PERFORMANCE, ENEMY_SUB_NOISE, PLAYER_SUB_NOISE } from "./hulls.ts";
+import {
+  ATTACK_SUB_PERFORMANCE,
+  ENEMY_SUB_NOISE,
+  FISHING_BOAT_NOISE,
+  FISHING_BOAT_PERFORMANCE,
+  MERCHANT_NOISE,
+  MERCHANT_PERFORMANCE,
+  PLAYER_SUB_NOISE,
+} from "./hulls.ts";
 import type { HullPerformance, NoiseProfile } from "./vessel.ts";
 
 /** A long underwater mountain chain, described by a centre line. */
@@ -96,11 +109,11 @@ export interface WaterSpec {
   currentKnots: number;
 }
 
-/** A submarine's starting state and standing orders. */
+/** A vessel's (submarine's or ship's) starting state and standing orders. */
 export interface VesselSpec {
   id: string;
   name: string;
-  side: "player" | "enemy";
+  side: "player" | "enemy" | "neutral";
   x: number;
   y: number;
   depth: number;
@@ -109,10 +122,24 @@ export interface VesselSpec {
   /** Which hull type and noise fingerprint (see hulls.ts). */
   performance: HullPerformance;
   noise: NoiseProfile;
-  /** How this sub is driven. "hold" keeps the ordered course; "circle" drives a fixed circle. */
+  /**
+   * How this vessel is driven (see controllers.ts): "hold" keeps the ordered
+   * course; "circle" drives a fixed circle; "transit" sails a shipping lane
+   * back and forth; "wander" fishes around a patch of sea.
+   */
   controller:
     | { kind: "hold" }
-    | { kind: "circle"; centerX: number; centerY: number; radius: number; clockwise: boolean };
+    | { kind: "circle"; centerX: number; centerY: number; radius: number; clockwise: boolean }
+    | { kind: "transit"; from: { x: number; y: number }; to: { x: number; y: number }; speedKnots: number }
+    | {
+        kind: "wander";
+        centerX: number;
+        centerY: number;
+        radius: number;
+        minKnots: number;
+        maxKnots: number;
+        seed: number;
+      };
 }
 
 export interface Scenario {
@@ -142,6 +169,51 @@ export interface Scenario {
   /** Sea state on the standard 0 (glassy calm) to 6 (very rough) scale. */
   seaState: number;
   vessels: VesselSpec[];
+}
+
+// ---- civilian traffic ------------------------------------------------------------
+
+/**
+ * The shipping lane: from 14 km west of the map to 14 km east of it, rising
+ * gently northward. Ships come in from beyond the map and leave again.
+ */
+const SHIPPING_LANE = { from: { x: -14_000, y: 4_000 }, to: { x: 38_000, y: 10_000 } };
+
+/** A merchant ship on the shipping lane, starting `alongMetres` east of the lane's west end. */
+function merchantShip(id: string, name: string, alongMetres: number, speedKnots: number): VesselSpec {
+  const { from, to } = SHIPPING_LANE;
+  const length = Math.hypot(to.x - from.x, to.y - from.y);
+  const t = alongMetres / length;
+  return {
+    id,
+    name,
+    side: "neutral",
+    x: from.x + (to.x - from.x) * t,
+    y: from.y + (to.y - from.y) * t,
+    depth: 6, // propeller depth
+    headingDeg: (Math.atan2(to.x - from.x, to.y - from.y) * 180) / Math.PI,
+    speedKnots,
+    performance: MERCHANT_PERFORMANCE,
+    noise: MERCHANT_NOISE,
+    controller: { kind: "transit", from, to, speedKnots },
+  };
+}
+
+/** A fishing boat working a round patch of sea at 3-8 knots. */
+function fishingBoat(id: string, name: string, x: number, y: number, radius: number, seed: number): VesselSpec {
+  return {
+    id,
+    name,
+    side: "neutral",
+    x,
+    y,
+    depth: 3, // propeller depth
+    headingDeg: 0,
+    speedKnots: 5,
+    performance: FISHING_BOAT_PERFORMANCE,
+    noise: FISHING_BOAT_NOISE,
+    controller: { kind: "wander", centerX: x, centerY: y, radius, minKnots: 3, maxKnots: 8, seed },
+  };
 }
 
 /** The first prototype map: an enemy sub circling below the layer, beyond a ridge. */
@@ -211,6 +283,12 @@ export const CIRCLING_SUB_SCENARIO: Scenario = {
       noise: ENEMY_SUB_NOISE,
       controller: { kind: "circle", centerX: 16_000, centerY: 15_000, radius: 800, clockwise: true },
     },
+    // Traffic, placed well away from the enemy's bearing so this training
+    // mission stays a fair first hunt: the merchant passes about 4-5 km north
+    // of your start half an hour in; the boats fish to the north-west and east.
+    merchantShip("merchant", "Merchant ship", 15_300, 12),
+    fishingBoat("fishing-1", "Fishing boat 1", 4_000, 14_000, 2_500, 101),
+    fishingBoat("fishing-2", "Fishing boat 2", 20_000, 6_000, 2_000, 202),
   ],
 };
 
@@ -257,5 +335,10 @@ export const TREASURE_HUNT_SCENARIO: Scenario = {
       headingDeg: 0,
       speedKnots: 4,
     },
+    // Fishermen like wrecks (fish gather around them), so one boat works the
+    // search area: its echo moves, the wreck's doesn't.
+    merchantShip("merchant", "Merchant ship", 15_300, 12),
+    fishingBoat("fishing-1", "Fishing boat 1", 7_500, 16_500, 1_500, 303),
+    fishingBoat("fishing-2", "Fishing boat 2", 16_000, 19_000, 2_000, 404),
   ],
 };

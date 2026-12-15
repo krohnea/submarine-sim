@@ -198,6 +198,8 @@ Decision (11 Dec 2026): both problems are on the list for a future update, not f
 
 ### Problem 1: "Chart depth here" gives away the hidden rocks
 
+**Fixed in milestone 3:** the gauge now reads the chart (`world.chartTerrain`); `tests/fixes.test.ts` checks it over an uncharted rock.
+
 The "Chart depth here" gauge (Ship's status panel) is supposed to show what the old chart says at your estimated position. It actually reads the **true** seafloor (`src/game/main.ts`, line 444, uses `world.terrain` where it should use `world.chartTerrain`). In Mission 2 the two are the same, so nobody would notice. In Mission 1 the gauge secretly reveals every uncharted rock:
 
 | Uncharted rock | Gauge shows (true depth) | Chart actually says |
@@ -211,6 +213,8 @@ The "Chart depth here" gauge (Ship's status panel) is supposed to show what the 
 The fix is a one-word change, plus a test so it can't come back.
 
 ### Problem 2: you can drive off the edge of the map
+
+**Fixed in milestone 3:** the panel warns 2 km and 1 km before the edge, and the sub is held on the edge if it tries to cross (`tests/fixes.test.ts`).
 
 In experiment 7 my sub, heading east, ended up 26.8 km east, past the 24 km edge of the map, with no warning. Beyond the edge, the seafloor simply repeats the depth at the edge. Options: a warning, an invisible wall, or a larger map.
 
