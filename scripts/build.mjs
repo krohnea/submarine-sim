@@ -4,12 +4,14 @@
  * Plain-language summary:
  *   Browsers can't run TypeScript directly, so esbuild translates it into
  *   plain JavaScript and joins all the files into one. This script then
- *   pastes that JavaScript (and, for font builds, the font) into each page's layout and writes finished,
+ *   pastes that JavaScript (and, for the Standard font build, the font) into each page's layout and writes finished,
  *   self-contained pages:
- *     dist/submarine-sonar-missions-v<version>-offline-lite.html - the game
- *       (src/game/) using the computer's own fonts: the smallest file
- *     dist/submarine-sonar-missions-v<version>-offline-font.html - the same
- *       game with the IBM Plex Sans font built in: looks the same everywhere
+ *     dist/submarine-sonar-missions-v<version>-offline-standard-font.html -
+ *       the game (src/game/) with the IBM Plex Sans font built in, so it
+ *       looks the same everywhere: the main version, for most players
+ *     dist/submarine-sonar-missions-v<version>-offline-lite.html - the same
+ *       game using the computer's own fonts: the smallest file, for the
+ *       edge case of sharing the game as plain text and saving it as .html
  *     dist/debug.html  - the developer debug map (src/debug/), own fonts
  *     dist/audio-bench.html - the developer audio test bench (src/bench/),
  *       linked from the debug map, own fonts
@@ -47,7 +49,7 @@ const RELEASE_DATE = pkg.releaseDate;
 const GAME_NAME = `submarine-sonar-missions-v${VERSION}`;
 
 /**
- * The built-in font (font builds only): IBM Plex Sans, Latin letters, in
+ * The built-in font (Standard font build only): IBM Plex Sans, Latin letters, in
  * three weights, from the @fontsource/ibm-plex-sans package. Packed into the
  * page as data, so it never has to be downloaded. Characters outside the
  * Latin set (e.g. ⅓) fall back to the computer's own font.
@@ -73,14 +75,16 @@ async function builtInFont() {
 /**
  * The builds. Both are fully offline: neither fetches anything from the
  * internet (no web fonts, no other connections).
+ *   standard-font: IBM Plex Sans built in, so it looks the same
+ *         everywhere. The main version: the Play now button opens it.
  *   lite: no built-in font; uses the computer's own fonts (Segoe UI on
- *         Windows/Edge, San Francisco on Apple, Roboto on Android). Smallest.
- *   font: IBM Plex Sans built in, so it looks the same everywhere. Larger.
+ *         Windows/Edge, San Francisco on Apple, Roboto on Android). Smallest;
+ *         for sharing the game as plain text. Its layout still matters.
  * A future online (multiplayer) build would get its own "-online" name.
  */
 const FONT_BUILDS = [
+  { suffix: "offline-standard-font", font: builtInFont },
   { suffix: "offline-lite", font: async () => "" },
-  { suffix: "offline-font", font: builtInFont },
 ];
 
 /** Each page: its TypeScript entry point, its HTML layout, and the output files with their font. */
@@ -95,13 +99,13 @@ const PAGES = [
     entry: "src/debug/main.ts",
     template: "src/debug/index.html",
     output: "dist/debug.html",
-    font: FONT_BUILDS[0].font,
+    font: FONT_BUILDS[1].font,
   },
   {
     entry: "src/bench/main.ts",
     template: "src/bench/index.html",
     output: "dist/audio-bench.html",
-    font: FONT_BUILDS[0].font,
+    font: FONT_BUILDS[1].font,
   },
 ];
 /** Put the version, release date and file names in wherever their markers appear. */
@@ -110,7 +114,7 @@ const stamp = (text) =>
     .replaceAll("__GAME_VERSION__", VERSION)
     .replaceAll("__GAME_RELEASE_DATE__", RELEASE_DATE)
     .replaceAll("__GAME_LITE_FILE__", `${GAME_NAME}-offline-lite.html`)
-    .replaceAll("__GAME_FONT_FILE__", `${GAME_NAME}-offline-font.html`);
+    .replaceAll("__GAME_STANDARD_FILE__", `${GAME_NAME}-offline-standard-font.html`);
 
 /** The Manual, turned into HTML once and pasted into every game page. */
 const manual = manualToHtml(await readFile("src/manual/manual.md", "utf8"));
@@ -159,6 +163,6 @@ if (!feedbackUrl.startsWith("https://")) throw new Error('package.json "feedback
 const frontPage = stamp(await readFile("src/site/index.html", "utf8"))
   .replaceAll("__FEEDBACK_FORM_URL__", feedbackUrl)
   .replaceAll("__GAME_LITE_KB__", await kb(`dist/${GAME_NAME}-offline-lite.html`))
-  .replaceAll("__GAME_FONT_KB__", await kb(`dist/${GAME_NAME}-offline-font.html`));
+  .replaceAll("__GAME_STANDARD_KB__", await kb(`dist/${GAME_NAME}-offline-standard-font.html`));
 await writeFile("dist/index.html", frontPage);
 console.log(`Built dist/index.html (front page, ${(frontPage.length / 1024).toFixed(0)} KB)`);

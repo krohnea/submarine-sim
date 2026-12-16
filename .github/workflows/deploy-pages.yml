@@ -6,9 +6,9 @@
 #     1. download the code and install the build tools,
 #     2. run the type check and all tests (if any fail, nothing is published,
 #        so a broken game never replaces the working one),
-#     3. build the front page and the game in its two offline builds (lite, and with the font
-#        built in: dist/submarine-sonar-missions-v<version>-offline-lite.html
-#        and -offline-font.html, version from package.json), the debug
+#     3. build the front page and the game in its two offline builds (standard font, with the
+#        font built in: dist/submarine-sonar-missions-v<version>-offline-standard-font.html,
+#        and lite: -offline-lite.html; version from package.json), the debug
 #        map (dist/debug.html) and the audio test bench (dist/audio-bench.html),
 #     4. publish them as the website: the front page (dist/index.html,
 #        version, Play button and which file to pick) at the main address,

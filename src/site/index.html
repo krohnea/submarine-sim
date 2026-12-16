@@ -5,8 +5,10 @@
   Plain-language summary:
     A small page that says which version is current, has a Play button,
     and explains the two game files so players can pick one:
-      - Lite: smallest, uses the computer's own fonts.
-      - Built-in font: looks the same everywhere, a little larger.
+      - Standard font (recommended, Play now opens it): font built in,
+        looks the same everywhere.
+      - Lite: smallest, uses the computer's own fonts; for sharing the
+        game as plain text and saving it as .html.
     Both are one file that works with no internet. A future online
     (multiplayer) build gets its own row here.
     At the bottom, a "Send feedback" button opens an anonymous Google Form
@@ -135,7 +137,7 @@
         Command a submarine from inside: no windows, only instruments. Find a sunken ship with active sonar, or hunt a
         hidden submarine by listening.
       </p>
-      <p><a class="play" href="__GAME_LITE_FILE__">Play now</a></p>
+      <p><a class="play" href="__GAME_STANDARD_FILE__">Play now</a></p>
 
       <table>
         <thead>
@@ -148,22 +150,22 @@
         </thead>
         <tbody>
           <tr>
+            <td><b>Standard font</b><br /><span class="small muted">recommended</span></td>
+            <td>
+              Most players. The game's font is built into the file, so it looks the same on every computer, as designed.
+            </td>
+            <td class="nowrap">__GAME_STANDARD_KB__ KB</td>
+            <td><a href="__GAME_STANDARD_FILE__">Play</a> · <a href="__GAME_STANDARD_FILE__" download>Download</a></td>
+          </tr>
+          <tr>
             <td><b>Lite</b></td>
             <td>
-              Most players. Smallest and quickest to open or share. Text uses your computer's own font, so it can look
-              slightly different from one computer to another.
+              Only if you need the smallest file, for example to share the game as plain text and save it on your
+              computer as an .html file. It uses your computer's own font, so text can look slightly different from one
+              computer to another.
             </td>
             <td class="nowrap">__GAME_LITE_KB__ KB</td>
             <td><a href="__GAME_LITE_FILE__">Play</a> · <a href="__GAME_LITE_FILE__" download>Download</a></td>
-          </tr>
-          <tr>
-            <td><b>Built-in font</b></td>
-            <td>
-              If you want it to look exactly the same on every computer, as designed. The font is packed inside, so the
-              file is a little bigger.
-            </td>
-            <td class="nowrap">__GAME_FONT_KB__ KB</td>
-            <td><a href="__GAME_FONT_FILE__">Play</a> · <a href="__GAME_FONT_FILE__" download>Download</a></td>
           </tr>
         </tbody>
       </table>
