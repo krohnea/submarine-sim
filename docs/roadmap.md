@@ -1,0 +1,204 @@
+# Submarine Simulator: Roadmap
+
+Dec 17, 2026
+
+_Snapshot of the project's working document, published with the code. Kept in step by hand, so the working copy may be newer._
+
+This is the one place that says what gets built when. Read it by milestone, M1 to M10. What each feature is lives in the [Design doc](design-doc.md); how the physics works and its sources live in [Physics and sources](physics-and-sources.md).
+
+Inside every milestone, items are sorted into three groups (decided 2026-12-15):
+
+- **Gameplay updates** are the front end: what the player sees and does, including every new feature or gameplay loop, big or small.
+- **Physics updates** are the back end: how realistically the hidden world, sound and ships are simulated.
+- **Patches** are small fixes and tweaks to things already built, usually ones noticed while playing. A major change to a feature or gameplay loop is a Gameplay update, not a patch.
+
+## M1 Prototype (built)
+
+**Gameplay updates**
+
+- Mission 2: find a circling sub by listening.
+- Passive waterfall, navigation instruments and chart.
+- Graduated rudder dial, diving-planes lever, clear-pin button.
+
+**Physics updates**
+
+- Hidden 3D world: seafloor, water layer, vessels.
+- Straight-line sound paths with a fixed loss across the layer; straight-line terrain shadowing.
+
+**Patches**
+
+- Rudder and planes show ordered vs. actual position and swing at 2.5° per second.
+
+## M2 Active sonar (built)
+
+**Gameplay updates**
+
+- Mission 1: treasure hunt for a wreck, plus the mission menu.
+- Pinging controls, circular active scope, fathometer.
+- Choose the bearing the waterfall centres on; optional relative-bearing setting (true bearing stays the default).
+
+**Physics updates**
+
+- Seafloor materials change echoes; echoes return with real travel delay.
+- Imperfect chart with uncharted rocks; current drift.
+
+**Patches**
+
+- Chart-depth gauge no longer reveals hidden rocks.
+- Map edge warning.
+
+## M3 Narrowband and stealth (released as v0.3.0 and v0.3.1)
+
+**Gameplay updates**
+
+- Narrowband display, DEMON and contact database.
+- Hearing sonar through speakers or headphones.
+- Neutral traffic (merchant ships, fishing boats) to sort through.
+- The enemy listens back.
+- Tabbed layout with an always-on mini chart and picture gauges on the status strip; listening sector on the waterfall; auto-ping interval.
+- In-game Manual, separate from the mission Briefing.
+- Two offline builds: Lite and Built-in font.
+
+**Physics updates**
+
+- Own-ship noise, cavitation and baffles.
+- Doppler shift on tones.
+- Shipping noise from real source levels.
+- Pressure-based depth gauge; tides.
+
+**Patches**
+
+- Playtest fixes, versioned file names, clearer on/off buttons.
+
+## M4 Sound physics and target motion analysis (next)
+
+**Build order (decided 2026-12-17):** Physics first, as its own step. Then Gameplay and Patches.
+
+**Physics updates**
+
+- Real sound bending through the layered water (traced paths), replacing straight lines and the fixed 10 dB layer loss.
+- Surface duct and shadow zones.
+- Layers that vary by place and time.
+- Bottom bounce: loss depends on seafloor material; now for passive listening too, not just pings.
+- Surface bounce: loss grows with sea state.
+- Terrain shadowing along the bent paths.
+- Convergence zones (deep water only).
+- Reverberation on active pings: bottom, surface and volume (sea life) clutter.
+- More vessel classes, including twin-shaft ships, with sourced parameter ranges.
+- Per-ship random variation within class ranges, seeded per mission so it’s repeatable.
+
+**Gameplay updates**
+
+- Contact log with trackers and labels (S-1, S-2...).
+- Time-bearing and combined plots; target motion analysis (range, course and speed from bearings over several legs) with fitted solutions.
+- More interactive chart: draw your own search area, mark suspected objects.
+- Contact database lists class ranges for identification.
+
+**Patches**
+
+- Manual: put “Running a sub and a mission” before “The real science”.
+- Manual: show sections as tabs, one at a time.
+
+## M5 Ocean environment
+
+**Gameplay updates**
+
+- Temperature and sound-speed probes the player launches.
+- Towed array controls.
+
+**Physics updates**
+
+- Towed array behaviour (longer range, left/right ambiguity, speed and turn limits).
+- Sea life and currents.
+- Weather noise at the surface.
+
+**Patches**
+
+- None yet.
+
+## M6 Weapons
+
+**Gameplay updates**
+
+- Torpedoes and fire control.
+- Mission 3: hunt a surface ship guarded by an enemy sub.
+- Switchable right-side panel (mini chart or combat helm).
+
+**Physics updates**
+
+- Torpedo runs and seeker behaviour.
+- Surface ships and escorts with their own noise.
+
+**Patches**
+
+- None yet.
+
+## M7 Threats from above
+
+**Gameplay updates**
+
+- Periscope depth and masts.
+- Occasional satellite position fix (designed now, built later).
+
+**Physics updates**
+
+- Radar detection of masts.
+- Aircraft and sonobuoys hunting the player.
+
+**Patches**
+
+- None yet.
+
+## M8 Map editor
+
+**Gameplay updates**
+
+- Layered map editor; one-file maps players can share; reveal test.
+- Procedurally generated maps from a seed, with fairness checks (objectives reachable, about 15-minute missions).
+
+**Physics updates**
+
+- Generated seafloor from real feature types sized from survey data; water layers within realistic ranges.
+- Chart made from sparse survey soundings, so it’s imperfect.
+- Real seafloor import from a local file.
+
+**Patches**
+
+- None yet.
+
+## M9 Surface ASW hunter (future, approved)
+
+**Gameplay updates**
+
+- Play a surface warship with the same instruments-only screens.
+- Draw a search area and pick a real pattern, plus quick orders (buoy line, attack).
+- Finite bank of sorties, sonobuoys and weapons per mission.
+
+**Physics updates**
+
+- Sonobuoys, dipping sonar and magnetic detectors.
+- Aircraft time on station and fuel limits.
+
+**Patches**
+
+- None yet.
+
+## M10 Under the ice (last)
+
+**Gameplay updates**
+
+- Upward-looking sonar; finding surfacing spots.
+
+**Physics updates**
+
+- Ice canopy, keels (ice ridges hanging below the ice, often 40 m or more) and ice noise; no satellite fixes under ice.
+
+**Patches**
+
+- None yet.
+
+## Later, not yet placed
+
+- Multiplayer: solo first, then co-op (no fixed roles; everyone can use the whole suite), then PvP. Online build separate from the offline builds.
+- Passive ranging without maneuvering (wide-aperture array, multipath).
+- Engine plant (RPM, prop pitch, reactor): Maybe.
