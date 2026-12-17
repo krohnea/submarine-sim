@@ -27,9 +27,10 @@ is contacted only when someone clicks it. The game files never contain the
 form or a link to it: the end of every mission briefing just tells players, in
 plain text, how to find the front page.
 
-**Read about it:** the [design doc](docs/design-doc.md), the
-[simulation plan](docs/simulation-plan.md) (the real-world science behind each
-feature, with sources), the [in-game Manual's text](src/manual/manual.md), the [field guide](docs/field-guide.md) (how to run the
+**Read about it:** the [roadmap](docs/roadmap.md) (what gets built in each
+milestone, M1 to M10), the [design doc](docs/design-doc.md) (what each feature
+is), [physics and sources](docs/physics-and-sources.md) (the real-world science
+behind each feature, with sources), the [in-game Manual's text](src/manual/manual.md), the [field guide](docs/field-guide.md) (how to run the
 submarine) and the [sensor proof](docs/sensor-proof.md) (experiments showing
 the sensors read the real simulation, with screenshots).
 
@@ -68,7 +69,7 @@ This repository holds:
   seafloor chart picture, used by both the game and the debug map.
 
 The [design doc](docs/design-doc.md) is the source of truth for what the game
-should become. The files in `docs/` are snapshots of the project's working
+should become, and the [roadmap](docs/roadmap.md) for the order it is built in. The files in `docs/` are snapshots of the project's working
 documents (copied by hand, so they may lag behind).
 
 ## How the code is organised
