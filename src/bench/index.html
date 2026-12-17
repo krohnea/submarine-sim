@@ -564,6 +564,10 @@
             </div>
             <div id="knobs"></div>
             <h3>Save settings</h3>
+            <p class="hint" style="margin-top: 0">
+              The bench remembers nothing: closing or reloading the page puts both sets back to the game's values. Save
+              settings, then copy the text or download it, to keep them.
+            </p>
             <label class="muted" for="tuning-note">Note to go with them (optional)</label>
             <textarea id="tuning-note" rows="2" placeholder="e.g. B sounds more natural on the pass-by test"></textarea>
             <div class="row" style="margin-top: 6px">
@@ -582,7 +586,7 @@
           <div role="tabpanel" id="panel-tests" aria-labelledby="tab-tests" hidden>
             <p class="hint" style="margin-top: 0">
               Run a test, listen, then mark it. Each test sets up the scene, starts the clock at its own speed and makes
-              its changes on a timer. Marks and comments are kept in this browser until you clear them.
+              its changes on a timer. Marks and comments are not saved: export them before you close or reload the page.
             </p>
             <div id="tests"></div>
             <div class="row" style="margin-top: 6px">

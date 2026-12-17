@@ -250,8 +250,11 @@ one contact:
   what you should hear, with the numbers the simulation predicts. Mark each
   Pass or Fail with a comment and export the checklist as text.
 
-The tuning sets and test marks are kept in the browser's own storage
-(localStorage) only. Like every page here, it makes no network connections.
+The bench remembers nothing: the tuning sets and test marks live only in
+memory while the page is open, and nothing is written to your computer (no
+browser storage, no cookies). To keep them, use Save settings or Export
+results, then Copy text or Download as a file. Like every page here, it makes
+no network connections.
 `tests/audio-bench.test.ts` checks the bench, including that each test's
 promised effect really happens in the simulation.
 

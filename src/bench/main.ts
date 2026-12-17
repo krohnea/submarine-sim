@@ -15,8 +15,12 @@
  *      about 10 times a second sends the latest audio picture to the sound
  *      engine and refreshes the numbers panel.
  *
- *   Saved in this browser only (localStorage, never sent anywhere): the
- *   tuning sets A and B, and the tests' Pass/Fail marks and comments.
+ *   Remembers nothing: the tuning sets A and B and the tests' Pass/Fail
+ *   marks and comments live only in memory while the page is open, and are
+ *   gone when it is closed or reloaded. Nothing is written to the computer
+ *   (no browser storage, no cookies). To keep them, the player uses Save
+ *   settings / Export results, then Copy text or Download as a file: the
+ *   only ways anything leaves the page, and only when clicked.
  *   This page never connects to the internet.
  */
 
@@ -55,24 +59,6 @@ const byId = <T extends HTMLElement>(id: string) => {
   return el as T;
 };
 const pad3 = (deg: number) => String(Math.round(normalizeHeading(deg)) % 360).padStart(3, "0");
-/** Keys for what this page keeps in the browser's own storage. */
-const STORE = { tuning: "audio-bench-tuning-v1", results: "audio-bench-results-v1" };
-
-function load<T>(key: string, fallback: T): T {
-  try {
-    const text = localStorage.getItem(key);
-    return text ? (JSON.parse(text) as T) : fallback;
-  } catch {
-    return fallback;
-  }
-}
-function save(key: string, value: unknown): void {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // Storage can be switched off in the browser; the bench still works, it just won't remember.
-  }
-}
 
 // ---- the world and the displays ----------------------------------------------------
 
@@ -348,16 +334,11 @@ function logLine(text: string): void {
 
 // ---- Tuning tab: knobs, A/B, save ------------------------------------------------------
 
-const savedTuning = load<{ A: TuningSet; B: TuningSet; active: "A" | "B" }>(STORE.tuning, {
+// Both sets start at the game's values every time the page opens (kept in memory only).
+const tuning: { A: TuningSet; B: TuningSet; active: "A" | "B" } = {
   A: { ...GAME_DEFAULTS },
   B: { ...GAME_DEFAULTS },
   active: "A",
-});
-// Fill in any knob added since the sets were saved.
-const tuning = {
-  A: { ...GAME_DEFAULTS, ...savedTuning.A },
-  B: { ...GAME_DEFAULTS, ...savedTuning.B },
-  active: savedTuning.active === "B" ? ("B" as const) : ("A" as const),
 };
 const knobInputs = new Map<string, { input: HTMLInputElement; output: HTMLElement; name: HTMLElement }>();
 for (const knob of TUNING_KNOBS) {
@@ -406,7 +387,6 @@ function useTuning(): void {
   }
   byId("editing-set").textContent = tuning.active;
   byId("copy-set").textContent = `Copy to ${tuning.active === "A" ? "B" : "A"}`;
-  save(STORE.tuning, tuning);
 }
 function flipTuning(to?: "A" | "B"): void {
   tuning.active = to ?? (tuning.active === "A" ? "B" : "A");
@@ -459,7 +439,8 @@ byId("save-tuning").addEventListener("click", () =>
 
 // ---- Tests tab -------------------------------------------------------------------------
 
-const results = load<Record<string, TestResult>>(STORE.results, {});
+/** Pass/Fail marks and comments, in memory only (gone when the page closes). */
+const results: Record<string, TestResult> = {};
 let runningTest: string | null = null;
 let pendingSteps: TestStep[] = [];
 /** Each test's box and buttons on the page. */
@@ -512,17 +493,14 @@ for (const test of LISTENING_TESTS) {
   run.addEventListener("click", () => runTest(test.id));
   pass.addEventListener("click", () => {
     result().verdict = result().verdict === "pass" ? "" : "pass";
-    save(STORE.results, results);
     refreshTests();
   });
   fail.addEventListener("click", () => {
     result().verdict = result().verdict === "fail" ? "" : "fail";
-    save(STORE.results, results);
     refreshTests();
   });
   comment.addEventListener("input", () => {
     result().comment = comment.value;
-    save(STORE.results, results);
   });
 }
 
@@ -574,7 +552,6 @@ byId("clear-tests").addEventListener("click", () => {
   }
   clearArmed = 0;
   for (const key of Object.keys(results)) delete results[key];
-  save(STORE.results, results);
   for (const ta of byId("tests").querySelectorAll("textarea")) ta.value = "";
   button.textContent = "Clear all marks";
   refreshTests();
