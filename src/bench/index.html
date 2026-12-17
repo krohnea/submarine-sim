@@ -563,43 +563,21 @@
               <button type="button" id="reset-set">Reset to game values</button>
             </div>
             <div id="knobs"></div>
-            <h3>Save settings</h3>
-            <p class="hint" style="margin-top: 0">
-              The bench remembers nothing: closing or reloading the page puts both sets back to the game's values. Save
-              settings, then copy the text or download it, to keep them.
+            <p class="hint">
+              The bench remembers nothing and has no save: closing or reloading the page puts both sets back to the
+              game's values.
             </p>
-            <label class="muted" for="tuning-note">Note to go with them (optional)</label>
-            <textarea id="tuning-note" rows="2" placeholder="e.g. B sounds more natural on the pass-by test"></textarea>
-            <div class="row" style="margin-top: 6px">
-              <button type="button" id="save-tuning" class="primary">Save settings</button>
-            </div>
-            <div id="tuning-out" hidden>
-              <textarea id="tuning-report" rows="9" readonly></textarea>
-              <div class="row">
-                <button type="button" id="copy-tuning">Copy text</button>
-                <button type="button" id="download-tuning">Download as a file</button>
-                <span class="muted" id="tuning-status"></span>
-              </div>
-            </div>
           </div>
 
           <div role="tabpanel" id="panel-tests" aria-labelledby="tab-tests" hidden>
             <p class="hint" style="margin-top: 0">
               Run a test, listen, then mark it. Each test sets up the scene, starts the clock at its own speed and makes
-              its changes on a timer. Marks and comments are not saved: export them before you close or reload the page.
+              its changes on a timer. Marks and comments are not saved anywhere: they are gone when you close or reload
+              the page.
             </p>
             <div id="tests"></div>
             <div class="row" style="margin-top: 6px">
-              <button type="button" id="export-tests" class="primary">Export results</button>
               <button type="button" id="clear-tests">Clear all marks</button>
-            </div>
-            <div id="tests-out" hidden>
-              <textarea id="tests-report" rows="9" readonly></textarea>
-              <div class="row">
-                <button type="button" id="copy-tests">Copy text</button>
-                <button type="button" id="download-tests">Download as a file</button>
-                <span class="muted" id="tests-status"></span>
-              </div>
             </div>
           </div>
         </section>

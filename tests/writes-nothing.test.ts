@@ -4,9 +4,10 @@
  * Plain-language summary:
  *   Standing rule: the game and the developer tools never store anything on
  *   the player's computer on their own (no browser storage, no cookies).
- *   The only way anything is saved is a download the player clicks. This
- *   test reads every source file in src/ and fails if one uses the
- *   browser's storage (localStorage, sessionStorage, IndexedDB) or cookies.
+ *   There is no save or export either (Austin, 2026-12-17): no downloads
+ *   and no copying to the clipboard. This test reads every source file in
+ *   src/ and fails if one uses the browser's storage (localStorage,
+ *   sessionStorage, IndexedDB), cookies, file downloads or the clipboard.
  */
 
 import { test } from "node:test";
@@ -25,8 +26,9 @@ async function filesUnder(folder: string): Promise<string[]> {
   return out;
 }
 
-test("no page stores anything on the player's computer by itself (no browser storage or cookies)", async () => {
-  const banned = /\b(localStorage|sessionStorage|indexedDB|document\.cookie)\b/;
+test("no page stores or exports anything (no browser storage, cookies, downloads or clipboard)", async () => {
+  const banned =
+    /\b(localStorage|sessionStorage|indexedDB|document\.cookie|createObjectURL|clipboard)\b|\.download\s*=/;
   const offenders: string[] = [];
   for (const file of await filesUnder("src")) {
     const lines = (await readFile(file, "utf8")).split("\n");
@@ -34,5 +36,5 @@ test("no page stores anything on the player's computer by itself (no browser sto
       if (banned.test(line)) offenders.push(`${file}:${i + 1}: ${line.trim()}`);
     });
   }
-  assert.deepEqual(offenders, [], "Use an explicit, player-clicked download instead:\n" + offenders.join("\n"));
+  assert.deepEqual(offenders, [], "Pages must not store or export anything:\n" + offenders.join("\n"));
 });

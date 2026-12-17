@@ -5,7 +5,7 @@
  *   Each test is a short scene: a starting set-up, a few changes that happen
  *   on a timer (in game seconds), and a note on what you SHOULD hear if the
  *   sound is right. You listen, then mark it Pass or Fail with a comment.
- *   The results can be exported as a checklist and handed back.
+ *   Marks are kept only while the page is open; there is no save or export.
  *
  *   The "should hear" notes describe what the game's physics predicts (see
  *   src/sensors/sonar-audio-model.ts and acoustics.ts), with the numbers,
@@ -237,19 +237,4 @@ export const LISTENING_TESTS: ListeningTest[] = [
 export interface TestResult {
   verdict: "pass" | "fail" | "";
   comment: string;
-}
-
-/** The results as a plain-text checklist, for "Export results". */
-export function resultsChecklist(results: Record<string, TestResult>, version: string): string {
-  const lines = [`Audio test bench: listening test results (game ${version})`, ""];
-  for (const t of LISTENING_TESTS) {
-    const r = results[t.id] ?? { verdict: "", comment: "" };
-    const box = r.verdict === "pass" ? "[x] PASS" : r.verdict === "fail" ? "[!] FAIL" : "[ ] not marked";
-    lines.push(`${box}  ${t.title}`);
-    if (r.comment.trim()) lines.push(`      Comment: ${r.comment.trim()}`);
-  }
-  const passed = LISTENING_TESTS.filter((t) => results[t.id]?.verdict === "pass").length;
-  const failed = LISTENING_TESTS.filter((t) => results[t.id]?.verdict === "fail").length;
-  lines.push("", `${passed} passed, ${failed} failed, ${LISTENING_TESTS.length - passed - failed} not marked.`);
-  return lines.join("\n");
 }
