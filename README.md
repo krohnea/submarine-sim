@@ -5,15 +5,15 @@ is a real, simulated 3D ocean. Players never see it; sensors read from it.
 
 **Play it in your browser:** https://krohnea.github.io/submarine-sim/ (the
 front page always has the current version, a Play button and both
-downloads). Version 0.3.4, released 2026-12-17. Two builds of the same
+downloads). Version 0.3.5, released 2026-12-17. Two builds of the same
 game, both a single file that never connects to the internet:
 
 - **Standard font** (recommended; IBM Plex Sans built in, looks the same
   everywhere; the front page's Play now button opens it):
-  https://krohnea.github.io/submarine-sim/submarine-sonar-missions-v0.3.4-offline-standard-font.html
+  https://krohnea.github.io/submarine-sim/submarine-sonar-missions-v0.3.5-offline-standard-font.html
 - **Lite** (smallest, uses your computer's own fonts; for sharing the game as
   plain text and saving it as .html):
-  https://krohnea.github.io/submarine-sim/submarine-sonar-missions-v0.3.4-offline-lite.html
+  https://krohnea.github.io/submarine-sim/submarine-sonar-missions-v0.3.5-offline-lite.html
 
 A future online (multiplayer) build will be named `...-online.html`.
 (developer tools, with spoilers: the **Proofing and testing suite**,
@@ -51,7 +51,15 @@ This repository holds:
   depth and tide), a detailed chart and the helm (compass, rudder dial,
   engine, depth orders and planes); and a small chart always on the right.
   On wide screens (1200 px and up) everything fits in the window without
-  scrolling; on narrower screens and phones the panels stack.
+  scrolling, down to windows about 520 px tall (e.g. a laptop with Windows
+  display scaling at 150%); on narrower screens and phones the panels stack.
+  The wide layout follows proportion rules rather than fixed sizes: the open
+  tab's display gets first claim on the space; the small chart takes at most
+  a third of the width; on the Active sonar tab the controls sit beside the
+  scope when the tab is wider than tall; short windows get smaller gaps and
+  buttons; each tab's "How to read ..." help line opens to the full
+  explanation. Layout checks: 1280x560 up to 2560x1340, every tab, both
+  builds, no page scroll.
 
 - **The hidden world** (`src/world/`): the simulated ocean and submarines.
 - **The sensors** (`src/sensors/`): the only way player screens learn anything
@@ -263,7 +271,7 @@ You need [Node.js](https://nodejs.org) 22 or newer. In a terminal, in this folde
 ## How the website updates (publishing)
 
 The game is published free with GitHub Pages at
-https://krohnea.github.io/submarine-sim/submarine-sonar-missions-v0.3.4-offline-standard-font.html
+https://krohnea.github.io/submarine-sim/submarine-sonar-missions-v0.3.5-offline-standard-font.html
 and ...-offline-lite.html (the file name carries the version, so those addresses change with each
 release). The front page, https://krohnea.github.io/submarine-sim/, is
 built from `src/site/index.html` and always points to the current files,
