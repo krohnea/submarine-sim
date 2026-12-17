@@ -6,7 +6,7 @@
  *   the "drive past" and "hide behind terrain" shortcuts put the contact
  *   where they say; that the change buttons respect what a vessel can do (a
  *   ship can't dive); that the tuning knobs really change the live sound
- *   settings and that the saved report lists the changes; and that each
+ *   settings and the game's values come back; and that each
  *   guided listening test runs and the key effect its "you should hear" note
  *   promises really happens in the simulation (cavitation, the layer step,
  *   the terrain block, the Doppler drop as a ship passes).
@@ -17,8 +17,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CONTACT_ID, CONTACT_TYPES, DEFAULT_SETUP, benchMission, benchScenario } from "../src/bench/bench-setup.ts";
 import { BENCH_COMMANDS, drivePastPlacement, findTerrainSpot, runCommand } from "../src/bench/commands.ts";
-import { LISTENING_TESTS, resultsChecklist } from "../src/bench/listening-tests.ts";
-import { GAME_DEFAULTS, TUNING_KNOBS, applyLive, changedKnobs, readLive, settingsReport } from "../src/bench/tuning.ts";
+import { LISTENING_TESTS } from "../src/bench/listening-tests.ts";
+import { GAME_DEFAULTS, TUNING_KNOBS, applyLive, changedKnobs, readLive } from "../src/bench/tuning.ts";
 import { Game } from "../src/game/game.ts";
 import { SOUND_ENGINE } from "../src/game/sonar-audio.ts";
 import { listenScene, SONAR_AUDIO } from "../src/sensors/sonar-audio-model.ts";
@@ -158,7 +158,7 @@ test("listening tests: the effects the notes promise really happen", () => {
   assert.ok(early > 1.002 && pass.heard().doppler < 0.999);
 });
 
-test("tuning knobs change the live sound settings, and the report lists the changes", () => {
+test("tuning knobs change the live sound settings, and the game's values come back", () => {
   try {
     assert.deepEqual(readLive(), GAME_DEFAULTS);
     const b = { ...GAME_DEFAULTS, "model.earPenaltyDb": 10, "engine.toneShift": 2 };
@@ -169,10 +169,6 @@ test("tuning knobs change the live sound settings, and the report lists the chan
       changedKnobs(b).map((k) => k.id),
       ["model.earPenaltyDb", "engine.toneShift"],
     );
-    const report = settingsReport({ A: { ...GAME_DEFAULTS }, B: b }, "B", "B is clearer");
-    assert.match(report, /Set A: same as the game/);
-    assert.match(report, /Ear penalty: 18 dB -> 10 dB {3}\(SONAR_AUDIO\.earPenaltyDb\)/);
-    assert.match(report, /Note: B is clearer/);
     for (const k of TUNING_KNOBS) {
       assert.ok(GAME_DEFAULTS[k.id] >= k.min && GAME_DEFAULTS[k.id] <= k.max, `${k.id} game value inside its range`);
     }
@@ -180,14 +176,4 @@ test("tuning knobs change the live sound settings, and the report lists the chan
     applyLive(GAME_DEFAULTS);
   }
   assert.equal(SONAR_AUDIO.earPenaltyDb, GAME_DEFAULTS["model.earPenaltyDb"]);
-});
-
-test("the results checklist marks passes, fails and comments", () => {
-  const text = resultsChecklist(
-    { "pass-by": { verdict: "pass", comment: "drop heard" }, layer: { verdict: "fail", comment: "" } },
-    "9.9.9",
-  );
-  assert.match(text, /\[x\] PASS {2}Merchant ship passes ahead at 800 m\n {6}Comment: drop heard/);
-  assert.match(text, /\[!\] FAIL {2}Contact dives below the layer/);
-  assert.match(text, /1 passed, 1 failed, 9 not marked\./);
 });
