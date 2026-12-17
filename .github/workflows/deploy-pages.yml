@@ -8,17 +8,18 @@
 #        so a broken game never replaces the working one),
 #     3. build the front page and the game in its two offline builds (standard font, with the
 #        font built in: dist/submarine-sonar-missions-v<version>-offline-standard-font.html,
-#        and lite: -offline-lite.html; version from package.json), the debug
-#        map (dist/debug.html) and the audio test bench (dist/audio-bench.html),
+#        and lite: -offline-lite.html; version from package.json), and the
+#        Proofing and testing suite (dist/proof-suite.html: world map, audio
+#        test bench and the list of tests, one tab each),
 #     4. publish them as the website: the front page (dist/index.html,
 #        version, Play button and which file to pick) at the main address,
-#        each game build under its own file name, the debug map at
-#        /debug.html and the audio test bench at /audio-bench.html.
+#        each game build under its own file name, and the suite at
+#        /proof-suite.html.
 #   You can also start it by hand: GitHub > Actions tab > "Deploy game to
 #   GitHub Pages" > "Run workflow".
 #
-#   The debug map shows where everything hidden is, so it is a spoiler for
-#   the missions. It is published on purpose, at its own address, for anyone
+#   The suite's World map shows where everything hidden is, so it is a
+#   spoiler for the missions. It is published on purpose, at its own address, for anyone
 #   curious about how the hidden world works.
 
 name: Deploy game to GitHub Pages
@@ -53,8 +54,8 @@ jobs:
       - run: npm run check
       - run: npm test
       - run: npm run build
-      # Put the game, the debug map and the audio test bench into the folder that becomes the website.
-      - run: mkdir -p _site && cp dist/index.html dist/submarine-sonar-missions-v*-offline-*.html dist/debug.html dist/audio-bench.html _site/
+      # Put the front page, the game and the Proofing and testing suite into the folder that becomes the website.
+      - run: mkdir -p _site && cp dist/index.html dist/submarine-sonar-missions-v*-offline-*.html dist/proof-suite.html _site/
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

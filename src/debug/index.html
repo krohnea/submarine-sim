@@ -105,6 +105,16 @@
         padding: 0 12px;
         cursor: pointer;
       }
+      .map-pick select {
+        font: inherit;
+        font-size: 14px;
+        color: var(--ink);
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        min-height: 40px;
+        padding: 0 8px;
+      }
       button[aria-pressed="true"] {
         background: var(--ink);
         color: var(--bg);
@@ -263,10 +273,16 @@
         <h1>Hidden ocean: developer debug map</h1>
         <p class="note">
           <strong>Developer view.</strong> This shows the true world. Players never see it; they get only instruments.
-          <a href="audio-bench.html" style="color: var(--clear)">Audio test bench</a>: test the sonar sound with one contact.
         </p>
       </div>
       <div class="controls" role="group" aria-label="Time controls">
+        <label class="map-pick"
+          >Map
+          <select id="scenario" title="Which mission's hidden world to show (starts it afresh)">
+            <option value="treasure">Mission 1: sunken ship</option>
+            <option value="circling" selected>Mission 2: circling sub</option>
+          </select></label
+        >
         <span class="clock" id="clock" title="Simulated time since start">0:00:00</span>
         <button id="pause" type="button">Pause</button>
         <button type="button" data-speed="1" title="Real time">1×</button>
@@ -403,6 +419,8 @@
             <dd id="env-ambient"></dd>
             <dt>Current</dt>
             <dd id="env-current"></dd>
+            <dt>Tide</dt>
+            <dd id="env-tide"></dd>
             <dt>Sonic layer</dt>
             <dd id="env-sld"></dd>
             <dt>Seafloor</dt>
