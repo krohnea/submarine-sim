@@ -18,9 +18,8 @@
  *   Remembers nothing: the tuning sets A and B and the tests' Pass/Fail
  *   marks and comments live only in memory while the page is open, and are
  *   gone when it is closed or reloaded. Nothing is written to the computer
- *   (no browser storage, no cookies). To keep them, the player uses Save
- *   settings / Export results, then Copy text or Download as a file: the
- *   only ways anything leaves the page, and only when clicked.
+ *   (no browser storage, no cookies, no downloads), and there is no save or
+ *   export: a scene is reproduced from its set-up or listening test instead.
  *   This page never connects to the internet.
  */
 
@@ -44,14 +43,8 @@ import {
   type ContactTypeId,
 } from "./bench-setup.ts";
 import { BENCH_COMMANDS, runCommand, type BenchContext } from "./commands.ts";
-import {
-  LISTENING_TESTS,
-  resultsChecklist,
-  type ListenAim,
-  type TestResult,
-  type TestStep,
-} from "./listening-tests.ts";
-import { GAME_DEFAULTS, TUNING_KNOBS, applyLive, changedKnobs, settingsReport, type TuningSet } from "./tuning.ts";
+import { LISTENING_TESTS, type ListenAim, type TestResult, type TestStep } from "./listening-tests.ts";
+import { GAME_DEFAULTS, TUNING_KNOBS, applyLive, changedKnobs, type TuningSet } from "./tuning.ts";
 
 const byId = <T extends HTMLElement>(id: string) => {
   const el = document.getElementById(id);
@@ -404,39 +397,6 @@ byId("reset-set").addEventListener("click", () => {
   useTuning();
 });
 
-/** Show a report in its box, with Copy and Download buttons. */
-function showReport(prefix: "tuning" | "tests", text: string, fileName: string): void {
-  byId(`${prefix}-out`).hidden = false;
-  byId<HTMLTextAreaElement>(`${prefix}-report`).value = text;
-  byId(`${prefix}-status`).textContent = "";
-  byId(`copy-${prefix}`).onclick = async () => {
-    try {
-      await navigator.clipboard.writeText(text);
-      byId(`${prefix}-status`).textContent = "Copied.";
-    } catch {
-      byId<HTMLTextAreaElement>(`${prefix}-report`).select();
-      byId(`${prefix}-status`).textContent = "Selected: press Ctrl+C (Cmd+C on a Mac) to copy.";
-    }
-  };
-  byId(`download-${prefix}`).onclick = () => {
-    // Made in the page itself and saved by the browser: nothing is sent anywhere.
-    const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = fileName;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1_000);
-    byId(`${prefix}-status`).textContent = `Saved as ${fileName} in your downloads.`;
-  };
-}
-byId("save-tuning").addEventListener("click", () =>
-  showReport(
-    "tuning",
-    settingsReport(tuning, tuning.active, byId<HTMLTextAreaElement>("tuning-note").value),
-    "audio-tuning-settings.txt",
-  ),
-);
-
 // ---- Tests tab -------------------------------------------------------------------------
 
 /** Pass/Fail marks and comments, in memory only (gone when the page closes). */
@@ -536,9 +496,6 @@ function refreshTests(): void {
     t.fail.setAttribute("aria-pressed", String(verdict === "fail"));
   }
 }
-byId("export-tests").addEventListener("click", () =>
-  showReport("tests", resultsChecklist(results, "__GAME_VERSION__"), "audio-listening-tests.txt"),
-);
 // Clearing needs a second press within 5 seconds, so marks are never lost to a slip.
 let clearArmed = 0;
 byId("clear-tests").addEventListener("click", () => {

@@ -239,22 +239,23 @@ one contact:
 - **Tuning** (`tuning.ts`): 14 knobs for the settings behind the sound
   (`SONAR_AUDIO` in `src/sensors/sonar-audio-model.ts`, `SOUND_ENGINE` in
   `src/game/sonar-audio.ts`), changed live. Two complete sets, A and B, can
-  be flipped between (X key). **Save settings** gives a text report of every
-  change from the game's values, with the code name to change, to copy or
-  download. The knobs affect the sound only, never the displays, and the game
+  be flipped between (X key); hovering over A or B says how many knobs differ
+  from the game. The knobs affect the sound only, never the displays, and the game
   itself is never changed by the bench.
 - **Tests** (`listening-tests.ts`): 11 guided listening tests (own noise,
   steady sub, ship passing, cavitation, the layer, terrain, fishing boat and
   merchant speed changes, the listening beam, baffles, ping and echo). Each
   sets up a scene, runs it at its own speed, makes timed changes, and says
   what you should hear, with the numbers the simulation predicts. Mark each
-  Pass or Fail with a comment and export the checklist as text.
+  Pass or Fail with a comment while you listen.
 
 The bench remembers nothing: the tuning sets and test marks live only in
 memory while the page is open, and nothing is written to your computer (no
-browser storage, no cookies). To keep them, use Save settings or Export
-results, then Copy text or Download as a file. Like every page here, it makes
-no network connections.
+browser storage, no cookies, no downloads). There is no save or export
+anywhere: a scene is reproduced from its set-up or listening test instead.
+`tests/writes-nothing.test.ts` checks that no page uses browser storage,
+cookies, downloads or the clipboard. Like every page here, it makes no
+network connections.
 `tests/audio-bench.test.ts` checks the bench, including that each test's
 promised effect really happens in the simulation.
 

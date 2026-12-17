@@ -1,6 +1,5 @@
 /**
- * tuning.ts — the audio test bench's tuning knobs, A/B setting sets and
- * "Save settings" report.
+ * tuning.ts — the audio test bench's tuning knobs and A/B setting sets.
  *
  * Plain-language summary:
  *   The sound depends on a handful of settings: some in the listening model
@@ -13,10 +12,8 @@
  *   A/B: the bench keeps two complete sets of settings, A and B. Only the
  *   active set is live; flipping between them lets you compare by ear.
  *
- *   Save settings: produces a short text report listing every setting that
- *   differs from the game's current values, for both sets, which can be
- *   handed back to be built into the game. The game itself is never
- *   changed by the bench.
+ *   Nothing is saved or exported: both sets start at the game's values each
+ *   time the page opens. The game itself is never changed by the bench.
  *
  *   These knobs change the SOUND only. The waterfall and narrowband
  *   displays have their own settings and are not affected.
@@ -201,27 +198,4 @@ export const GAME_DEFAULTS: Readonly<TuningSet> = Object.freeze(readLive());
 /** Knobs in `set` whose values differ from the game's own. */
 export function changedKnobs(set: TuningSet): TuningKnob[] {
   return TUNING_KNOBS.filter((k) => Math.abs(set[k.id] - GAME_DEFAULTS[k.id]) > 1e-9);
-}
-
-const show = (knob: TuningKnob, value: number) =>
-  `${Number(value.toFixed(4))}${knob.unit && knob.unit !== "×" ? " " + knob.unit : knob.unit}`;
-
-/**
- * The "Save settings" report: plain text listing, for set A and set B,
- * every setting that differs from the game, with the code name to change.
- */
-export function settingsReport(sets: { A: TuningSet; B: TuningSet }, active: "A" | "B", note = ""): string {
-  const lines = ["Audio test bench: tuning settings", `Live set when saved: ${active}`];
-  if (note.trim()) lines.push(`Note: ${note.trim()}`);
-  for (const name of ["A", "B"] as const) {
-    const changed = changedKnobs(sets[name]);
-    lines.push("", `Set ${name}: ${changed.length ? `${changed.length} change(s) from the game` : "same as the game"}`);
-    for (const k of changed) {
-      const [where, key] = k.id.split(".");
-      const code = `${where === "model" ? "SONAR_AUDIO" : "SOUND_ENGINE"}.${key}`;
-      lines.push(`  - ${k.label}: ${show(k, GAME_DEFAULTS[k.id])} -> ${show(k, sets[name][k.id])}   (${code})`);
-    }
-  }
-  lines.push("", "Machine-readable copy:", JSON.stringify({ active, A: sets.A, B: sets.B }));
-  return lines.join("\n");
 }
