@@ -167,7 +167,7 @@ A brand-new player should be able to learn everything inside the game, with no p
 6. **Sound field guide.** A reference library where players can hear and see examples: a whale, a fishing boat, a sub's propeller, a rock echo, a metal echo.
 7. **Optional hints.** A "crew member" can point things out ("Contact on bearing 090, sounds mechanical"). Hints can be turned down or off as players improve.
 
-**In-game field guide.** The [Submarine Field Guide](field-guide.md) becomes a manual the player can open at any time, even mid-mission, from a button on the control panel. Its Quick hints feed the crew hints and loading-screen tips.
+**In-game Manual.** The player's guide is the in-game Manual ([its text](../src/manual/manual.md)), which the player can open at any time, even mid-mission, with the Manual button or H. It absorbed the earlier Submarine Field Guide, including its Quick hints, which can also feed crew hints and loading-screen tips.
 
 **In the prototype (step 3):** every display and control gets a hover label, plus a short on-screen guide explaining the mission and how to read the waterfall display. The rest comes later.
 
