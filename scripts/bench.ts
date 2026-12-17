@@ -9,7 +9,7 @@
 
 import { PassiveSonar } from "../src/sensors/passive-sonar.ts";
 import { ActiveSonar, type PingSettings } from "../src/sensors/active-sonar.ts";
-import { CIRCLING_SUB_SCENARIO, TREASURE_HUNT_SCENARIO, World } from "../src/world/index.ts";
+import { CIRCLING_SUB_SCENARIO, TREASURE_HUNT_SCENARIO, World, tracePropagation } from "../src/world/index.ts";
 
 const time = (fn: () => void): number => {
   const start = performance.now();
@@ -38,8 +38,31 @@ console.log(
 );
 const rangeKm = world.soundPath(player, enemy).horizontalRange / 1000;
 console.log(
-  `Sound-path check (${rangeKm.toFixed(1)} km, incl. terrain walk): ${((pathMs / queries) * 1000).toFixed(1)} microseconds each`,
+  `Sound-path check, reusing the kept trace (${rangeKm.toFixed(1)} km): ${((pathMs / queries) * 1000).toFixed(1)} microseconds each`,
 );
+// A fresh trace: the fan of bent paths, done when an end has moved enough.
+const traces = 50;
+const traceMs = time(() => {
+  for (let i = 0; i < traces; i++) {
+    tracePropagation(
+      world.terrain,
+      world.waterField,
+      world.surface.waveHeightM,
+      world.timeSeconds,
+      enemy,
+      player,
+    ).lossDb(950);
+  }
+});
+console.log(`Tracing the bent sound paths afresh (${rangeKm.toFixed(1)} km): ${(traceMs / traces).toFixed(1)} ms each`);
+const before = world.propagation.traces;
+world.advance(600);
+for (let i = 0; i < 6000; i++) {
+  // what the game asks every sweep, over 10 simulated minutes
+  if (i % 10 === 0) world.advance(1);
+  world.soundPath(player, enemy);
+}
+console.log(`Re-traces needed for one contact over 10 simulated minutes: ${world.propagation.traces - before}`);
 
 const sonar = new PassiveSonar(world, "player");
 const sweeps = 1_000;

@@ -16,11 +16,14 @@
  *   Each line of that budget is worked out below from the hidden world.
  *
  *   Which numbers are textbook and which are tuned:
- *     - spreading loss (20 log r), sea absorption (Thorp's formula) and the
- *       sea-noise curves are standard textbook physics
- *     - the extra loss across the layer and behind terrain, and the gains of
- *       our sonar, are simplified single numbers, tuned so the 24 km map
- *       plays at a good pace. They are all in ACOUSTICS so they're easy to tune.
+ *     - transmission loss comes from tracing real bent sound paths through
+ *       the hidden water (src/world/rays.ts and propagation.ts): spreading,
+ *       bending through the layers, bounces off the seafloor and surface,
+ *       ridges in the way, and sea absorption (Thorp's formula)
+ *     - the sea-noise curves are standard textbook physics
+ *     - the gains of our sonar are simplified single numbers, tuned so the
+ *       24 km map plays at a good pace. They are all in ACOUSTICS so they're
+ *       easy to tune. The physics itself is never tuned for gameplay.
  */
 
 import type { SoundPathInfo, World } from "../world/index.ts";
@@ -29,10 +32,6 @@ export const ACOUSTICS = {
   /** Our sonar listens over this band of pitches (hertz). */
   bandLowHz: 300,
   bandHighHz: 3000,
-  /** Extra loss when one sub is above the layer and the other below it. */
-  acrossLayerLossDb: 10,
-  /** Extra loss when the seafloor blocks the straight path (some sound still bends around). */
-  terrainShadowLossDb: 20,
   /** How much a hull-mounted listening array favours the direction it listens in. */
   arrayGainDb: 23,
   /** Gain from averaging the sound over a couple of seconds. */
@@ -59,19 +58,15 @@ export function addDecibels(...levels: number[]): number {
   return 10 * Math.log10(power);
 }
 
-/** Centre of the listening band, used for absorption. */
-const BAND_CENTRE_KHZ = Math.sqrt(ACOUSTICS.bandLowHz * ACOUSTICS.bandHighHz) / 1000;
+/** Centre of the listening band (Hz), the pitch broadband losses are worked out at. */
+export const BAND_CENTRE_HZ = Math.sqrt(ACOUSTICS.bandLowHz * ACOUSTICS.bandHighHz);
 
 /**
- * Transmission loss (dB) along a path: spreading + absorption + layer + terrain.
- * Spherical spreading (20 log r) is the textbook value for open water.
+ * Transmission loss (dB) along a path at a pitch (default: the centre of our
+ * listening band), from the traced bent sound paths.
  */
-export function transmissionLossDb(path: SoundPathInfo): number {
-  const range = Math.max(1, path.slantRange);
-  let loss = 20 * Math.log10(range) + (thorpAbsorptionDbPerKm(BAND_CENTRE_KHZ) * range) / 1000;
-  if (path.acrossLayer) loss += ACOUSTICS.acrossLayerLossDb;
-  if (path.terrain.blocked) loss += ACOUSTICS.terrainShadowLossDb;
-  return loss;
+export function transmissionLossDb(path: SoundPathInfo, frequencyHz: number = BAND_CENTRE_HZ): number {
+  return path.propagation.lossDb(frequencyHz);
 }
 
 /**

@@ -225,7 +225,7 @@ const contactCommands: BenchCommand[] = [
     id: "contact-deep",
     who: "contact",
     label: `Go deep (${BELOW_LAYER_DEPTH} m)`,
-    hint: "Crossing the layer: if you're above it, the contact fades by about 10 dB as it goes below.",
+    hint: "Crossing the layer: if you're above it and a few km away, the contact fades as it goes below (bent sound paths leave a shadow under the layer). Up close the layer hides little.",
     available: (ctx) => isSub(ctx.contact),
     run: (ctx) => setDepth(ctx.contact, BELOW_LAYER_DEPTH) + " (below the layer)",
   },

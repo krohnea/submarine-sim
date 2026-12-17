@@ -15,6 +15,8 @@ Yes. Every sensor in the game takes its readings from the hidden simulated ocean
 
 **Update, 17 Dec 2026 (version 0.3.3):** all **86 of 86** automated tests pass. Both problems found on 10 December are fixed and tested. Everything built since (narrowband, sound, civilian ships, the pressure depth gauge, tides, the listening sector, the map edge) has its own proof below, with steps to check it yourself in the **Proofing and testing suite**. Every test is explained in plain language at the bottom. The sections from 10 December are kept as they were written.
 
+**Update, 17 Dec 2026 (version 0.4.0):** all **97 of 97** automated tests pass. Sound now bends, bounces and scatters through the water instead of travelling in straight lines (proofs 19 to 26), and the suite has a new **Sound paths** tab to see it.
+
 ## How the game is built
 
 The program has three layers, and information only flows one way: **hidden world → sensors → your screens**.
@@ -183,10 +185,11 @@ The suite is one developer page that holds every proofing tool as a tab. Players
 | Tab | What it shows | Use it to check |
 | --- | --- | --- |
 | World map | The hidden truth from above and side-on: seafloor, every vessel and its trail, wrecks, rocks missing from the chart (dashed yellow rings), the sound line between the subs, the water layers, and true numbers for everything. A **Map** menu switches between Mission 1 (wreck and rocks, no enemy) and Mission 2 (circling sub). Hovering gives the true depth beside the chart depth plus the tide. | Where things really are, true depths, tide, map edge, traffic movement |
+| Sound paths | A side-on slice of the ocean along any line: how sound energy spreads from a source, the bent sound paths, the seafloor coloured by material, the layer, and the sound-speed profiles. Controls for map (Mission 1, Mission 2, Deep test), line, source depth, pitch, mission time and sea state. Click to read the loss, strongest path and travel time. | Bending, ducts, shadow and convergence zones, bounces, varying layers |
 | Audio bench | Your sub and one contact (your class of sub, the enemy sub, a merchant ship or a fishing boat) in an otherwise empty ocean, with the game’s own waterfall, LOFAR and DEMON displays and sound. Buttons give the contact or your sub orders; 11 guided listening tests set up scenes for you. It remembers nothing and has no save or export: tuning and test marks are gone when the page closes. | Narrowband hums, propeller beat, Doppler, sound, layer and terrain effects |
 | Tests | Every automated test, grouped by file. The list is read from the test files each time the game is built, so it is always complete. | Which checks exist for this version |
 
-A web address can open a tab directly: add #world-map, #audio-bench or #tests to the end. Switching away from the Audio bench turns its sound off.
+A web address can open a tab directly: add #world-map, #sound-paths, #audio-bench or #tests to the end. Switching away from the Audio bench turns its sound off.
 
 ## Proofs for features built since 10 December
 
@@ -296,6 +299,121 @@ This is a layout check, not a sensor proof. In version 0.3.5 the open tab’s di
 
 **Check it yourself:** open the game, start Mission 1 and open the Active sonar tab. Make the browser window narrower and shorter. When the tab is wider than it is tall, the ping controls stay beside the scope, and the page never gets a scroll bar. Firefox has not been tested yet.
 
+### 19. Sound bends through the water layers (milestone 4, v0.4.0)
+
+Sound no longer travels in straight lines. The game now traces a fan of 241 sound paths from each source, and each path bends by Snell’s law as the sound speed changes with depth. This is the standard ray method used by real sonar prediction programs (Jensen and others, *Computational Ocean Acoustics*; Porter and Bucker’s Gaussian beams). It replaces the old fixed 10 dB layer loss and fixed 20 dB terrain loss. Every passive sensor, the sound you hear and the active sonar all use these traced paths.
+
+| Check | Result | Real-world rule |
+| --- | --- | --- |
+| Uniform water, 1, 3 and 10 km | Within 1 dB of the textbook answer | Spreading plus the surface echo (direct path and its mirror image) |
+| A bending path, 30 km long | cos(angle) ÷ sound speed stays the same within 0.02 % | Snell’s law |
+| Mission 2 start (you at 50 m, enemy at 250 m) | 88.8 dB lost, mostly by bouncing off the seafloor; a straight line would lose 82.9 dB | In shallow water the layer bends sound away, and the seafloor carries some back |
+
+**Check it yourself:** open the suite’s **Sound paths** tab. Pick Mission 2 and the line “From the enemy toward your sub”. The coloured picture is sound energy from the enemy, side-on. The thin lines are individual sound paths: they curve at the layer (the dashed lime line) instead of running straight. Click anywhere to read the loss there, the strongest path and the travel time.
+
+### 20. Shadow zones and convergence zones, on a deep-ocean test
+
+Real deep water has a quiet “shadow zone” near the surface a few kilometres out, then a loud “convergence zone” where sound that went deep comes back up, about 55 to 70 km away. The current game maps are at most about 1,000 m deep, so this can’t happen in them. It is proven on a 5,000 m deep test slice using the standard deep-ocean sound-speed profile (Munk, 1974). Numbers are for a source and listener both at 100 m, at 300 Hz.
+
+| Range | Loss along bent paths that never touch the seafloor | Straight-line spreading |
+| --- | --- | --- |
+| 5 km | 103.8 dB | 74.0 dB |
+| 12 km | no path at all (shadow zone) | 81.6 dB |
+| 40 km | no path at all | 92.0 dB |
+| 60 km | 83.7 dB (convergence zone) | 95.6 dB |
+| 65 km | 82.5 dB (convergence zone) | 96.3 dB |
+| 70 km | 95.2 dB | 96.9 dB |
+
+At 60 to 65 km the sound is about 12 dB louder than straight spreading would give. Sound that bounces off the deep seafloor partly fills the shadow, as it does in the real ocean.
+
+**Check it yourself:** in the Sound paths tab pick **Deep ocean test**. The bright band dives from the source, curves back up and reaches the surface again around 60 km. The listener starts there: the readout shows the convergence zone.
+
+### 21. The surface duct and the layer
+
+When the top of the water is well mixed, sound bends back toward the surface and gets trapped there: a surface duct. A sub below the layer is then hard to hear from inside it, and the other way round. Mission 2, source at 30 m, listener 8 km away, 950 Hz:
+
+| Listener depth | Loss |
+| --- | --- |
+| 30 m (in the duct) | 71.2 dB |
+| 60 m | 72.2 dB |
+| 100 m | 75.7 dB |
+| 250 m (well below the layer) | 78.1 dB |
+
+**Check it yourself:** in the Sound paths tab, pick Mission 2, a custom line, and source depth 30 m. Paths launched nearly flat curve back up under the dashed lime line. Click above and below the line to compare.
+
+### 22. Seafloor bounce depends on what the seafloor is made of
+
+Each bounce off the seafloor loses sound by the Rayleigh reflection formula, using real values for each material: mud (clayey silt) and fine sand from Hamilton’s measurements, and limestone rock including its shear waves. Loss in dB for one bounce, by grazing angle (how steeply the sound hits):
+
+| Material | 2° | 10° | 20° | 45° | 80° |
+| --- | --- | --- | --- | --- | --- |
+| Mud | 0.8 | 7.6 | 12.7 | 14.1 | 14.3 |
+| Sand | 0.1 | 0.4 | 0.6 | 6.9 | 8.5 |
+| Rock | 1.6 | 8.7 | 16.6 | 9.4 | 4.1 |
+
+Sand reflects almost everything below about 30° (its critical angle). Rock loses most at moderate angles, where it turns sound into shear waves. Passive listening uses these bounces too, which is why contacts in shallow water carry further than in open water.
+
+**Check it yourself:** in the Sound paths tab the seafloor is coloured by material. On Mission 1, compare the energy picture where paths bounce off sand with where they bounce off mud: less sound carries on after the mud.
+
+### 23. Surface bounce depends on the sea state
+
+A rough sea scatters sound away at each surface bounce, more for high pitches (Kirchhoff’s rough-surface rule, using wave height). Loss in dB for one bounce at 10° grazing:
+
+| Pitch | Calm | Wave height 0.4 m | 0.9 m (the missions) | 1.9 m |
+| --- | --- | --- | --- | --- |
+| 950 Hz | 0 | 0.08 | 0.42 | 1.87 |
+| 3,500 Hz (active, low band) | 0 | 1.13 | 5.70 | 10.72 |
+| 25 kHz (active, high band) | 0 | 10.72 | 10.72 | 10.72 |
+
+The loss stops growing at 10.7 dB because a very rough surface already scatters as much as it can.
+
+**Check it yourself:** in the Sound paths tab raise **Sea state** and watch the energy that travels by surface bounces dim, most at the higher pitches.
+
+### 24. Terrain shadow on bent paths
+
+A seamount in the way no longer costs a fixed 20 dB. Sound now goes around it however it can: over the crest, bouncing off the surface, or bending over the top, with a diffraction loss over the crest (the knife-edge rule, ITU-R P.526). Mission 2, two subs at 150 m, 6 km apart, 950 Hz:
+
+| Line | Loss | Strongest path |
+| --- | --- | --- |
+| Through the seamount | 88.7 dB | bounces off the surface over the crest |
+| Same distance, clear water | 73.4 dB | bounces off the seafloor |
+
+The seamount costs 15.3 dB here. Behind a tall obstacle it can cost much more.
+
+**Check it yourself:** on the suite’s **World map** tab, put the seamount between the subs. The new **Sound path** row shows the strongest path and the loss. The Audio bench’s “terrain” listening test plays the same effect.
+
+### 25. The water changes with place and time
+
+The water layers now come from the map’s data instead of being one fixed column, so a later map generator can fill them in. On Mission 2:
+
+| What changes | Value |
+| --- | --- |
+| Mixed layer depth, west / middle / east of the map at the start | 51 / 60 / 69 m |
+| Mixed layer in the middle at the start / 1 hour / 3 hours (wind mixing) | 60 / 64 / 72 m |
+| Surface warming at 19:00 / 14:00 next day (afternoon effect) | 0 / 0.8 °C |
+| Sound speed at the surface vs 10 m down, 14:00 | 1,512.5 vs 1,511.0 m/s: sound bends down, so the surface duct breaks up |
+
+The afternoon effect is a real sonar problem that crews plan around (Urick, *Principles of Underwater Sound*).
+
+**Check it yourself:** in the Sound paths tab, move the **Mission time** slider from evening to afternoon. The sound-speed profiles picture changes and the duct near the surface weakens.
+
+### 26. Reverberation on pings
+
+A ping now comes back from more than targets and the seafloor. Waves (Chapman and Harris’s surface scattering rule), sea life and the seafloor scatter some of it back, so the scope shows a haze that is strongest close in and fades with range. The sea life sits in the deep scattering layer, which rises at night and sinks by day, as in the real ocean: 80 m at midnight, about 290 m at dawn and dusk, 400 m at noon. In the automatic test, cells close to the sub are more than 3 dB brighter with reverberation than without it.
+
+**Check it yourself:** in the game, ping on Mission 1 and look at the scope near the centre: it now has a speckled haze that version 0.3.5 didn’t show. Switch to the high band and narrow beam to cut it down.
+
+### Speed of the new physics (measured 17 Dec 2026)
+
+The traced paths are kept and only traced again when a vessel moves more than 75 m or 2 % of the range, or after 30 game seconds. Measured in headless Chromium, 16× speed, window 1366×768, auto ping on:
+
+| Mission | Before (v0.3.5): average / worst frame | After (v0.4.0): average / worst frame |
+| --- | --- | --- |
+| Mission 1 (pinging) | 66.9 / 99.9 ms | 73.0 / 150 ms |
+| Mission 2 | 16.7 / 16.8 ms | 16.7 / 16.8 ms |
+
+Mission 1 already ran at about 15 frames a second before this change, because of pinging at 16×. Each ping now takes about 90 to 175 ms to work out (it was 26 to 117 ms). Firefox has not been measured yet.
+
 ## What is simplified or scripted
 
 Nothing the sensors show is invented, but some of the physics underneath is simplified for this early stage. Each simplification below is deliberate, written down in the code, and could be made more realistic later.
@@ -303,9 +421,9 @@ Nothing the sensors show is invented, but some of the physics underneath is simp
 | Area | How it works now | How the real ocean differs |
 | --- | --- | --- |
 | Enemy behaviour | **Scripted.** The enemy follows a fixed circle on autopilot. Its movement and noise are simulated physics; its decisions are not. | A real crew reacts, sprints, drifts, and listens back. |
-| Sound paths | Sound travels in straight lines. | Real sound bends with the water layers, which creates shadow zones and long-range "convergence zones". |
-| The thermocline (layer) | A fixed 10 dB loss when one sub is above it and the other below. | The real loss depends on angle and range, and sometimes sound gets trapped in a duct near the surface. |
-| Terrain shadow | A fixed 20 dB loss when the seafloor blocks the straight line. | Some sound bends or bounces around obstacles, by varying amounts. |
+| Sound paths | Since v0.4.0 sound bends through the layers along traced paths (proofs 19 to 26). The paths are traced in a flat slice between the two ends, so sound bending sideways around an island is not included. | Real sound also bends sideways a little, and the water changes in more detail than the map holds. |
+| The thermocline (layer) | Since v0.4.0 no fixed loss: the layer bends the traced paths, and its depth varies by place and time (proof 25). | Real layers also have small ripples (internal waves) that make sound flicker. Not simulated. |
+| Terrain shadow | Since v0.4.0 sound goes over or around obstacles along bent and bounced paths, with a diffraction loss at the crest (proof 24). | Real diffraction is more detailed than the knife-edge rule. |
 | Sonar gains | Single tuned numbers for how well the arrays pick out one direction and dig signals from noise. | Real values depend on the exact array, pitch and processing. |
 | Echo range | Each echo is placed at its true distance. The scope's reveal uses 1,500 m/s. | A real sonar converts echo time to range using an assumed sound speed, so ranges can be off by a percent or two. |
 | Echo snapshot | Echoes are worked out at the moment of the ping, then revealed at the speed sound would return. | The target keeps moving for the few seconds the echo is in flight (a few metres at most here). |
@@ -341,12 +459,12 @@ In experiment 7 my sub, heading east, ended up 26.8 km east, past the 24 km edge
 ### What I couldn't check
 
 - **Whether it feels right to play.** Numbers can prove the sensors are honest; only you can judge if the game is fun and readable.
-- **Real-world accuracy of the tuned numbers** (the 10 dB layer loss, the 20 dB terrain loss, the sonar gains). They give the right behaviour, but I didn't compare each against a published real sonar.
+- **Real-world accuracy of the tuned numbers** (the sonar gains). They give the right behaviour, but I didn't compare each against a published real sonar. Since v0.4.0 the layer and terrain losses are no longer tuned numbers; they come from the traced paths.
 - **Sound you'd hear through speakers.** Since milestone 3 the game makes sound from the simulation (proof 12), but I can’t listen to it. Whether it sounds right is yours to judge, with the Audio bench’s listening tests.
 
 ## Automated tests: what each one checks
 
-The game has **86 automated tests in 14 files**, and on 17 Dec 2026 (version 0.3.5) all 86 passed. They run with `npm test`, and the website only updates when every one passes. Numbers match the suite’s Tests tab; test names are as written in the code.
+The game has **97 automated tests in 15 files**, and on 17 Dec 2026 (version 0.4.0) all 97 passed. They run with `npm test`, and the website only updates when every one passes. Numbers match the suite’s Tests tab; test names are as written in the code.
 
 ### active-sonar (Mission 1 map)
 
@@ -427,82 +545,98 @@ The game has **86 automated tests in 14 files**, and on 17 Dec 2026 (version 0.3
 | 38 | test names in single, double or back quotes are all found, and the description is joined into one line | No test is missed because of how its name is written. |
 | 39 | text from the test files is made safe before it goes into the page | Test text can’t break the suite page. |
 
+### propagation (bent sound paths, milestone 4)
+
+| # | Test | What it checks, in plain words |
+| --- | --- | --- |
+| 40 | in uniform deep water, sound spreads like the textbook: direct path plus its surface echo | With no layers, the tracer gives the textbook answer within 1 dB (proof 19). |
+| 41 | Snell's law: along a bent path, cos(angle) / sound speed stays the same | Sound bends exactly as Snell’s law says. |
+| 42 | deep ocean (Munk profile): a shadow zone, then a convergence zone about 55-70 km out | The standard deep-ocean test gives the real shadow and convergence zones (proof 20). |
+| 43 | the surface duct: a shallow source is louder to a shallow listener than to a deep one | Sound trapped near the surface favours shallow listeners (proof 21). |
+| 44 | seafloor bounce loss follows the material: sand keeps sound below its critical angle, mud loses more | Each material reflects as Rayleigh’s formula says (proof 22). |
+| 45 | bottom bounce carries sound in shallow water, and a hard bottom carries more than mud | Bounces make shallow water louder than open-water spreading. |
+| 46 | surface bounce loss grows with sea state and pitch, and calm water loses nothing | Rough seas and high pitches lose more at the surface (proof 23). |
+| 47 | a ridge in the way: the straight line is blocked but some sound bends over the crest | A seamount costs over 10 dB but doesn’t make sound vanish (proof 24). |
+| 48 | water layers vary by place and time: deeper mixed layer offshore, deepening with wind, afternoon warming | The water changes across the map and through the day (proof 25). |
+| 49 | traced paths are kept, and re-traced only when an end moves or time passes | The game doesn’t waste time re-tracing paths that haven’t changed. |
+| 50 | reverberation: pings come back from sea life and waves, strongest close in | Pings show reverberation, brightest near the sub (proof 26). |
+
 ### sensors (passive sonar, navigation, mission rules)
 
 | # | Test | What it checks, in plain words |
 | --- | --- | --- |
-| 40 | decibels add by power: two equal sounds are 3 dB louder | Sounds combine by the real decibel rule. |
-| 41 | Thorp absorption at 1 kHz is about 0.07 dB per km | Seawater absorption matches Thorp’s published formula. |
-| 42 | a contact gets about 6 dB quieter each time the range doubles | Sound spreads out with distance as physics says (spherical spreading). |
-| 43 | the layer hides a deep contact from a shallow listener | The thermocline separates the water above from the water below. |
-| 44 | terrain between the subs cuts the signal | A ridge in the way blocks sound. |
-| 45 | going fast deafens your own sonar | Your own flow noise drowns out faint contacts. |
-| 46 | the sonar is nearly deaf directly behind (the baffles) | The hull and propeller blank out the arc behind you. |
-| 47 | the waterfall’s brightest slice points at the contact | The waterfall shows the contact at its true bearing. |
-| 48 | from the start position the enemy is faint, and only below the layer | Mission 2 is fair: you must dive to hear the enemy. |
-| 49 | dead reckoning drifts with the current it cannot sense | Your estimated position drifts away from the truth, as on a real sub. |
-| 50 | a report counts only if it’s close to where the enemy really is | A wrong guess doesn’t win; a close one does. |
+| 51 | decibels add by power: two equal sounds are 3 dB louder | Sounds combine by the real decibel rule. |
+| 52 | Thorp absorption at 1 kHz is about 0.07 dB per km | Seawater absorption matches Thorp’s published formula. |
+| 53 | a contact gets quieter with range: about 6 dB per doubling up close | Sound spreads out with distance; further out, bent paths and bounces take over. |
+| 54 | the layer hides a deep contact from a shallow listener (at range) | At 4 km the layer bends sound away, so a deep contact is quieter to a shallow listener. |
+| 55 | terrain between the subs cuts the signal | A ridge in the way blocks sound. |
+| 56 | going fast deafens your own sonar | Your own flow noise drowns out faint contacts. |
+| 57 | the sonar is nearly deaf directly behind (the baffles) | The hull and propeller blank out the arc behind you. |
+| 58 | the waterfall’s brightest slice points at the contact | The waterfall shows the contact at its true bearing. |
+| 59 | from the start position the enemy is faint, and only below the layer | Mission 2 is fair: you must dive to hear the enemy. |
+| 60 | dead reckoning drifts with the current it cannot sense | Your estimated position drifts away from the truth, as on a real sub. |
+| 61 | a report counts only if it’s close to where the enemy really is | A wrong guess doesn’t win; a close one does. |
 
 ### sonar-audio (what the headphones hear)
 
 | # | Test | What it checks, in plain words |
 | --- | --- | --- |
-| 51 | Doppler: closing raises pitch, opening lowers it, by speed / sound speed | The sound’s pitch shift matches the Doppler formula exactly. |
-| 52 | far sounds are duller: the absorption cutoff falls with range | Distance takes the treble out of a sound, as seawater does. |
-| 53 | off the listening beam a contact fades; all round has no beam boost | Pointing the beam matters for what you hear. |
-| 54 | the merchant is loudest when the beam points at it, and beats at its blade rate | The merchant pulses at 7.5 beats a second and carries its 60 Hz hum (proof 12). |
-| 55 | speeding up raises your own background hiss | You hear your own speed as rising hiss. |
-| 56 | echo trace: an echo from 1.5 km comes back 2 seconds after the ping | Echoes return at the real speed of sound (3 km round trip at 1,500 m/s). |
+| 62 | Doppler: closing raises pitch, opening lowers it, by speed / sound speed | The sound’s pitch shift matches the Doppler formula exactly. |
+| 63 | far sounds are duller: the absorption cutoff falls with range | Distance takes the treble out of a sound, as seawater does. |
+| 64 | off the listening beam a contact fades; all round has no beam boost | Pointing the beam matters for what you hear. |
+| 65 | the merchant is loudest when the beam points at it, and beats at its blade rate | The merchant pulses at 7.5 beats a second and carries its 60 Hz hum (proof 12). |
+| 66 | speeding up raises your own background hiss | You hear your own speed as rising hiss. |
+| 67 | echo trace: an echo from 1.5 km comes back 2 seconds after the ping | Echoes return at the real speed of sound (3 km round trip at 1,500 m/s). |
 
 ### traffic (civilian ships)
 
 | # | Test | What it checks, in plain words |
 | --- | --- | --- |
-| 57 | merchant ship holds a steady course along its lane and never dives | The merchant behaves like a ship in a shipping lane. |
-| 58 | merchant ship turns back at the end of the lane | It reverses at the lane’s end instead of leaving the map. |
-| 59 | fishing boats stay near their patch and change course | Fishing boats wander their fishing ground, as real ones do. |
-| 60 | ship noise matches the published levels used in hulls.ts | Merchant about 161 dB and fishing boat about 141 dB, from published measurements. |
-| 61 | the merchant ship shows on the waterfall at its true bearing | Civilian ships are heard where they really are (proof 13). |
+| 68 | merchant ship holds a steady course along its lane and never dives | The merchant behaves like a ship in a shipping lane. |
+| 69 | merchant ship turns back at the end of the lane | It reverses at the lane’s end instead of leaving the map. |
+| 70 | fishing boats stay near their patch and change course | Fishing boats wander their fishing ground, as real ones do. |
+| 71 | ship noise matches the published levels used in hulls.ts | Merchant about 161 dB and fishing boat about 141 dB, from published measurements. |
+| 72 | the merchant ship shows on the waterfall at its true bearing | Civilian ships are heard where they really are (proof 13). |
 
 ### treasure-hunt (Mission 1)
 
 | # | Test | What it checks, in plain words |
 | --- | --- | --- |
-| 62 | a player using only pings and the chart can find the wreck (seed 1) | A robot player wins Mission 1 using only what the player sees. |
-| 63 | a player using only pings and the chart can find the wreck (seed 7) | The same, with different random sonar noise, so a win isn’t luck. |
-| 64 | a player using only pings and the chart can find the wreck (seed 42) | The same, with a third set of random noise. |
+| 73 | a player using only pings and the chart can find the wreck (seed 1) | A robot player wins Mission 1 using only what the player sees. |
+| 74 | a player using only pings and the chart can find the wreck (seed 7) | The same, with different random sonar noise, so a win isn’t luck. |
+| 75 | a player using only pings and the chart can find the wreck (seed 42) | The same, with a third set of random noise. |
 
 ### world (the hidden ocean)
 
 | # | Test | What it checks, in plain words |
 | --- | --- | --- |
-| 65 | sound speed matches Mackenzie’s published check value | Sound speed from temperature, saltiness and depth matches Mackenzie (1981). |
-| 66 | water pressure grows about 1 bar per 10 m of depth | Pressure rises with depth as in real seawater. |
-| 67 | water has a mixed layer, a thermocline, and sound speed peaks at the layer | The water column has the real layered shape. |
-| 68 | the same seed always builds the same seafloor | A map can be rebuilt exactly. |
-| 69 | a different seed changes the small bumps but keeps the big features | Random detail varies; the ridge, seamount and canyon stay put. |
-| 70 | seafloor features are where the scenario puts them | The map matches its description. |
-| 71 | a ridge or seamount blocks a straight line; open water does not | Line-of-sight through the seafloor works. |
-| 72 | the enemy sub keeps driving its circle for two hours | The enemy stays on its circle for a whole mission. |
-| 73 | a sub turns, changes depth and speed toward its orders at realistic rates | Subs can’t turn, dive or speed up instantly. |
-| 74 | a fixed rudder turns the sub at a rate set by rudder angle and speed | More rudder or more speed turns faster. |
-| 75 | left and right rudder turn equally fast | Turning is symmetrical. |
-| 76 | diving planes change depth both ways at a rate set by angle and speed | Planes work like the rudder, up and down. |
-| 77 | the rudder and planes swing to their orders at 2.5° per second, not instantly | The control surfaces take time to move. |
-| 78 | on autopilot the rudder and planes also lag, and a 90° turn still ends without overshoot | The autopilot steers smoothly with real lag. |
-| 79 | holding a steady course, the autopilot leaves the rudder still (no hunting) | No needless rudder swinging on a steady course. |
-| 80 | the current pushes a stopped sub along | Currents move everything in the water. |
-| 81 | driving into the seamount runs aground and logs it | The seafloor is solid. |
-| 82 | going faster is louder, and deep water delays cavitation | Speed makes noise, and depth pressure delays propeller cavitation, as on real subs. |
-| 83 | sound path reports bearing, range, layer and travel time | The sensors get complete sound-path answers. |
-| 84 | simulation runs identically regardless of how time is chopped up | Running at 1× or 300× gives the same result. |
-| 85 | a snapshot is plain data that survives a trip through JSON | The world can be saved and restored exactly (for replays later). |
+| 76 | sound speed matches Mackenzie’s published check value | Sound speed from temperature, saltiness and depth matches Mackenzie (1981). |
+| 77 | water pressure grows about 1 bar per 10 m of depth | Pressure rises with depth as in real seawater. |
+| 78 | water has a mixed layer, a thermocline, and sound speed peaks at the layer | The water column has the real layered shape. |
+| 79 | the same seed always builds the same seafloor | A map can be rebuilt exactly. |
+| 80 | a different seed changes the small bumps but keeps the big features | Random detail varies; the ridge, seamount and canyon stay put. |
+| 81 | seafloor features are where the scenario puts them | The map matches its description. |
+| 82 | a ridge or seamount blocks a straight line; open water does not | Line-of-sight through the seafloor works. |
+| 83 | the enemy sub keeps driving its circle for two hours | The enemy stays on its circle for a whole mission. |
+| 84 | a sub turns, changes depth and speed toward its orders at realistic rates | Subs can’t turn, dive or speed up instantly. |
+| 85 | a fixed rudder turns the sub at a rate set by rudder angle and speed | More rudder or more speed turns faster. |
+| 86 | left and right rudder turn equally fast | Turning is symmetrical. |
+| 87 | diving planes change depth both ways at a rate set by angle and speed | Planes work like the rudder, up and down. |
+| 88 | the rudder and planes swing to their orders at 2.5° per second, not instantly | The control surfaces take time to move. |
+| 89 | on autopilot the rudder and planes also lag, and a 90° turn still ends without overshoot | The autopilot steers smoothly with real lag. |
+| 90 | holding a steady course, the autopilot leaves the rudder still (no hunting) | No needless rudder swinging on a steady course. |
+| 91 | the current pushes a stopped sub along | Currents move everything in the water. |
+| 92 | driving into the seamount runs aground and logs it | The seafloor is solid. |
+| 93 | going faster is louder, and deep water delays cavitation | Speed makes noise, and depth pressure delays propeller cavitation, as on real subs. |
+| 94 | sound path reports bearing, range, layer and travel time | The sensors get complete sound-path answers. |
+| 95 | simulation runs identically regardless of how time is chopped up | Running at 1× or 300× gives the same result. |
+| 96 | a snapshot is plain data that survives a trip through JSON | The world can be saved and restored exactly (for replays later). |
 
 ### writes-nothing (privacy)
 
 | # | Test | What it checks, in plain words |
 | --- | --- | --- |
-| 86 | no page stores or exports anything (no browser storage, cookies, downloads or clipboard) | No page in the game or the suite stores anything on your computer or offers a save or export. |
+| 97 | no page stores or exports anything (no browser storage, cookies, downloads or clipboard) | No page in the game or the suite stores anything on your computer or offers a save or export. |
 
 ## Keeping this document up to date
 
@@ -513,4 +647,4 @@ This is a living document. Every build that adds or changes a feature also updat
 3. If a proof needs a new tool, add it as a tab of the Proofing and testing suite (one entry in `SUITE_TOOLS` in `scripts/build.mjs`).
 4. Copy the document into the repository as `docs/sensor-proof.md`.
 
-Next up: milestone 4’s sound bending through the water layers (ducts and shadow zones), which will replace the straight-line sound and fixed layer loss described in “What is simplified”.
+Next up: milestone 4’s gameplay step (vessel classes, contact log, bearing plots).

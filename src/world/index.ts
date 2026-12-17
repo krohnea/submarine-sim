@@ -18,3 +18,8 @@ export * from "./world.ts";
 export * from "./wreck.ts";
 export * from "./random.ts";
 export * from "./tide.ts";
+export * from "./boundaries.ts";
+export * from "./rays.ts";
+export * from "./propagation.ts";
+export * from "./scattering.ts";
+export * from "./deep-ocean.ts";

@@ -559,7 +559,8 @@ function showNumbers(s: AudioScene): void {
     [
       "Sound path",
       [
-        path.terrain.blocked ? "BLOCKED by seafloor" : "clear of seafloor",
+        `mostly ${path.propagation.dominantPath()}, ${path.propagation.lossDb(950).toFixed(0)} dB lost`,
+        path.terrain.blocked ? "straight line BLOCKED by seafloor" : "clear of seafloor",
         path.acrossLayer ? "ACROSS the layer" : "same side of the layer",
         inBaffles ? "in your BAFFLES" : "",
       ]
