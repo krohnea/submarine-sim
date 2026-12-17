@@ -10,7 +10,7 @@
  */
 
 import { PassiveSonar } from "../sensors/passive-sonar.ts";
-import { BOTTOM_TYPES, mpsToKnots, type Vessel, type World } from "../world/index.ts";
+import { BOTTOM_TYPES, mpsToKnots, tideTrend, type Vessel, type World } from "../world/index.ts";
 
 /** Timing figures measured by main.ts, shown in the performance panel. */
 export interface PerformanceStats {
@@ -38,6 +38,7 @@ export function formatClock(seconds: number): string {
 
 export function updateReadouts(world: World, stats: PerformanceStats): void {
   for (const vessel of world.vessels) updateVessel(world, vessel);
+  if (!world.vessels.some((v) => v.side === "enemy")) clearEnemy();
   updateBetween(world);
   updateSonarCheck(world);
   updateEnvironment(world);
@@ -70,6 +71,31 @@ function updateVessel(world: World, v: Vessel): void {
   set(p + "hums", noise.tonals.map((t) => `${t.hz.toFixed(t.hz < 10 ? 1 : 0)} Hz`).join(", "));
   set(p + "status", v.grounded ? "AGROUND" : (world.controllers.get(v.id)?.describe() ?? ""));
   document.getElementById(p + "status")?.classList.toggle("alert", v.grounded);
+}
+
+/** Maps without an enemy sub (Mission 1): blank its panels instead of showing the last map's numbers. */
+const ENEMY_FIELDS = [
+  "enemy-pos",
+  "enemy-depth",
+  "enemy-heading",
+  "enemy-speed",
+  "enemy-layer",
+  "enemy-noise",
+  "enemy-hums",
+  "enemy-status",
+];
+const BETWEEN_FIELDS = [
+  "between-range",
+  "between-bearing",
+  "between-terrain",
+  "between-layer",
+  "between-time",
+  "between-sonar",
+];
+function clearEnemy(): void {
+  for (const id of [...ENEMY_FIELDS, ...BETWEEN_FIELDS]) set(id, "none on this map");
+  document.getElementById("between-terrain")?.classList.remove("alert");
+  document.getElementById("enemy-status")?.classList.remove("alert");
 }
 
 function updateBetween(world: World): void {
@@ -118,6 +144,13 @@ function updateEnvironment(world: World): void {
     `${mpsToKnots(Math.hypot(c.east, c.north)).toFixed(1)} kn toward ${pad3(world.scenario.water.currentTowardDeg)}`,
   );
   set("env-sld", `${world.water.sonicLayerDepth.toFixed(0)} m`);
+  const tide = world.scenario.tide;
+  set(
+    "env-tide",
+    tide
+      ? `${world.terrain.tideMetres.toFixed(2)} m above chart datum, ${tideTrend(tide, world.timeSeconds)} (range ${tide.rangeMetres} m, 12.42 h cycle)`
+      : "none on this map",
+  );
   set(
     "env-floor",
     `${world.terrain.minDepth.toFixed(0)}–${world.terrain.maxDepth.toFixed(0)} m, ${BOTTOM_TYPES.map((b) => b.name).join(" / ")}`,

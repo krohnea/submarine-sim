@@ -2,20 +2,29 @@
  * main.ts — starts the developer debug page and runs its loop.
  *
  * Plain-language summary:
- *   1. Builds the hidden world from the prototype scenario.
+ *   1. Builds the hidden world of the chosen mission's map (Mission 2, the
+ *      circling sub, unless you pick Mission 1 in the Map menu).
  *   2. Connects the views (map, cross-section, water charts, readouts).
- *   3. Connects the developer controls: time speed, restart, and a simple
+ *   3. Connects the developer controls: map choice, time speed, restart, and a simple
  *      helm for your sub (heading, speed, depth sliders, or click the map).
  *   4. Every screen refresh (about 60 times a second): moves the world
  *      forward by the real time that passed multiplied by the time speed,
  *      then redraws. It measures how long each part takes, so we can see
  *      the simulation's true cost on this computer.
  *
- *   This page is a developer tool. In the real game the player never sees
- *   it; they only get instruments (src/game).
+ *   This page is a developer tool: the World map tab of the Proofing and
+ *   testing suite (dist/proof-suite.html#world-map). In the real game the
+ *   player never sees it; they only get instruments (src/game).
  */
 
-import { CIRCLING_SUB_SCENARIO, World, bearingTo, clamp } from "../world/index.ts";
+import {
+  CIRCLING_SUB_SCENARIO,
+  TREASURE_HUNT_SCENARIO,
+  World,
+  bearingTo,
+  clamp,
+  type Scenario,
+} from "../world/index.ts";
 import { MapView } from "./map-view.ts";
 import { formatClock, updateReadouts, type PerformanceStats } from "./readouts.ts";
 import { SectionView } from "./section-view.ts";
@@ -27,8 +36,13 @@ const byId = <T extends HTMLElement>(id: string) => {
   return el as T;
 };
 
+/** The maps the Map menu can show, by its option values. */
+const MAPS: Record<string, Scenario> = { treasure: TREASURE_HUNT_SCENARIO, circling: CIRCLING_SUB_SCENARIO };
+const mapPicker = byId<HTMLSelectElement>("scenario");
+const chosenMap = () => MAPS[mapPicker.value] ?? CIRCLING_SUB_SCENARIO;
+
 const buildStart = performance.now();
-let world = new World(CIRCLING_SUB_SCENARIO);
+let world = new World(chosenMap());
 const stats: PerformanceStats = {
   simulationMsPerFrame: 0,
   drawingMsPerFrame: 0,
@@ -65,13 +79,18 @@ pauseButton.addEventListener("click", () => {
   paused = !paused;
   refreshTimeButtons();
 });
-byId("restart").addEventListener("click", () => {
-  world = new World(CIRCLING_SUB_SCENARIO);
-  mapView.world = world;
+/** Start the chosen map afresh (Restart button, or picking another map). */
+function restart(): void {
+  const start = performance.now();
+  world = new World(chosenMap());
+  stats.worldBuildMs = performance.now() - start;
+  mapView.setWorld(world);
   sectionView.world = world;
   waterView.world = world;
   syncHelmFromOrders();
-});
+}
+byId("restart").addEventListener("click", restart);
+mapPicker.addEventListener("change", restart);
 refreshTimeButtons();
 
 // ---- developer helm for the player's sub -------------------------------------

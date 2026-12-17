@@ -12,9 +12,13 @@
  *     dist/submarine-sonar-missions-v<version>-offline-lite.html - the same
  *       game using the computer's own fonts: the smallest file, for the
  *       edge case of sharing the game as plain text and saving it as .html
- *     dist/debug.html  - the developer debug map (src/debug/), own fonts
- *     dist/audio-bench.html - the developer audio test bench (src/bench/),
- *       linked from the debug map, own fonts
+ *     dist/proof-suite.html - the developer "Proofing and testing suite"
+ *       (src/suite/), own fonts: one page with tabs. Each tool tab is a
+ *       whole page built here and held inside the suite (World map =
+ *       src/debug/, Audio bench = src/bench/), plus a Tests tab listing
+ *       every automated test, read from tests/ by scripts/test-list.mjs.
+ *       The tool tabs are listed in SUITE_TOOLS below: adding a tool is
+ *       one entry there.
  *     dist/index.html  - the website's front page (src/site/): version,
  *       Play button, and which game file to pick, with their sizes
  *   Each is one self-contained file that never connects to the internet,
@@ -42,6 +46,7 @@
 import { build } from "esbuild";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { manualToHtml } from "../src/manual/markdown.ts";
+import { escapeHtml, listTests, testListHtml } from "./test-list.mjs";
 
 const pkg = JSON.parse(await readFile("package.json", "utf8"));
 const VERSION = pkg.version;
@@ -95,19 +100,35 @@ const PAGES = [
     output: `dist/${GAME_NAME}-${b.suffix}.html`,
     font: b.font,
   })),
+];
+/**
+ * The tool tabs of the Proofing and testing suite (dist/proof-suite.html),
+ * in tab order. Each is a whole page of its own (entry + layout), built like
+ * the pages above and placed in the suite in its own frame, so the tools
+ * never mix up each other's buttons or styles. The Tests tab is added after
+ * these by the build. To add a proof tool: write its page in its own folder
+ * under src/, then add one entry here (id = the tab's name in the web
+ * address, e.g. proof-suite.html#world-map; label = the tab's text;
+ * blurb = the tip shown when you hover over the tab).
+ */
+const SUITE_TOOLS = [
   {
+    id: "world-map",
+    label: "World map",
+    // Shown as the tab's hover tip.
+    blurb: "The hidden truth from above and side-on, with true readouts and a simple helm. Spoiler for the missions.",
     entry: "src/debug/main.ts",
     template: "src/debug/index.html",
-    output: "dist/debug.html",
-    font: FONT_BUILDS[1].font,
   },
   {
+    id: "audio-bench",
+    label: "Audio bench",
+    blurb: "Your sub and one contact in an empty ocean: listen, give orders, tune, and run the listening tests.",
     entry: "src/bench/main.ts",
     template: "src/bench/index.html",
-    output: "dist/audio-bench.html",
-    font: FONT_BUILDS[1].font,
   },
 ];
+
 /** Put the version, release date and file names in wherever their markers appear. */
 const stamp = (text) =>
   text
@@ -123,8 +144,8 @@ const manualSections = manual.sections
   .join("");
 console.log(`Manual: ${manual.sections.length} sections, ${manual.topicCount} topics`);
 
-await mkdir("dist", { recursive: true });
-for (const pageSpec of PAGES) {
+/** Build one page (entry + layout + font) into finished, self-contained HTML text. */
+async function buildPage(pageSpec) {
   const result = await build({
     entryPoints: [pageSpec.entry],
     bundle: true,
@@ -141,14 +162,62 @@ for (const pageSpec of PAGES) {
   const fontFace = await pageSpec.font();
   if (!template.includes("<!-- FONT_FACE")) throw new Error(`${pageSpec.template} is missing the FONT_FACE marker`);
   // Use functions so "$" characters in the code are not treated specially.
-  const page = template
+  return template
     .replace(/<!-- FONT_FACE[^>]*-->/, () => fontFace)
     .replace("<!-- MANUAL_SECTIONS -->", () => manualSections)
     .replace("<!-- MANUAL_TEXT -->", () => manual.html)
+    .replace("<!-- SUITE_TABS -->", () => pageSpec.suiteTabs ?? "")
+    .replace("<!-- SUITE_PANELS -->", () => pageSpec.suitePanels ?? "")
     .replace("<!-- APP_SCRIPT -->", () => `<script>\n${script}</script>`);
+}
+
+await mkdir("dist", { recursive: true });
+for (const pageSpec of PAGES) {
+  const page = await buildPage(pageSpec);
   await writeFile(pageSpec.output, page);
   console.log(`Built ${pageSpec.output} (${(page.length / 1024).toFixed(0)} KB)`);
 }
+
+// The Proofing and testing suite. Each tool page goes into the suite inside a
+// frame's srcdoc (a page held in the suite file itself, so it still needs no
+// internet and no other files). Frames start empty (data-srcdoc) and are
+// filled the first time their tab is opened (src/suite/main.ts), so only
+// tools you open run. Only "&" and '"' need escaping inside a quoted attribute.
+const attr = (text) => text.replaceAll("&", "&amp;").replaceAll('"', "&quot;");
+const testFiles = await listTests("tests");
+const testCount = testFiles.reduce((n, f) => n + f.tests.length, 0);
+const testsTab = {
+  id: "tests",
+  label: `Tests (${testCount})`,
+  blurb: "Every automated test, what it checks, grouped by file.",
+};
+const suiteTabs = [...SUITE_TOOLS, testsTab]
+  .map(
+    (t) =>
+      `<button type="button" role="tab" id="tab-${t.id}" aria-controls="panel-${t.id}" data-tab="${t.id}" title="${escapeHtml(t.blurb)}">${escapeHtml(t.label)}</button>`,
+  )
+  .join("\n");
+const suitePanels = [];
+for (const tool of SUITE_TOOLS) {
+  const page = await buildPage({ ...tool, font: FONT_BUILDS[1].font });
+  suitePanels.push(
+    `<section class="tool" role="tabpanel" id="panel-${tool.id}" aria-labelledby="tab-${tool.id}" hidden>` +
+      `<iframe title="${attr(tool.label)}" data-srcdoc="${attr(page)}"></iframe></section>`,
+  );
+  console.log(`  suite tab "${tool.label}": ${(page.length / 1024).toFixed(0)} KB`);
+}
+suitePanels.push(
+  `<section class="tests" role="tabpanel" id="panel-tests" aria-labelledby="tab-tests" hidden>${testListHtml(testFiles)}</section>`,
+);
+const suite = await buildPage({
+  entry: "src/suite/main.ts",
+  template: "src/suite/index.html",
+  font: FONT_BUILDS[1].font,
+  suiteTabs,
+  suitePanels: suitePanels.join("\n"),
+});
+await writeFile("dist/proof-suite.html", suite);
+console.log(`Built dist/proof-suite.html (${(suite.length / 1024).toFixed(0)} KB, ${testCount} tests listed)`);
 
 // The website's front page: version, Play button, and the two game files
 // with their measured sizes. Plain HTML, no code of its own.

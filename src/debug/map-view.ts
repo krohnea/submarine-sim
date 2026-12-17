@@ -5,9 +5,11 @@
  *   Draws the true seafloor as a coloured depth chart with contour lines
  *   every 100 m (thicker every 500 m), then on top of it: both subs with
  *   their real headings, the trails they have left, the enemy's planned
- *   circle, and a straight line between the two subs that turns coral and
- *   dashed when the seafloor blocks it. Hovering shows the depth and bottom
- *   type under the mouse; clicking steers your sub toward that spot.
+ *   circle, any sunken ship, a dashed ring round each rock missing from the
+ *   player's chart, and a straight line between the two subs that turns
+ *   coral and dashed when the seafloor blocks it. Hovering shows the true
+ *   depth, what the player's chart says plus the tide, and the bottom type
+ *   under the mouse; clicking steers your sub toward that spot.
  *
  *   The seafloor picture is drawn once into a hidden image and reused every
  *   frame, because the seafloor never changes. Only the moving parts are
@@ -79,6 +81,7 @@ export class MapView {
     ctx.drawImage(this.chart, 0, 0, width, height);
     this.drawGrid(size);
     this.drawEnemyPlan();
+    this.drawUnchartedRocks();
     this.drawWrecks();
     for (const vessel of this.world.vessels) this.drawTrail(vessel);
     this.drawSoundLine();
@@ -103,7 +106,12 @@ export class MapView {
     const t = this.world.terrain;
     if (!t.contains(p.x, p.y)) return "";
     const type = BOTTOM_TYPES[t.bottomTypeAt(p.x, p.y)].name;
-    return `${(p.x / 1000).toFixed(1)} km E, ${(p.y / 1000).toFixed(1)} km N · seafloor ${t.depthAt(p.x, p.y).toFixed(0)} m · ${type}`;
+    // True depth includes the tide; the chart is at chart datum (no tide), as on real charts.
+    const chart = this.world.chartTerrain.depthAt(p.x, p.y);
+    return (
+      `${(p.x / 1000).toFixed(1)} km E, ${(p.y / 1000).toFixed(1)} km N · seafloor ${t.depthAt(p.x, p.y).toFixed(0)} m` +
+      ` (chart says ${chart.toFixed(0)} m + tide ${t.tideMetres.toFixed(1)} m) · ${type}`
+    );
   }
 
   // ---- overlay layers -------------------------------------------------------
@@ -127,6 +135,30 @@ export class MapView {
       ctx.fillText(`${km}`, x + 3, this.surface.height - 4);
       ctx.fillText(`${km}`, 3, y - 3);
     }
+  }
+
+  /**
+   * Rocky outcrops that are missing from the player's chart (Mission 1's
+   * decoy rocks): a dashed ring around each, so you can find them and
+   * compare true depth with chart depth by hovering.
+   */
+  private drawUnchartedRocks(): void {
+    const { ctx } = this.surface;
+    const scale = this.surface.width / this.world.terrain.sizeMetres;
+    ctx.setLineDash([2, 3]);
+    ctx.strokeStyle = "rgba(255, 209, 102, 0.8)";
+    ctx.fillStyle = "rgba(255, 209, 102, 0.8)";
+    ctx.font = "11px system-ui, sans-serif";
+    ctx.lineWidth = 1;
+    for (const rock of this.world.scenario.outcrops ?? []) {
+      if (rock.charted) continue;
+      const [x, y] = this.toScreen(rock);
+      ctx.beginPath();
+      ctx.arc(x, y, Math.max(rock.radius * scale, 5), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillText("uncharted rock", x + 8, y - 6);
+    }
+    ctx.setLineDash([]);
   }
 
   /** Sunken ships, drawn to scale (enlarged if too small to see) with a label. */

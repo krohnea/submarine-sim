@@ -1,5 +1,6 @@
 /**
- * main.ts — runs the developer audio test bench page (dist/audio-bench.html).
+ * main.ts — runs the developer audio test bench: the Audio bench tab of the
+ * Proofing and testing suite (dist/proof-suite.html#audio-bench).
  *
  * Plain-language summary:
  *   1. Builds a world with only your sub and one contact (bench-setup.ts),
@@ -170,6 +171,14 @@ byId("sound-toggle").addEventListener("click", async () => {
   if (audio.enabled) await audio.disable();
   else await audio.enable();
   lastPingHeard = game.pings[0]?.timeSeconds ?? -Infinity;
+  refreshSoundButton();
+});
+// In the Proofing and testing suite this page sits in a tab. When you switch
+// to another tab, the suite (src/suite/main.ts) sends "suite-tab-hidden", and
+// the sound turns off so it doesn't keep playing out of sight.
+window.addEventListener("message", async (e) => {
+  if (e.data !== "suite-tab-hidden" || !audio.enabled) return;
+  await audio.disable();
   refreshSoundButton();
 });
 byId<HTMLInputElement>("volume").addEventListener("input", (e) =>
