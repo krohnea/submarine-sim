@@ -1,0 +1,272 @@
+<!doctype html>
+<!--
+  index.html — page layout for the "Sound paths" tool of the Proofing and
+  testing suite.
+
+  Plain-language summary:
+    A side view of the hidden ocean along one line: the seafloor (coloured by
+    material), the water layers, the bent sound paths traced from a source,
+    and a colour map of how loud that source would be at every range and
+    depth. Click the picture to place a listener and read the numbers there.
+    This file only describes WHERE things go and how they look; behaviour is
+    in main.ts next to it. The build pastes the code in at APP_SCRIPT.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sound paths</title>
+    <!-- FONT_FACE: the build puts nothing here (lite). No web fonts are fetched. -->
+    <style>
+      /*
+  VOICE: a calm engineering instrument; exact numbers, little decoration.
+  IDEA: a propagation-loss plot from an acoustics textbook, live.
+  PICTURE: the range-depth loudness map with bent paths drawn over it.
+  COLOUR: bright = loud, dark = quiet (see the scale); lime = layer; seafloor by material.
+  LAYOUT: controls and readouts left, the big side view right, sound-speed profiles below.
+*/
+      :root {
+        color-scheme: dark;
+        --bg: #0b1a1e;
+        --panel: #10252b;
+        --line: rgba(230, 238, 240, 0.12);
+        --ink: #e6eef0;
+        --muted: #8fa6ad;
+        --layer: #c8e66f;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          14px/1.45 "IBM Plex Sans",
+          system-ui,
+          "Segoe UI",
+          Roboto,
+          "Helvetica Neue",
+          Arial,
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      main {
+        display: grid;
+        grid-template-columns: minmax(250px, 300px) 1fr;
+        gap: 12px;
+        padding: 12px;
+        min-height: 100vh;
+      }
+      .side,
+      .view {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 12px;
+      }
+      .side {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      h1 {
+        font-size: 17px;
+        margin: 0;
+      }
+      h2 {
+        font-size: 13px;
+        margin: 6px 0 0;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+      }
+      p {
+        margin: 0;
+        color: var(--muted);
+      }
+      label {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 2px 8px;
+        align-items: center;
+      }
+      label > span.value {
+        color: var(--ink);
+      }
+      label > input[type="range"],
+      label > select {
+        grid-column: 1 / -1;
+        width: 100%;
+      }
+      select,
+      button {
+        font: inherit;
+        color: var(--ink);
+        background: #17333a;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 4px 8px;
+      }
+      .check {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      dl {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 2px 10px;
+        margin: 0;
+      }
+      dt {
+        color: var(--muted);
+      }
+      dd {
+        margin: 0;
+        text-align: right;
+      }
+      .view {
+        display: grid;
+        grid-template-rows: auto minmax(360px, 1fr) 190px;
+        gap: 8px;
+      }
+      canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+        border-radius: 4px;
+        background: #050d10;
+      }
+      #field {
+        cursor: crosshair;
+      }
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 16px;
+        align-items: center;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .scale {
+        width: 220px;
+        height: 12px;
+        border-radius: 3px;
+      }
+      .swatch {
+        display: inline-block;
+        width: 12px;
+        height: 12px;
+        border-radius: 2px;
+        vertical-align: -2px;
+        margin-right: 4px;
+      }
+      .busy {
+        color: var(--layer);
+      }
+      @media (max-width: 800px) {
+        main {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section class="side" aria-label="Controls">
+        <h1>Sound paths</h1>
+        <p>
+          How sound really travels in the hidden ocean: bending toward slower water, trapped in the surface duct,
+          bouncing off the seafloor and surface, blocked or bent over ridges. Click the picture to place a listener.
+        </p>
+        <label
+          >Map
+          <select id="map">
+            <option value="circling">Mission 2: find the circling sub</option>
+            <option value="treasure">Mission 1: sunken ship treasure hunt</option>
+            <option value="deep">Deep ocean test (Munk profile, 5 km deep, 100 km)</option>
+          </select>
+        </label>
+        <label
+          >Line
+          <select id="line">
+            <option value="enemy">From the enemy toward your sub (Mission 2)</option>
+            <option value="custom">From your sub's start, on the bearing below</option>
+          </select>
+        </label>
+        <label
+          >Bearing <span class="value" id="bearing-value"></span
+          ><input id="bearing" type="range" min="0" max="359" step="1" value="90"
+        /></label>
+        <label
+          >Length <span class="value" id="length-value"></span
+          ><input id="length" type="range" min="2" max="24" step="1" value="16"
+        /></label>
+        <label
+          >Source depth <span class="value" id="depth-value"></span
+          ><input id="depth" type="range" min="5" max="600" step="5" value="250"
+        /></label>
+        <label
+          >Pitch
+          <select id="pitch">
+            <option value="300">300 Hz (low hum)</option>
+            <option value="950" selected>950 Hz (middle of the passive band)</option>
+            <option value="3500">3.5 kHz (low-pitch ping)</option>
+            <option value="25000">25 kHz (high-pitch ping)</option>
+          </select>
+        </label>
+        <label
+          >Mission time <span class="value" id="time-value"></span
+          ><input id="time" type="range" min="0" max="24" step="0.5" value="0"
+        /></label>
+        <label
+          >Sea state <span class="value" id="sea-value"></span
+          ><input id="sea" type="range" min="0" max="6" step="1" value="3"
+        /></label>
+        <span class="check"
+          ><input type="checkbox" id="show-rays" checked /><label for="show-rays">Draw the bent paths</label></span
+        >
+        <h2>At the listener</h2>
+        <dl id="readout">
+          <dt>Range, depth</dt>
+          <dd id="r-where">click the picture</dd>
+          <dt>Sound lost (traced)</dt>
+          <dd id="r-loss">–</dd>
+          <dt>Straight-line spreading</dt>
+          <dd id="r-straight">–</dd>
+          <dt>Strongest path</dt>
+          <dd id="r-path">–</dd>
+          <dt>Travel time</dt>
+          <dd id="r-time">–</dd>
+        </dl>
+        <h2>Water at the source</h2>
+        <dl>
+          <dt>Mixed layer</dt>
+          <dd id="w-mixed">–</dd>
+          <dt>Sonic layer depth</dt>
+          <dd id="w-sld">–</dd>
+          <dt>Afternoon warming</dt>
+          <dd id="w-warm">–</dd>
+          <dt>Local time</dt>
+          <dd id="w-hour">–</dd>
+        </dl>
+        <p id="status" role="status"></p>
+      </section>
+      <section class="view" aria-label="Side view">
+        <div class="legend">
+          <span>Loud</span><canvas class="scale" id="scale" width="220" height="12"></canvas><span>Quiet</span>
+          <span id="scale-range"></span>
+          <span><i class="swatch" style="background: #6b5a3c"></i>mud</span>
+          <span><i class="swatch" style="background: #c9a85c"></i>sand</span>
+          <span><i class="swatch" style="background: #8a8f96"></i>rock</span>
+          <span><i class="swatch" style="background: #c8e66f"></i>sonic layer</span>
+        </div>
+        <canvas id="field" aria-label="Side view: range across, depth down, colour = how loud the source is"></canvas>
+        <canvas id="profiles" aria-label="Sound speed against depth at the source and at the far end"></canvas>
+      </section>
+    </main>
+    <!-- APP_SCRIPT -->
+  </body>
+</html>

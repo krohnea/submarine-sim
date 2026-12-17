@@ -92,9 +92,10 @@ test("the enemy sub keeps driving its circle for two hours", () => {
   for (let minute = 0; minute < 120; minute++) {
     world.advance(60);
     const r = Math.hypot(enemy.x - centerX, enemy.y - centerY);
-    assert.ok(Math.abs(r - radius) < 50, `minute ${minute}: ${r.toFixed(0)} m from centre`);
+    // Within 60 m: at its slow 4.5 kn patrol speed the autopilot wanders a little more.
+    assert.ok(Math.abs(r - radius) < 60, `minute ${minute}: ${r.toFixed(0)} m from centre`);
     assert.ok(!enemy.grounded);
-    assert.ok(Math.abs(enemy.speedKnots - 6) < 0.1);
+    assert.ok(Math.abs(enemy.speedKnots - spec.speedKnots) < 0.1);
   }
 });
 

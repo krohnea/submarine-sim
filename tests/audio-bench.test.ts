@@ -130,12 +130,13 @@ test("listening tests: the effects the notes promise really happen", () => {
   assert.equal(cav.contact.noiseSignature(cav.game.world.water).cavitating, true);
   assert.ok(cav.heard().aboveNoiseDb - quiet > 20);
 
-  // Layer: a 10 dB step once the contact is below the thermocline.
+  // Layer: at 4 km the contact fades by several dB once it is below the layer.
   const layer = runTestScene("layer");
   const above = layer.heard().aboveNoiseDb;
-  layer.until(200);
+  layer.until(240);
   assert.ok(layer.game.world.soundPath(layer.game.own, layer.contact).acrossLayer);
-  assert.ok(Math.abs(above - layer.heard().aboveNoiseDb - 10) < 1.5);
+  const drop = above - layer.heard().aboveNoiseDb;
+  assert.ok(drop > 4 && drop < 12, `faded ${drop.toFixed(1)} dB`);
 
   // Terrain: blocked and muffled after 15 s, clear again after 45 s.
   const terrain = runTestScene("terrain");

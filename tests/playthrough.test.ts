@@ -7,7 +7,7 @@
  *   using only the sonar waterfall lines and the dead-reckoning chart
  *   position (never the enemy's true position):
  *     1. dive below the layer and listen; take the brightest bearing
- *     2. drive east about 6 km and listen again
+ *     2. drive east about 8 km and listen again (a wider crossing angle)
  *     3. where the two bearing lines cross is the estimate; report it
  *   If this ever fails, a change has made the mission unwinnable or the
  *   sonar misleading. Run with:  npm test
@@ -55,7 +55,7 @@ test("a player using only sonar and chart can find the circling sub", () => {
   // 2. Drive east across the bearing line, slow down, and listen again.
   orders.headingDeg = 90;
   orders.speedKnots = 8;
-  game.world.advance(1500);
+  game.world.advance(2000);
   orders.speedKnots = 4;
   orders.headingDeg = 0;
   game.world.advance(180);

@@ -124,16 +124,16 @@ export const LISTENING_TESTS: ListeningTest[] = [
     id: "layer",
     title: "Contact dives below the layer",
     setup: setup({
-      own: { depth: 40, speedKnots: 6, courseDeg: 0 },
-      contact: { x: 20_000, y: 9_000, depth: 40, speedKnots: 6, courseDeg: 0 },
+      own: { x: 19_000, y: 4_000, depth: 40, speedKnots: 8, courseDeg: 0 },
+      contact: { x: 19_000, y: 8_000, depth: 40, speedKnots: 8, courseDeg: 0 },
     }),
     timeScale: 2,
     steps: [{ atSeconds: 10, kind: "command", command: "contact-deep" }],
     shouldHear:
-      "1 km away, side by side. Steady at first (hiss about 6 dB over the background, 60 Hz hum about 11 dB over). " +
-      "Once it passes below the thermocline (180 m), about 2 minutes in, while you stay above the layer, it drops " +
-      "by 10 dB in one step: the hiss falls below the background and the hum gets faint. (The game uses a fixed " +
-      "layer loss for now; gradual bending of sound through the layer is planned.)",
+      "4 km apart, one behind the other, both at 40 m inside the surface duct: the hiss is just over the " +
+      "background (about 3 dB). At 10 s the contact dives to 250 m while you stay at 40 m. As it sinks out of the " +
+      "duct it fades by roughly 5-8 dB, with some ups and downs as bottom-bounce paths come and go: the bent sound " +
+      "paths leave a shadow under the layer. Up close (1 km) the same dive changes little; the layer hides sound at range.",
   },
   {
     id: "terrain",
@@ -148,10 +148,11 @@ export const LISTENING_TESTS: ListeningTest[] = [
       { atSeconds: 45, kind: "command", command: "contact-clear" },
     ],
     shouldHear:
-      "2 km away in clear water: hiss about 11 dB over the background, quick beat (7.5 a second). At 15 s it jumps " +
-      "behind the ridge, about 4 km away: about 26 dB quieter (20 dB for the ridge, 6 for the extra distance), below " +
-      "the background, and muffled, losing everything above about 800 Hz. At 45 s it jumps back into clear water at " +
-      "the same distance: the bright hiss returns (about 5 dB over).",
+      "2 km away in clear water: hiss about 15 dB over the background, quick beat (7.5 a second). At 15 s it jumps " +
+      "behind the ridge, about 4 km away and level with its crest: about 14 dB quieter (6 for the extra distance, " +
+      "about 8 for the ridge, the sound that bends over the crest), close to the background, and muffled, losing " +
+      "everything above about 800 Hz. At 45 s it jumps back into clear water at the same distance: about as loud, " +
+      "but the bright, unmuffled hiss returns.",
   },
   {
     id: "fishing-speed",

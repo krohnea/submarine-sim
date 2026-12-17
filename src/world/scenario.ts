@@ -108,6 +108,46 @@ export interface WaterSpec {
   /** One steady current for the whole area: compass direction it flows TOWARD, and speed. */
   currentTowardDeg: number;
   currentKnots: number;
+  /** Optional: how the layers change from place to place and over time (see water.ts). */
+  variation?: WaterVariationSpec;
+}
+
+/**
+ * How strongly the water's sea life echoes a ping. Volume scattering
+ * strengths are dB per cubic metre at 1 kHz.
+ */
+export interface ScatteringSpec {
+  /** Sparse water outside the deep scattering layer. */
+  backgroundDb: number;
+  /** Inside the deep scattering layer. */
+  layerDb: number;
+  /** Thickness of the layer (m). */
+  layerThicknessM: number;
+  /** Centre depth of the layer by day and by night (m). */
+  dayDepthM: number;
+  nightDepthM: number;
+}
+
+/**
+ * How the water layers vary across the map and during a mission. Real
+ * oceans are never one profile everywhere: the stirred top layer (mixed
+ * layer) is deeper in some places than others, wind deepens it over hours,
+ * and sunshine warms the top few metres in the afternoon (sonar crews call
+ * the result the "afternoon effect": the surface duct weakens).
+ */
+export interface WaterVariationSpec {
+  /** Change in mixed-layer depth (m) from the west edge of the map to the east edge. */
+  mixedLayerChangeWestToEastM: number;
+  /** Change in mixed-layer depth (m) from the south edge to the north edge. */
+  mixedLayerChangeSouthToNorthM: number;
+  /** How fast wind stirring deepens the mixed layer during the mission (m per hour). */
+  mixedLayerDeepeningMPerHour: number;
+  /** Local time of day when the mission starts, in hours (0-24). */
+  startHourLocal: number;
+  /** Extra warming of the sea surface at the afternoon peak (deg C); 0 = none. */
+  afternoonWarmingC: number;
+  /** How deep the afternoon warming reaches (m). */
+  afternoonWarmingDepthM: number;
 }
 
 /** A vessel's (submarine's or ship's) starting state and standing orders. */
@@ -171,6 +211,11 @@ export interface Scenario {
   tide?: TideSpec;
   /** Sea state on the standard 0 (glassy calm) to 6 (very rough) scale. */
   seaState: number;
+  /**
+   * Optional: the sea life that echoes pings (see scattering.ts). Leave out
+   * for typical open-ocean values (DEFAULT_SCATTERING).
+   */
+  scattering?: ScatteringSpec;
   vessels: VesselSpec[];
 }
 
@@ -254,6 +299,17 @@ export const CIRCLING_SUB_SCENARIO: Scenario = {
     deepSalinity: 34.95,
     currentTowardDeg: 90,
     currentKnots: 0.3,
+    // The mixed layer is a little deeper offshore (east) and thickens slowly
+    // as the wind keeps stirring. The mission starts in the evening, after
+    // the afternoon warming has faded, so a surface duct is present.
+    variation: {
+      mixedLayerChangeWestToEastM: 20,
+      mixedLayerChangeSouthToNorthM: -6,
+      mixedLayerDeepeningMPerHour: 4,
+      startHourLocal: 19,
+      afternoonWarmingC: 0.8,
+      afternoonWarmingDepthM: 15,
+    },
   },
   seaState: 3,
   // A 2 m tidal range, typical of an open coast; the missions start an hour
@@ -284,7 +340,10 @@ export const CIRCLING_SUB_SCENARIO: Scenario = {
       y: 15_800,
       depth: 250,
       headingDeg: 90,
-      speedKnots: 6,
+      // 4.5 knots: a quiet patrol speed. Chosen (Austin, 2026-12-17) to keep
+      // this training hunt as hard as before once real sound bending arrived:
+      // a quieter enemy, not weaker physics or sonar.
+      speedKnots: 4.5,
       performance: ATTACK_SUB_PERFORMANCE,
       noise: ENEMY_SUB_NOISE,
       controller: { kind: "circle", centerX: 16_000, centerY: 15_000, radius: 800, clockwise: true },

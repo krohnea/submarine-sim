@@ -14,9 +14,22 @@
  *       away barely at all, and a ship's flat side seen square-on gives a
  *       very bright flash ("glint")
  *     - shadows: anything behind a rock or a wreck gets no sound at all
+ *     - the bent sound paths: the ping's sound bends through the water
+ *       layers and bounces off the seafloor and surface, exactly as a
+ *       contact's noise does (src/world/rays.ts). Each ping traces a fan of
+ *       paths along 24 compass sectors, so shadow zones, the surface duct
+ *       and ridges in the way all show on the scope.
  *   This is the "active sonar equation", the echo version of the passive
  *   one in acoustics.ts: echo = source level - 2 x transmission loss
  *   + target strength, compared against the noise.
+ *
+ *   Reverberation: a ping also comes back from everything that scatters
+ *   sound, as a haze that fades with range and can hide a weak echo:
+ *     - bottom reverberation: the seafloor echoes described above
+ *     - surface reverberation: waves echo the ping, more in strong wind
+ *       (Chapman-Harris formula, see boundaries.ts)
+ *     - volume reverberation: sea life in the water, strongest in the deep
+ *       scattering layer (see scattering.ts)
  *
  *   The two pitches trade reach for detail, as on real sonars:
  *     low  (3.5 kHz): reaches far, but blurry: a wide beam and long pulse
@@ -25,18 +38,27 @@
  *   Every ping is also recorded in the world as a loud sound (a transient),
  *   because anyone listening can hear it.
  *
- *   Textbook pieces: spreading and Thorp absorption, Lambert's rule for
- *   seafloor backscatter, range resolution = speed x pulse length / 2.
+ *   Textbook pieces: traced transmission loss (spreading, bending, bounces,
+ *   Thorp absorption), Lambert's rule for seafloor backscatter, range
+ *   resolution = speed x pulse length / 2.
+ *   Simplified: nearby objects still cast straight-line shadows (the
+ *   sectors are 15 degrees wide, too coarse for a single rock).
  *   Tuned pieces: the single numbers in ACTIVE_SONAR (backscatter strengths
  *   are typical published values, rounded).
  */
 
-import { addDecibels, ACOUSTICS, thorpAbsorptionDbPerKm } from "./acoustics.ts";
+import { addDecibels, ACOUSTICS } from "./acoustics.ts";
 import {
   BOTTOM_TYPES,
   bearingTo,
+  buildSlice,
   degToRad,
+  gridEnergyAt,
   headingDifference,
+  surfaceBackscatterDb,
+  traceEnergyGrid,
+  volumeScatteringDb,
+  type EnergyGrid,
   type Vessel,
   type World,
   type Wreck,
@@ -76,6 +98,15 @@ export const ACTIVE_SONAR = {
   soundSpeed: 1_500,
   /** Never more than this many range cells per ping (keeps pings quick). */
   maxRangeBins: 400,
+  /** Each ping traces sound paths along this many compass sectors. */
+  sectors: 24,
+  /** Paths per sector fan, steepest angle (deg), and the grid the energy is spread on (m). */
+  sectorRays: 121,
+  sectorMaxAngleDeg: 70,
+  fieldRangeStep: 100,
+  fieldDepthStep: 10,
+  /** Show reverberation (bottom echoes are always on; this adds surface and sea-life haze). */
+  reverberation: true,
 } as const;
 
 /** One ping's worth of echoes, laid out as bearing slices by range cells. */
@@ -119,11 +150,37 @@ export class ActiveSonar {
     return addDecibels(ambient, self) - b.arrayGainDb;
   }
 
-  /** Two-way loss can't be less than nothing: used for every echo path. */
-  private oneWayLossDb(slant: number, targetDepth: number, absorption: number): number {
-    const s = Math.max(1, slant);
-    const layer = this.world.water.isAcrossLayer(this.own.depth, targetDepth) ? ACOUSTICS.acrossLayerLossDb : 0;
-    return 20 * Math.log10(s) + (absorption * s) / 1000 + layer;
+  /**
+   * Trace the ping's sound along one compass sector: a grid of how much
+   * energy reaches each range and depth (relative to 1 m from the sonar).
+   */
+  private sectorField(bearingDeg: number, frequencyHz: number, maxRange: number): EnergyGrid {
+    const world = this.world;
+    const own = this.own;
+    const far = {
+      x: own.x + Math.sin(degToRad(bearingDeg)) * maxRange,
+      y: own.y + Math.cos(degToRad(bearingDeg)) * maxRange,
+      depth: own.depth,
+    };
+    const env = buildSlice(world.terrain, world.waterField, world.surface.waveHeightM, world.timeSeconds, own, far);
+    let deepest = 0;
+    for (const d of env.bottomDepths) deepest = Math.max(deepest, d);
+    return traceEnergyGrid(
+      env,
+      own.depth,
+      frequencyHz,
+      { rangeStep: ACTIVE_SONAR.fieldRangeStep, depthStep: ACTIVE_SONAR.fieldDepthStep, maxRange, maxDepth: deepest },
+      { rayCount: ACTIVE_SONAR.sectorRays, maxAngleDeg: ACTIVE_SONAR.sectorMaxAngleDeg, stepMetres: 25 },
+    );
+  }
+
+  /** One-way loss (dB) to a point, read from a sector's traced field. */
+  private static fieldLossDb(field: EnergyGrid, range: number, depth: number): number {
+    // Read just above the seafloor: the grid's own bottom line may differ a little from this exact spot.
+    const col = Math.min(field.rangeCells - 1, Math.max(0, Math.floor(range / field.rangeStep)));
+    const z = Math.max(0, Math.min(depth, field.bottom[col]) - 2);
+    const e = gridEnergyAt(field, range, z);
+    return e > 1e-25 ? -10 * Math.log10(e) : 250;
   }
 
   ping(settings: PingSettings): PingResult {
@@ -136,7 +193,6 @@ export class ActiveSonar {
     world.addTransient({ sourceId: own.id, kind: "ping", levelDb: sourceDb, frequencyHz: band.frequencyHz });
 
     const noiseDb = this.effectiveNoiseDb(settings.band);
-    const absorption = thorpAbsorptionDbPerKm(band.frequencyHz / 1000);
     const resolution = (ACTIVE_SONAR.soundSpeed * band.pulseSeconds) / 2;
     const cell = Math.max(resolution, settings.rangeMetres / ACTIVE_SONAR.maxRangeBins);
     const rangeBins = Math.ceil(settings.rangeMetres / cell);
@@ -145,6 +201,67 @@ export class ActiveSonar {
     const power = new Float64Array(bins * rangeBins);
     const looked = new Uint8Array(bins);
     const gradStep = terrain.cellMetres / 2;
+
+    // Trace the ping's sound along each compass sector this ping looks into.
+    const sectorCount = ACTIVE_SONAR.sectors;
+    const sectorWidth = 360 / sectorCount;
+    const fields: (EnergyGrid | null)[] = [];
+    for (let k = 0; k < sectorCount; k++) {
+      const centre = (k + 0.5) * sectorWidth;
+      const inBeam =
+        !narrow ||
+        Math.abs(headingDifference(settings.steerDeg, centre)) <= ACTIVE_SONAR.narrowBeamWidthDeg / 2 + sectorWidth / 2;
+      fields.push(inBeam ? this.sectorField(centre, band.frequencyHz, settings.rangeMetres) : null);
+    }
+    const fieldFor = (bearing: number): EnergyGrid =>
+      fields[Math.floor((((bearing % 360) + 360) % 360) / sectorWidth) % sectorCount] ??
+      fields.find((f) => f !== null)!;
+
+    // Surface and volume reverberation per sector and range cell (worked out
+    // once per sector, then shared by every bearing slice in it), as power
+    // above the noise.
+    const reverbDb = new Map<EnergyGrid, Float32Array>();
+    if (ACTIVE_SONAR.reverberation) {
+      const hour = world.waterField.hourOfDay(world.timeSeconds);
+      const wind = world.surface.windKnots;
+      // Echo strengths that don't depend on the sector: the waves' (by range) and the water's (by depth).
+      const surfaceStrength = new Float64Array(rangeBins);
+      for (let r = 0; r < rangeBins; r++) {
+        const grazingDeg = (Math.atan2(own.depth, (r + 0.5) * cell) * 180) / Math.PI;
+        surfaceStrength[r] = 10 ** (surfaceBackscatterDb(wind, band.frequencyHz, grazingDeg) / 10);
+      }
+      const volumeStrength: number[] = [];
+      for (const field of fields) {
+        if (!field || reverbDb.has(field)) continue;
+        for (let j = volumeStrength.length; j < field.depthCells; j++) {
+          volumeStrength.push(
+            10 ** (volumeScatteringDb(j * field.depthStep, hour, band.frequencyHz, world.scenario.scattering) / 10),
+          );
+        }
+        // Volume reverberation per grid column: add up every depth slice of water.
+        const columnVolume = new Float64Array(field.rangeCells);
+        for (let col = 0; col < field.rangeCells; col++) {
+          let sum = 0;
+          for (let j = 0; j * field.depthStep < field.bottom[col] && j < field.depthCells; j++) {
+            const e = field.energy[col * field.depthCells + j];
+            sum += e * e * volumeStrength[j];
+          }
+          columnVolume[col] = sum * field.depthStep;
+        }
+        const out = new Float32Array(rangeBins);
+        for (let r = 0; r < rangeBins; r++) {
+          const h = (r + 0.5) * cell;
+          const area = h * binWidthRad * cell;
+          // Surface: energy just below the surface, out and back, times the waves' echo strength.
+          const eSurface = gridEnergyAt(field, h, 1);
+          const col = Math.min(field.rangeCells - 1, Math.floor(h / field.rangeStep));
+          const power = (eSurface * eSurface * surfaceStrength[r] + columnVolume[col]) * area;
+          // Stored as power above the noise, ready to add to the picture.
+          out[r] = power > 0 ? 10 ** ((sourceDb + 10 * Math.log10(power) - noiseDb) / 10) : 0;
+        }
+        reverbDb.set(field, out);
+      }
+    }
 
     /** Add an echo (dB above noise) to a cell, with random fading. */
     const addEcho = (bin: number, slant: number, echoDb: number) => {
@@ -159,6 +276,13 @@ export class ActiveSonar {
         continue;
       }
       looked[bin] = 1;
+      const field = fieldFor(bearing);
+      const reverb = reverbDb.get(field);
+      if (reverb) {
+        // Reverberation flickers ("speckle") like any echo.
+        const base = bin * rangeBins;
+        for (let r = 0; r < rangeBins; r++) power[base + r] += reverb[r] * speckle(this.random);
+      }
       const sx = Math.sin(degToRad(bearing));
       const sy = Math.cos(degToRad(bearing));
       // Wrecks are small next to a slice, so work out exactly which part of
@@ -186,7 +310,7 @@ export class ActiveSonar {
         const visible = depression <= steepest + 1e-6;
         steepest = Math.min(steepest, depression);
         const area = h * binWidthRad * cell;
-        const twoWay = 2 * this.oneWayLossDb(slant, floor, absorption);
+        const twoWay = 2 * ActiveSonar.fieldLossDb(field, h, floor);
 
         if (crossing && !wallDone.has(crossing.wreck.spec.id) && visible) {
           wallDone.add(crossing.wreck.spec.id);
@@ -221,19 +345,15 @@ export class ActiveSonar {
     }
 
     // Other subs in mid-water: a hull is a strong target, strongest broadside.
+    // The sound reaches them along the same bent paths their own noise uses.
     for (const target of world.vessels) {
       if (target === own) continue;
       const path = world.soundPath(own, target);
-      if (path.terrain.blocked) continue;
       const bin = Math.floor((path.bearingDeg / 360) * bins) % bins;
       if (!looked[bin]) continue;
       const square = Math.abs(Math.sin(degToRad(target.headingDeg - path.bearingDeg)));
       const targetStrength = 10 + 12 * square;
-      addEcho(
-        bin,
-        path.slantRange,
-        sourceDb - 2 * this.oneWayLossDb(path.slantRange, target.depth, absorption) + targetStrength,
-      );
+      addEcho(bin, path.slantRange, sourceDb - 2 * path.propagation.lossDb(band.frequencyHz) + targetStrength);
     }
 
     // Each listening beam is wider than one slice, so echoes smear sideways.

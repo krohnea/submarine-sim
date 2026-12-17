@@ -70,7 +70,7 @@ Inside every milestone, items are sorted into three groups (decided 2026-12-15):
 
 - Playtest fixes, versioned file names, clearer on/off buttons.
 
-## M4 Sound physics and target motion analysis (next)
+## M4 Sound physics and target motion analysis (physics built in v0.4.0; gameplay next)
 
 **Build order (decided 2026-12-17):** Physics first, as its own step. Then Gameplay and Patches.
 
@@ -83,9 +83,9 @@ Inside every milestone, items are sorted into three groups (decided 2026-12-15):
 - Surface bounce: loss grows with sea state.
 - Terrain shadowing along the bent paths.
 - Convergence zones (deep water only).
-- Reverberation on active pings: bottom, surface and volume (sea life) clutter.
+- Reverberation on active pings: bottom, surface and volume (sea life) clutter. (This item and the ones above it are built in v0.4.0. Convergence zones show on the deep test in the proof suite, since today’s maps are too shallow for them.)
 - More vessel classes, including twin-shaft ships, with sourced parameter ranges.
-- Per-ship random variation within class ranges, seeded per mission so it’s repeatable.
+- Per-ship random variation within class ranges, seeded per mission so it’s repeatable. (Vessel classes and per-ship variation are built with the gameplay step.)
 
 **Gameplay updates**
 

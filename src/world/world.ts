@@ -42,7 +42,8 @@ import { bearingTo, clamp, horizontalDistance, slantDistance, type Position } fr
 import { Vessel } from "./vessel.ts";
 import { Wreck } from "./wreck.ts";
 import { tideHeight } from "./tide.ts";
-import { WaterColumn, type WaterLayerName } from "./water.ts";
+import { WaterColumn, WaterField, type WaterLayerName } from "./water.ts";
+import { PropagationCache, type Propagation } from "./propagation.ts";
 
 /** Length of one simulation tick, in seconds. */
 export const TICK_SECONDS = 0.1;
@@ -72,22 +73,29 @@ export interface WorldEvent {
 }
 
 /**
- * Geometry of the straight path between two points, as sensors will need it.
- * (How loud a sound is at the far end is worked out in src/sensors/acoustics.ts.)
+ * Sound between two points, as sensors need it: the straight-line geometry
+ * (distance, bearing) plus the traced, bent sound paths (`propagation`),
+ * which say how much sound is lost on the way at any pitch.
+ * (The rest of the sonar equation is in src/sensors/acoustics.ts.)
  */
 export interface SoundPathInfo {
   horizontalRange: number;
   slantRange: number;
   /** Compass bearing from the listener toward the source. */
   bearingDeg: number;
-  /** Seafloor in the way of the straight line? */
+  /** Seafloor in the way of the straight line? (Bent paths may still get round it.) */
   terrain: TerrainLineCheck;
   listenerLayer: WaterLayerName;
   sourceLayer: WaterLayerName;
-  /** One end above the sonic layer and the other below the thermocline. */
+  /**
+   * One end above the sonic layer and the other below the thermocline. A
+   * description only: the actual effect of the layer comes from `propagation`.
+   */
   acrossLayer: boolean;
-  /** Seconds for sound to cross the path, using the average sound speed. */
+  /** Seconds for sound to arrive along the strongest bent path. */
   travelTimeSeconds: number;
+  /** The traced sound paths from source to listener (see propagation.ts). */
+  propagation: Propagation;
 }
 
 /** Plain-data copy of the world's moving parts, safe to send over a network or save. */
@@ -130,7 +138,12 @@ export class World {
   readonly wrecks: Wreck[];
   /** Loud sounds made so far (pings etc.). */
   readonly transients: Transient[] = [];
+  /** The water's average layers (used for pressure and other steady values). */
   readonly water: WaterColumn;
+  /** The water as it really is at each place and time (layers vary; see water.ts). */
+  readonly waterField: WaterField;
+  /** Traced sound paths, kept and re-traced only when needed (see propagation.ts). */
+  readonly propagation = new PropagationCache();
   readonly surface: SeaSurface;
   readonly vessels: Vessel[] = [];
   readonly controllers = new Map<string, Controller>();
@@ -156,6 +169,7 @@ export class World {
     this.terrain.tideMetres = tideHeight(scenario.tide, 0);
     this.wrecks = (scenario.wrecks ?? []).map((spec) => new Wreck(spec, this.terrain));
     this.water = new WaterColumn(scenario.water, this.terrain.maxDepth);
+    this.waterField = new WaterField(scenario.water, scenario.sizeMetres, this.terrain.maxDepth);
     this.surface = new SeaSurface(scenario.seaState);
 
     for (const spec of scenario.vessels) {
@@ -231,19 +245,36 @@ export class World {
     vessel.atMapEdge = hit;
   }
 
-  /** Describe the straight sound path from a source point to a listener point. */
+  /** The water column at a map point right now. */
+  waterAt(x: number, y: number): WaterColumn {
+    return this.waterField.columnAt(x, y, this.timeSeconds);
+  }
+
+  /**
+   * Describe the sound reaching a listener from a source: straight-line
+   * geometry plus the traced, bent paths (cached; see propagation.ts).
+   */
   soundPath(listener: Position, source: Position): SoundPathInfo {
     const slantRange = slantDistance(listener, source);
-    const averageSpeed = (this.water.soundSpeedAt(listener.depth) + this.water.soundSpeedAt(source.depth)) / 2;
+    const local = this.waterAt(listener.x, listener.y);
+    const propagation = this.propagation.get(
+      this.terrain,
+      this.waterField,
+      this.surface.waveHeightM,
+      this.timeSeconds,
+      source,
+      listener,
+    );
     return {
       horizontalRange: horizontalDistance(listener, source),
       slantRange,
       bearingDeg: bearingTo(listener, source),
       terrain: this.terrain.checkLine(listener, source),
-      listenerLayer: this.water.layerAt(listener.depth),
-      sourceLayer: this.water.layerAt(source.depth),
-      acrossLayer: this.water.isAcrossLayer(listener.depth, source.depth),
-      travelTimeSeconds: slantRange / averageSpeed,
+      listenerLayer: local.layerAt(listener.depth),
+      sourceLayer: local.layerAt(source.depth),
+      acrossLayer: local.isAcrossLayer(listener.depth, source.depth),
+      travelTimeSeconds: propagation.travelTimeSeconds(),
+      propagation,
     };
   }
 
