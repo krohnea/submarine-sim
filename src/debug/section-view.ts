@@ -36,7 +36,12 @@ export class SectionView {
     const player = world.vessels.find((v) => v.side === "player");
     const enemy = world.vessels.find((v) => v.side === "enemy");
     ctx.clearRect(0, 0, width, height);
-    if (!player || !enemy) return;
+    if (!player || !enemy) {
+      ctx.fillStyle = "rgba(230, 238, 240, 0.55)";
+      ctx.font = "13px system-ui, sans-serif";
+      ctx.fillText("No enemy sub on this map, so there is no slice to show.", 12, 24);
+      return;
+    }
 
     // Extend the slice a little past each sub so they aren't on the edges.
     const dx = enemy.x - player.x;

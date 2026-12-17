@@ -1,0 +1,179 @@
+<!doctype html>
+<!--
+  index.html — page layout for the Proofing and testing suite (dist/proof-suite.html).
+
+  Plain-language summary:
+    One developer page that holds all the proofing and testing tools as tabs:
+      - World map: the hidden truth (src/debug/), a spoiler for the missions,
+      - Audio bench: listen to one contact in an empty ocean (src/bench/),
+      - Tests: every automated test in tests/, listed by the build.
+    This file is only the frame: the title bar and the tab strip. The build
+    (scripts/build.mjs) fills in the tabs at SUITE_TABS and their contents at
+    SUITE_PANELS; each tool is a whole page of its own held inside the suite
+    file, so the suite is still one self-contained file that never connects
+    to the internet. Tab switching lives in main.ts next to this file.
+    To add a tool tab, see SUITE_TOOLS in scripts/build.mjs.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Proofing and testing suite · Submarine sonar missions</title>
+    <meta
+      name="claude:search"
+      content="Developer proofing and testing suite for a browser submarine sonar simulator: a truth map of the hidden ocean, an audio test bench, and a list of every automated test."
+    />
+    <!-- FONT_FACE: nothing here (own fonts). No web fonts are fetched. -->
+    <style>
+      /* Same palette as the World map and Audio bench, so the tabs feel like one tool. */
+      :root {
+        color-scheme: dark;
+        --bg: #0b1a1e;
+        --panel: #10252b;
+        --line: rgba(230, 238, 240, 0.12);
+        --ink: #e6eef0;
+        --muted: #8fa6ad;
+        --clear: #6fd3c1;
+        --layer: #c8e66f;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          15px/1.5 system-ui,
+          "Segoe UI",
+          Roboto,
+          "Helvetica Neue",
+          Arial,
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      .suite-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 18px;
+        padding: 8px max(3vw, 14px);
+        border-bottom: 1px solid var(--line);
+        background: var(--panel);
+      }
+      .suite-bar h1 {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 600;
+      }
+      .suite-bar .version {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      [role="tablist"] {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+      }
+      [role="tab"] {
+        font: inherit;
+        font-size: 14px;
+        color: var(--ink);
+        background: transparent;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 4px 12px;
+        cursor: pointer;
+      }
+      [role="tab"]:hover {
+        border-color: var(--muted);
+      }
+      [role="tab"][aria-selected="true"] {
+        background: var(--clear);
+        border-color: var(--clear);
+        color: #062026;
+        font-weight: 600;
+      }
+      [role="tab"]:focus-visible {
+        outline: 2px solid var(--layer);
+        outline-offset: 2px;
+      }
+      main {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+      }
+      [role="tabpanel"] {
+        flex: 1;
+        min-height: 0;
+      }
+      [role="tabpanel"][hidden] {
+        display: none;
+      }
+      .tool iframe {
+        display: block;
+        width: 100%;
+        height: 100%;
+        border: 0;
+      }
+      .tests {
+        overflow: auto;
+        padding: 16px max(3vw, 14px) 40px;
+      }
+      .tests-intro,
+      .test-file {
+        max-width: 920px;
+      }
+      .tests h2 {
+        font-size: 18px;
+        margin: 22px 0 4px;
+        font-weight: 600;
+      }
+      .tests-intro h2 {
+        font-size: 22px;
+        margin-top: 0;
+      }
+      .tests p {
+        margin: 4px 0;
+        color: var(--muted);
+      }
+      .tests code {
+        color: var(--ink);
+      }
+      .tests .count {
+        color: var(--muted);
+        font-weight: 400;
+        font-size: 14px;
+      }
+      .tests ol {
+        margin: 6px 0 0;
+        padding-left: 3em;
+      }
+      .tests li {
+        padding: 2px 0;
+      }
+      .tests li::marker {
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <header class="suite-bar">
+      <h1>Proofing and testing suite</h1>
+      <span class="version">v__GAME_VERSION__ · developer tools, never seen by players · spoilers</span>
+      <nav role="tablist" aria-label="Tools">
+        <!-- SUITE_TABS -->
+      </nav>
+    </header>
+    <main>
+      <!-- SUITE_PANELS -->
+    </main>
+    <!-- APP_SCRIPT -->
+  </body>
+</html>
