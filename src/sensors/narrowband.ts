@@ -191,11 +191,18 @@ export class NarrowbandSonar {
           NARROWBAND.demonGainDb;
         const depth = signature.cavitating ? NARROWBAND.modulationDepthCavitating : NARROWBAND.modulationDepth;
         const bladeDb = hissExcess + 20 * Math.log10(depth);
-        const shaftHz = ((source.speedKnots * source.noise.shaftRpmPerKnot) / 60) * doppler;
-        const bladeHz = shaftHz * source.noise.propellerBlades;
-        addLine(demonPower, NARROWBAND.demonBinHz, shaftHz, bladeDb + NARROWBAND.shaftLineDb);
-        addLine(demonPower, NARROWBAND.demonBinHz, bladeHz, bladeDb);
-        addLine(demonPower, NARROWBAND.demonBinHz, 2 * bladeHz, bladeDb + NARROWBAND.bladeHarmonicDb);
+        // One set of lines per propeller shaft. A twin-shaft ship's two shafts
+        // turn at slightly different rates, so its lines come in close pairs;
+        // the shared hiss is split between them (3 dB each).
+        const shafts = source.shaftRatesHz();
+        const perShaftDb = bladeDb - 10 * Math.log10(shafts.length);
+        for (const rate of shafts) {
+          const shaftHz = rate * doppler;
+          const bladeHz = shaftHz * source.noise.propellerBlades;
+          addLine(demonPower, NARROWBAND.demonBinHz, shaftHz, perShaftDb + NARROWBAND.shaftLineDb);
+          addLine(demonPower, NARROWBAND.demonBinHz, bladeHz, perShaftDb);
+          addLine(demonPower, NARROWBAND.demonBinHz, 2 * bladeHz, perShaftDb + NARROWBAND.bladeHarmonicDb);
+        }
       }
     }
     const finish = (power: Float64Array) => {

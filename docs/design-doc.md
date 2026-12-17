@@ -32,6 +32,8 @@ The game, its look and its missions are original.
 
 **Decided: the first missions aim for about 15 minutes each.** Distances, speeds and time compression are tuned to fit.
 
+**Built for generation later (decided 2026-12-17).** Procedural maps stay in M8, but every environment system built before then is made ready for them. Water layers, seafloor materials, sea state, sea life and currents all read their values from the map’s data instead of being written into the code. That way the M8 generator can drive each of them without rebuilding it. Every new environment system also gets a view in the proofing suite, so it can be checked against the truth.
+
 ### Core principle: many data streams, cross-checked
 
 No single instrument tells the whole story. Each one answers part of the question and has blind spots, so the player builds a picture by comparing several at once, just as a real crew does.
@@ -68,6 +70,17 @@ The world is real, but you only experience it through the sensors. Your choices 
 **A developer-only debug map.** While building, we'll have a hidden top-down view that shows the true positions of everything. It lets us check that the sonar is telling the truth. Players never see it.&#32;
 
 **After-action replay (idea).** Once a mission ends, the player can watch a simple, lightweight replay of what really happened: true positions, paths and sound, for example a collision with terrain or being sunk by another sub. It reuses the debug map's view, so it adds little work, and it teaches players how their sonar picture matched reality.
+
+**Debrief (M4, decided 2026-12-17).** A screen that opens when a mission ends and shows the true world: where every vessel really went, the terrain and what each part is made of, and hidden features such as uncharted rocks. It lives inside the game file and uses that mission’s own world, so it works offline. It reuses the proofing suite’s map drawing. The player can switch between two maps to compare them:
+
+- **Your chart:** the imperfect nautical chart you played on. It is made together with the world and is “accurately inaccurate”. Its mistakes follow real survey limits: depths come from scattered soundings, gaps between survey lines hide small features, and some data is old.
+- **The true map:** everything that was really there, including seafloor types and hidden features.
+
+The marks you drew on your chart during the mission carry over onto both maps, so you can see how close your plot came. Your contact log carries over too: each S-number is drawn beside the vessel it really was. A timeline under the map replays the mission (play, pause, drag to any moment), so this is where the after-action replay above is shown.
+
+**Nothing is saved.** The mission recording, contact log and marks live only in the open browser tab and are gone when it closes. There is no save, export or download. To replay the same conditions, players share the mission seed.
+
+**Developer tools stay in the back room (decided 2026-12-17).** The Debrief is for players and is kept separate from the developer tools. The audio tuning bench, the test lists and other tuning tools stay in the proofing suite. The Debrief reuses only the map and replay views.
 
 ## Ocean and sound (M1, M4, M5)
 
@@ -149,7 +162,19 @@ The first prototype already asks players to move and listen again, which is the 
 
 **Contact log (M4).** Like a real crew, the player puts a tracker on each sound, gives it a label (S-1, S-2...), and keeps it in a contact log. The log shows its bearing, bearing trend, best-guess classification, and range, course and speed once known, and it's linked to the chart. It arrives together with the time-bearing plots and target motion analysis.
 
+**Where it lives: the side panel and a Plot tab (M4, decided 2026-12-17).** The panel on the right, today the small chart, becomes switchable: **Chart** or **Contacts** (and **Combat helm** once weapons arrive in M6). The choice stays while you change tabs, so you can watch the narrowband display on the left with the contact log beside it. This mirrors a real boat, where sonar operators report contacts and a separate plotting team builds the picture.
+
+- **Contacts view (side panel):** the contact log, one line per contact: S-number, bearing and its trend, classification, and range, course and speed once solved. Picking a contact highlights it on the charts and in the Plot tab.
+- **Plot tab:** a new tab beside the sonar tabs for the work that needs room: the time-bearing plot of the picked contact and the target motion analysis that fits a solution to it.
+- **Chart:** each contact is drawn on both charts with its S-number and latest bearing line.
+- **Marking a trace** on the waterfall or narrowband display offers “new contact” or “add to S-n”.
+- **Newest contact** shows on one line in the status strip, whichever tab and panel are open.
+
+On narrow windows (under about 900 px wide) the side panel already sits below the tabs instead of beside them; its switch comes with it. On phones it stays below too, and the status strip keeps the newest-contact line.
+
 **Vessel variety (M4, decided 2026-12-15).** More vessel classes, including twin-shaft ships, each with parameter ranges taken from real sources. Every ship is randomly a little different within its class ranges, using a mission seed so the same seed always gives the same ships. The contact database lists each class's ranges, and the player identifies a contact by checking that what they measure fits a class. Details are in the [Physics and sources](physics-and-sources.md).
+
+**Machinery quiet state (M4).** Real crews cut noise by shutting down machinery they can spare (pumps, fans, a second generator). In the game a vessel class lists which tones belong to machinery that can be secured. When a ship goes quiet those tones drop out of the narrowband display, and the broadband level falls a little. A contact can therefore change its signature mid-mission, which is a real reason classification is hard.
 
 ## Own ship: noise, helm and instruments (M1 to M3)
 
@@ -167,6 +192,15 @@ Everything your sub does makes sound, and other subs hear it the same way you he
 Compass (heading), depth gauge, hull pressure, speed log, clock, and a dead-reckoning plot (your best guess of position, from speed and heading). Currents slowly make that guess wrong, which the player has to correct with sonar and terrain.
 
 **Nautical chart.** Like a real navigator's chart, it shows known depths, ridges, canyons and charted wrecks. It never shows your true position or other subs: you plot your estimated position on it yourself and check it against what sonar hears. Charts can be incomplete or slightly wrong, so an uncharted ridge or wreck is a real surprise, and a good mission hook.
+
+**Plotting on the chart (M4).** The chart becomes a working plot, using the marks real navigators use ([Bowditch, ch. 9](https://thenauticalalmanac.com/2019_Bowditch-_American_Practical_Navigator/Volume-_1/04-%20Part%202-%20Piloting/Chapter%209-%20Dead%20Reckoning.pdf)):
+
+- **Search area:** draw the box or polygon the brief describes, and work through it.
+- **Fix** (small circle), **dead-reckoning position** (half circle) and **estimated position** (small square), each labelled with its time.
+- **Bearing line** from where you were when you heard or pinged a contact.
+- **Suspected object** mark, for an echo or sound you want to come back to, with a short note.
+
+Marks can be moved or deleted. They are kept only in the open tab and carry over into the Debrief.
 
 ### Engine plant (not yet placed)
 
@@ -192,7 +226,7 @@ A brand-new player should be able to learn everything inside the game, with no p
 6. **Sound field guide.** A reference library where players can hear and see examples: a whale, a fishing boat, a sub's propeller, a rock echo, a metal echo.
 7. **Optional hints.** A "crew member" can point things out ("Contact on bearing 090, sounds mechanical"). Hints can be turned down or off as players improve.
 
-**In-game Manual.** The player's guide is the in-game Manual ([its text](../src/manual/manual.md)), which the player can open at any time, even mid-mission, with the Manual button or H. It absorbed the earlier Submarine Field Guide, including its Quick hints, which can also feed crew hints and loading-screen tips.
+**In-game Manual.** The player’s guide is the in-game Manual ([text doc](../src/manual/manual.md)), which the player can open at any time, even mid-mission, with the Manual button or H. It absorbed the earlier Submarine Field Guide, including its Quick hints, which can also feed crew hints and loading-screen tips.
 
 **In the prototype (step 3):** every display and control gets a hover label, plus a short on-screen guide explaining the mission and how to read the waterfall display. The rest comes later.
 
@@ -231,6 +265,13 @@ Players can build their own maps in a browser editor, like a simple paint progra
 
 **Procedurally generated maps (M8, decided 2026-12-15).** The game can also build a fresh map from a random seed. It combines real seafloor features (shelf, slope, ridges, seamounts, canyons, plains) sized from published survey data, and varies the water layers inside realistic ranges. The player's chart is made from sparse simulated soundings, so it's imperfect like a real one. The same seed always gives the same map. Fairness checks make sure objectives are reachable and missions fit about 15 minutes. All of it runs offline.
 
+**Seeds (decided 2026-12-17).** A seed is a number that the generator turns into a world. The same seed always makes the same world.
+
+- **New game:** picks a fresh random seed by default, so each game is a new world. The seed is shown on screen.
+- **Replay or share:** a box lets the player type in a seed to play that world again, or share the number with a friend.
+- **Training missions:** the hand-built missions stay fixed and never change.
+- **No save files:** to share a world, you share its seed. A seed recreates the world (seafloor, layers, vessels, chart), not what the player did in it.
+
 ## Surface ASW hunter (M9)
 
 A later mode where the player commands a surface warship hunting submarines, with the same instruments-only interface. Support comes from patrol aircraft and helicopters that lay sonobuoys, lower dipping sonar and use magnetic detectors. Satellites have a small role. They can't see a submerged sub. Their main job is the sub's own position fix when it surfaces or raises a mast, which corrects drift and current but risks being seen. Weapons include torpedoes, with depth charges only in historical scenarios, plus a towed torpedo decoy. It pairs naturally with PvP: one player hunts from above while another hides below. Real-world details and sources are in the [Physics and sources](physics-and-sources.md).
@@ -259,7 +300,7 @@ Multiplayer is not in the prototype, but one early choice keeps the door open: t
 
 **Decided: solo first, with separate stations (helm, sonar, engineering) the player switches between.** Co-op and PvP come after the game is fleshed out.
 
-**Co-op idea (2026-12-11): no fixed roles.** Every teammate can use the whole instrument suite at once, and the team divides and re-divides the work among themselves as the situation changes.
+**Co-op idea (decided 2026-12-11): no fixed roles.** Every teammate can use the whole instrument suite at once, and the team divides and re-divides the work among themselves as the situation changes.
 
 ### Chosen approach
 

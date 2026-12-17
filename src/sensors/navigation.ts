@@ -15,6 +15,9 @@
 
 import { clamp, degToRad, type Vessel } from "../world/index.ts";
 
+/** How often (seconds) the estimated position is added to the track. */
+export const TRACK_INTERVAL_SECONDS = 10;
+
 export interface FixPoint {
   x: number;
   y: number;
@@ -23,7 +26,11 @@ export interface FixPoint {
 export class DeadReckoning {
   x: number;
   y: number;
-  /** Past estimated positions, for drawing your track on the chart. */
+  /**
+   * Past estimated positions, for drawing your track on the chart and for
+   * the Debrief replay: point i is where you thought you were at
+   * i × TRACK_INTERVAL_SECONDS of mission time.
+   */
   readonly track: FixPoint[] = [];
   private sinceTrackPoint = 0;
 
@@ -45,8 +52,10 @@ export class DeadReckoning {
     this.x = clamp(this.x, 0, this.mapSizeMetres);
     this.y = clamp(this.y, 0, this.mapSizeMetres);
     this.sinceTrackPoint += dt;
-    if (this.sinceTrackPoint >= 10) {
-      this.sinceTrackPoint = 0;
+    // Small tolerance so 0.1 s steps that add up to 9.9999... still count as 10 s,
+    // and the remainder is kept, so points stay exactly 10 s apart.
+    if (this.sinceTrackPoint >= TRACK_INTERVAL_SECONDS - 1e-6) {
+      this.sinceTrackPoint -= TRACK_INTERVAL_SECONDS;
       this.track.push({ x: this.x, y: this.y });
     }
   }

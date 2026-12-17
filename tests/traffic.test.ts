@@ -64,15 +64,18 @@ test("fishing boats stay near their patch and change course", () => {
 test("ship noise matches the published levels used in hulls.ts", () => {
   const game = new Game(MISSIONS.circling, () => 0.5);
   const merchant = game.world.getVessel("merchant").noiseSignature(game.world.water);
-  // About 161 dB in our 300-3,000 Hz band at 12 kn (NRC 2003, Table 2-3, plus the band sum).
-  assert.ok(Math.abs(merchant.broadbandDb - 161) < 1.5, `merchant ${merchant.broadbandDb.toFixed(1)} dB`);
+  // About 161 dB in our 300-3,000 Hz band at 12 kn (NRC 2003, Table 2-3, plus the band sum),
+  // give or take the class's +/-2 dB ship-to-ship spread.
+  assert.ok(Math.abs(merchant.broadbandDb - 161) < 2.5, `merchant ${merchant.broadbandDb.toFixed(1)} dB`);
   const boat = game.world.getVessel("fishing-1");
   boat.speedMps = (8 * 1852) / 3600;
   const fishing = boat.noiseSignature(game.world.water);
-  assert.ok(Math.abs(fishing.broadbandDb - 141) < 1.5, `fishing ${fishing.broadbandDb.toFixed(1)} dB`);
-  // The merchant's engine hum is locked to its shaft: 90 rpm x 6 cylinders = 9 Hz.
+  assert.ok(Math.abs(fishing.broadbandDb - 141) < 2.5, `fishing ${fishing.broadbandDb.toFixed(1)} dB`);
+  // The merchant's engine hum is locked to its shaft: shaft turns per second x 6 cylinders.
+  const shaftHz = game.world.getVessel("merchant").shaftRatesHz()[0];
   const firing = merchant.tonals.find((t) => t.label.startsWith("engine firing"));
-  assert.ok(firing && Math.abs(firing.hz - 9) < 0.1, `firing ${firing?.hz}`);
+  assert.ok(firing && Math.abs(firing.hz - shaftHz * 6) < 0.01, `firing ${firing?.hz}`);
+  assert.ok(shaftHz * 60 >= 80 && shaftHz * 60 <= 100, `shaft ${shaftHz * 60} rpm, class range 80-100 at 12 kn`);
 });
 
 test("the merchant ship shows on the waterfall at its true bearing", () => {

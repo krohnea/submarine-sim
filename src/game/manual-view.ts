@@ -9,7 +9,8 @@
  *     - the search box: hides topics that don't contain the words typed,
  *       opens the ones that do, and highlights the matches
  *     - Expand all / Collapse all
- *     - the section buttons (A, B, C, Sources) that jump to a section
+ *     - the section tabs (A, B, C, Sources): one section shows at a time;
+ *       while searching, matches from every section show together
  *   main.ts asks isOpen() to pause the game while the Manual is open.
  */
 
@@ -20,6 +21,10 @@ export class ManualView {
   private readonly search: HTMLInputElement;
   private readonly status: HTMLElement;
   private readonly topics: HTMLDetailsElement[];
+  private readonly sections: HTMLElement[];
+  private readonly tabs: HTMLButtonElement[];
+  /** The section tab picked (its element id, e.g. "m-a-how-to-play"). */
+  private currentSection = "";
   /** Each topic's original HTML, so search highlights can be removed again. */
   private readonly originalHtml = new Map<HTMLDetailsElement, string>();
   /** The element that had focus before the Manual opened, to return focus to it. */
@@ -37,6 +42,8 @@ export class ManualView {
     this.status = byId("manual-status");
     this.topics = [...this.scroll.querySelectorAll<HTMLDetailsElement>("details.m-topic")];
     for (const t of this.topics) this.originalHtml.set(t, t.innerHTML);
+    this.sections = [...this.scroll.querySelectorAll<HTMLElement>(".m-section")];
+    this.tabs = [...this.overlay.querySelectorAll<HTMLButtonElement>("[data-manual-section]")];
 
     byId("manual-button").addEventListener("click", () => this.open());
     byId("manual-close").addEventListener("click", () => this.close());
@@ -47,12 +54,18 @@ export class ManualView {
     this.overlay.addEventListener("click", (e) => {
       if (e.target === this.overlay) this.close();
     });
-    for (const b of this.overlay.querySelectorAll<HTMLButtonElement>("[data-manual-section]")) {
+    for (const b of this.tabs) {
+      b.setAttribute("role", "tab");
       b.addEventListener("click", () => {
-        const target = root.getElementById(b.dataset.manualSection!);
-        if (target) this.scroll.scrollTop = target.offsetTop - this.scroll.offsetTop;
+        // Picking a tab ends a search, so the whole section shows.
+        if (this.search.value) {
+          this.search.value = "";
+          this.filter("");
+        }
+        this.showSection(b.dataset.manualSection!);
       });
     }
+    this.showSection(this.tabs[0]?.dataset.manualSection ?? "");
     this.setStatus();
   }
 
@@ -78,9 +91,20 @@ export class ManualView {
     else this.open();
   }
 
+  /** Show one section (by element id) and mark its tab as picked. */
+  showSection(id: string): void {
+    this.currentSection = id;
+    for (const s of this.sections) s.classList.toggle("m-off", s.id !== id);
+    for (const b of this.tabs) b.setAttribute("aria-selected", String(b.dataset.manualSection === id));
+    this.scroll.scrollTop = 0;
+  }
+
   /** Open or close every topic that the search is showing. */
   private setAllOpen(open: boolean): void {
-    for (const t of this.topics) if (!t.classList.contains("m-hidden")) t.open = open;
+    for (const t of this.topics) {
+      if (t.classList.contains("m-hidden") || t.closest(".m-off")) continue;
+      t.open = open;
+    }
   }
 
   /**
@@ -104,6 +128,8 @@ export class ManualView {
         t.open = false;
       }
     }
+    // While searching, every section shows its matches; with no search, only the picked tab.
+    for (const s of this.sections) s.classList.toggle("m-off", words.length === 0 && s.id !== this.currentSection);
     // Hide section headings whose topics are all hidden.
     for (const s of this.scroll.querySelectorAll<HTMLElement>(".m-section")) {
       const any = s.querySelector("details.m-topic:not(.m-hidden)");

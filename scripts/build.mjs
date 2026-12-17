@@ -129,6 +129,14 @@ const SUITE_TOOLS = [
     template: "src/paths/index.html",
   },
   {
+    id: "vessels",
+    label: "Vessels",
+    blurb:
+      "Every ship in a mission: the values it picked from its class ranges, its sound right now, and its quiet state.",
+    entry: "src/vessels/main.ts",
+    template: "src/vessels/index.html",
+  },
+  {
     id: "audio-bench",
     label: "Audio bench",
     blurb: "Your sub and one contact in an empty ocean: listen, give orders, tune, and run the listening tests.",

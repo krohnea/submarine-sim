@@ -4,7 +4,7 @@
  * Plain-language summary:
  *   Standing rule: the game and the developer tools never store anything on
  *   the player's computer on their own (no browser storage, no cookies).
- *   There is no save or export either (Austin, 2026-12-17): no downloads
+ *   There is no save or export either (design rule, 2026-12-17): no downloads
  *   and no copying to the clipboard. This test reads every source file in
  *   src/ and fails if one uses the browser's storage (localStorage,
  *   sessionStorage, IndexedDB), cookies, file downloads or the clipboard.

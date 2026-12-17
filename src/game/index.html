@@ -117,7 +117,8 @@
       button:hover {
         border-color: rgba(230, 238, 240, 0.35);
       }
-      button[aria-pressed="true"] {
+      button[aria-pressed="true"],
+      button[aria-selected="true"] {
         background: var(--ink);
         color: var(--bg);
         border-color: var(--ink);
@@ -520,14 +521,44 @@
         border-radius: 0;
         padding: 0;
       }
-      #manual-close {
+      #manual-close,
+      #database-close {
         flex: 0 0 auto;
       }
-      /* Phones: keep the search and Close; the section buttons would fill
-         half the screen, and the search finds topics faster anyway. */
+      /* Contact database cards: one per vessel class. */
+      .db-class h3 {
+        font-size: 17px;
+        margin: 20px 0 4px;
+        color: var(--teal);
+      }
+      .db-class table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 14px;
+      }
+      .db-class th {
+        text-align: left;
+        font-weight: 600;
+        padding: 3px 12px 3px 0;
+        vertical-align: top;
+        white-space: nowrap;
+        color: var(--muted);
+      }
+      .db-class td {
+        padding: 3px 0;
+        overflow-wrap: anywhere;
+      }
+      /* Phones: the section tabs stay (they're the only way between
+         sections) but shrink to one short row that can scroll sideways. */
       @media (max-width: 700px) {
         .m-sections {
-          display: none !important;
+          flex-wrap: nowrap;
+          overflow-x: auto;
+        }
+        .m-sections button {
+          flex: 0 0 auto;
+          font-size: 13px;
+          padding: 0 8px;
         }
         .m-head button {
           min-height: 34px;
@@ -602,7 +633,8 @@
         word-break: break-all;
         user-select: all;
       }
-      .m-hidden {
+      .m-hidden,
+      .m-section.m-off {
         display: none;
       }
       mark.m-hit {
@@ -610,17 +642,77 @@
         color: var(--bg);
         border-radius: 2px;
       }
+      /* Debrief: wide card, map on the left, notes and contacts on the right; stacks on narrow windows. */
+      .debrief .card {
+        max-width: 1180px;
+      }
+      .debrief-body {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
+        gap: 18px;
+        align-items: start;
+      }
+      @media (max-width: 900px) {
+        .debrief-body {
+          grid-template-columns: 1fr;
+        }
+      }
       .debrief-map {
         position: relative;
         aspect-ratio: 1;
-        max-width: 520px;
-        margin: 10px auto;
+        width: min(100%, calc(100vh - 330px));
+        min-width: min(100%, 300px);
+        margin: 8px auto 0;
       }
       .debrief-map canvas {
         position: absolute;
         inset: 0;
         width: 100%;
         height: 100%;
+      }
+      .debrief-hover {
+        min-height: 1.4em;
+        margin: 4px 0;
+      }
+      .debrief-timeline button {
+        flex: 0 0 auto;
+        min-width: 72px;
+      }
+      .debrief-key {
+        display: flex;
+        gap: 14px;
+        justify-content: center;
+        margin: 4px 0 0;
+      }
+      .debrief-key[hidden] {
+        display: none;
+      }
+      .debrief-key .swatch {
+        display: inline-block;
+        width: 12px;
+        height: 12px;
+        border-radius: 2px;
+        vertical-align: -1px;
+      }
+      .debrief-timeline input[type="range"] {
+        flex: 1;
+        min-width: 140px;
+      }
+      .debrief-h {
+        font-size: 15px;
+        margin: 12px 0 4px;
+      }
+      .debrief-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+      .debrief-table th,
+      .debrief-table td {
+        text-align: left;
+        padding: 4px 6px;
+        border-bottom: 1px solid var(--line);
+        vertical-align: top;
       }
       .sr {
         position: absolute;
@@ -842,15 +934,132 @@
         .strip .long {
           display: none;
         }
-        /* Six tabs in two rows of three. */
+        /* Seven tabs in two rows of four. */
         .tabs {
           display: grid;
-          grid-template-columns: repeat(3, minmax(0, 1fr));
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+        /* The newest contact gets its own full-width line under the key numbers. */
+        .strip .newest {
+          grid-column: 1 / -1;
         }
         .tabs button {
           font-size: 13px;
           padding: 4px 6px;
         }
+      }
+      /* ---- Side panel: switch, chart view, contact log ---- */
+      .sideswitch {
+        margin: 0 0 6px;
+      }
+      .sideview {
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 0;
+        min-height: 0;
+      }
+      .sideview[hidden] {
+        display: none;
+      }
+      .contacts {
+        flex: 1 1 0;
+        min-height: 160px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .contact {
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 6px 8px;
+        cursor: pointer;
+        font-size: 13px;
+      }
+      .contact.picked {
+        border-color: var(--teal);
+        background: rgba(111, 211, 193, 0.08);
+      }
+      .contact .c-top {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .contact select {
+        font: inherit;
+        color: var(--ink);
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 4px;
+        min-height: 28px;
+      }
+      .contact .c-state {
+        margin-left: auto;
+        font-size: 12px;
+      }
+      .contact .c-state.on {
+        color: var(--teal);
+      }
+      .contact .c-state.off {
+        color: var(--coral);
+      }
+      .contact .c-now {
+        margin: 4px 0;
+        color: var(--muted);
+      }
+      .contact .c-actions {
+        display: flex;
+        gap: 4px;
+        flex-wrap: wrap;
+      }
+      .contact .c-actions button {
+        min-height: 28px;
+        padding: 0 8px;
+        font-size: 12px;
+      }
+      /* ---- Plot tab ---- */
+      .tbplot {
+        height: min(50vh, 420px);
+      }
+      .solgrid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 6px 18px;
+        margin-top: 8px;
+      }
+      .solgrid b {
+        min-width: 64px;
+        white-space: nowrap;
+      }
+      .solgrid label {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .solgrid input[type="range"] {
+        flex: 1 1 auto;
+      }
+      .solgrid input[type="number"],
+      .charttools ~ .row input[type="text"] {
+        font: inherit;
+        color: var(--ink);
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        min-height: 34px;
+        padding: 0 8px;
+        width: 90px;
+      }
+      .charttools ~ .row input[type="text"] {
+        width: 160px;
+      }
+      .charttools {
+        flex-wrap: wrap;
+        margin-bottom: 4px;
+      }
+      .charttools button {
+        flex: 0 1 auto;
+        padding: 0 10px;
       }
       /* ---- Tabs area (sensors and helm) beside the small chart ---- */
       main.tabbed {
@@ -950,7 +1159,7 @@
           text-overflow: ellipsis;
         }
         .strip {
-          grid-template-columns: repeat(9, minmax(0, 1fr));
+          grid-template-columns: repeat(10, minmax(0, 1fr));
         }
         main {
           flex: 1 1 0;
@@ -999,6 +1208,16 @@
           flex: 1 1 0;
           min-height: 70px;
           height: auto;
+        }
+        /* The time-bearing plot takes the Plot tab's leftover height. */
+        .tbplot {
+          flex: 1 1 0;
+          min-height: 140px;
+          height: auto;
+        }
+        #panel-plot:not([hidden]),
+        #panel-chart:not([hidden]) {
+          overflow-y: auto;
         }
         /* A fitbox takes the leftover height; the square inside is as big
            as fits both its width and that height. */
@@ -1262,6 +1481,13 @@
         >
           Manual
         </button>
+        <button
+          type="button"
+          id="database-button"
+          title="Open the contact database: every vessel class and the ranges its sounds fall in (keyboard: I). The game pauses while it is open."
+        >
+          Database
+        </button>
         <button type="button" id="menu-button" title="Choose a different mission (your current mission is lost)">
           Missions
         </button>
@@ -1316,6 +1542,9 @@
         <div class="meter"><i id="deaf-meter"></i></div>
       </div>
       <div class="gauge"><span>Position (estimated)</span><b id="position"></b><span id="pressure"></span></div>
+      <div class="gauge key newest" title="The newest contact in your contact log">
+        <span>Newest contact</span><b id="newest-contact">none</b><span id="newest-contact-more"></span>
+      </div>
       <div class="alerts">
         <div class="alert" id="aground" hidden>AGROUND. Order a shallower depth to float free.</div>
         <div class="alert" id="edge-alert" role="status" hidden></div>
@@ -1369,6 +1598,15 @@
             <button
               type="button"
               role="tab"
+              id="tab-plot"
+              aria-controls="panel-plot"
+              title="Plot: one contact's bearings over time, and working out its range, course and speed"
+            >
+              Plot
+            </button>
+            <button
+              type="button"
+              role="tab"
               id="tab-helm"
               aria-controls="panel-helm"
               title="Drive the ship: engine, course, rudder, depth and diving planes"
@@ -1405,6 +1643,21 @@
               </button>
               <button type="button" id="undo-mark" title="Remove the last bearing line from the chart">
                 Undo mark
+              </button>
+              <button
+                type="button"
+                id="track-new"
+                title="Put a tracker on the cursor bearing as a new contact (S-1, S-2...): it follows the trace and records its bearings (keyboard: T)"
+              >
+                New contact
+              </button>
+              <button
+                type="button"
+                id="track-picked"
+                disabled
+                title="Put the picked contact's tracker on the cursor bearing (after it was lost, or if it jumped to another trace)"
+              >
+                Track picked contact here
               </button>
             </div>
             <div class="row" style="margin-top: 6px">
@@ -1466,7 +1719,17 @@
             <p class="sub">
               Trained on <b id="nb-bearing">no bearing yet</b> (the shaded sector on the passive waterfall, or else its
               cursor). Across: pitch in hertz. Down: time, newest at top. A thin steady line is a machine or propeller.
+              Compare the lines with the contact database (<b>Database</b>, or I).
             </p>
+            <div class="row" style="margin-top: 0">
+              <button
+                type="button"
+                id="nb-track-new"
+                title="Put a tracker on the trained bearing as a new contact (keyboard: T on the waterfall cursor)"
+              >
+                New contact on this bearing
+              </button>
+            </div>
             <p class="sub" style="margin: 4px 0 2px">
               <b>LOFAR: machinery hums, 0-250 Hz.</b> Generators (50 or 60 Hz), pumps, engines: a fingerprint of the
               vessel. Lines slide right while a contact closes, left as it opens (Doppler). Cursor:
@@ -1680,12 +1943,124 @@
             <details class="howto">
               <summary>How to read the chart</summary>
               <p class="sub">
-                Detailed chart: 1 km grid, bearing lines labelled with bearing and time. Click to place the report pin
-                (it shows on the small chart too).
+                Detailed chart: 1 km grid, bearing lines labelled with bearing and time. Pick what a click does below:
+                place the report pin, plot a fix (circle), dead-reckoning position (half circle), estimated position
+                (square) or suspected object (cross), add corners of your own search area, or move or erase a mark.
+                Everything shows on the small chart too.
               </p>
             </details>
+            <div class="row seg charttools" role="group" aria-label="What a click on the chart does">
+              <button type="button" data-tool="pin" aria-pressed="true" title="Click places the report pin">Pin</button>
+              <button type="button" data-tool="fix" aria-pressed="false" title="Plot a fix: a position you are sure of">
+                Fix ◯
+              </button>
+              <button type="button" data-tool="dr" aria-pressed="false" title="Plot a dead-reckoning position">
+                DR ◠
+              </button>
+              <button type="button" data-tool="ep" aria-pressed="false" title="Plot an estimated position">EP ▢</button>
+              <button
+                type="button"
+                data-tool="object"
+                aria-pressed="false"
+                title="Mark a suspected object, with the note below"
+              >
+                Object ✕
+              </button>
+              <button
+                type="button"
+                data-tool="area"
+                aria-pressed="false"
+                title="Click the corners of your own search area, then Finish area"
+              >
+                Search area
+              </button>
+              <button
+                type="button"
+                data-tool="move"
+                aria-pressed="false"
+                title="Click a mark to pick it up, then click its new place"
+              >
+                Move
+              </button>
+              <button
+                type="button"
+                data-tool="erase"
+                aria-pressed="false"
+                title="Click a mark or a search-area corner to remove it"
+              >
+                Erase
+              </button>
+            </div>
+            <div class="row">
+              <label class="check"
+                >Object note <input type="text" id="object-note" maxlength="30" placeholder="e.g. strong echo"
+              /></label>
+              <button type="button" id="finish-area" disabled title="Close the search area you are drawing">
+                Finish area
+              </button>
+              <button
+                type="button"
+                id="plot-dr-now"
+                title="Plot a DR position where you think you are now, with the time"
+              >
+                Plot DR now
+              </button>
+            </div>
             <div class="fitbox">
               <div class="fig chart"><canvas id="chart-big" aria-label="Detailed navigation chart"></canvas></div>
+            </div>
+          </div>
+
+          <div id="panel-plot" role="tabpanel" aria-labelledby="tab-plot" hidden>
+            <details class="howto">
+              <summary>How to work out range, course and speed</summary>
+              <p class="sub">
+                Bearings alone don't give range. Hold a steady course for a few minutes, then turn at least 20° and hold
+                again: seeing the contact from two legs is what makes range solvable. Then set a solution (the contact's
+                bearing and range now, its course and speed) until the line runs through the dots. The fit is the
+                average miss: about 1° or less is as good as the sonar allows. A kink in the dots means the contact
+                turned: start again from the newest bearings.
+              </p>
+            </details>
+            <div class="row" style="margin-top: 0">
+              <label class="check"
+                >Contact
+                <select id="plot-contact"></select
+              ></label>
+              <span>Legs: <b id="plot-legs">-</b></span>
+            </div>
+            <div class="fig tbplot">
+              <canvas id="plot-canvas" aria-label="Time-bearing plot of the picked contact"></canvas>
+            </div>
+            <div class="solgrid">
+              <label>Bearing now <input type="number" id="plot-bearing" min="0" max="359.9" step="0.1" /></label>
+              <label
+                >Range <input type="range" id="plot-range" min="0.5" max="30" step="0.1" />
+                <b id="plot-range-out">-</b></label
+              >
+              <label
+                >Course <input type="range" id="plot-course" min="0" max="359" step="1" />
+                <b id="plot-course-out">-</b></label
+              >
+              <label
+                >Speed <input type="range" id="plot-speed" min="0" max="25" step="0.5" />
+                <b id="plot-speed-out">-</b></label
+              >
+            </div>
+            <div class="row">
+              <span>Fit: <b id="plot-fit">pick a contact</b></span>
+              <button type="button" id="plot-latest" title="Start the solution again from the newest bearing">
+                From newest bearing
+              </button>
+              <button
+                type="button"
+                id="plot-use"
+                class="primary"
+                title="Store this solution on the contact: the chart draws where it should be now"
+              >
+                Use this solution
+              </button>
+              <button type="button" id="plot-clear" title="Remove the stored solution">Clear solution</button>
             </div>
           </div>
 
@@ -1784,13 +2159,31 @@
         </section>
       </div>
 
-      <!-- The small chart is always in view; the Chart tab has a bigger, detailed one. -->
+      <!-- The side panel: always in view. A switch picks the small chart or
+           the contact log (a combat helm joins in a later milestone). The
+           Chart tab has a bigger, detailed chart; the Plot tab works on one
+           contact. -->
       <div class="col chartcol">
-        <section aria-labelledby="h-chart">
-          <h2 id="h-chart">Chart</h2>
-          <p class="sub">Estimated position, track and bearing lines. Click to place the report pin.</p>
-          <div class="fitbox">
-            <div class="fig chart"><canvas id="chart" aria-label="Navigation chart"></canvas></div>
+        <section aria-labelledby="h-side">
+          <h2 id="h-side" class="sr">Side panel</h2>
+          <div class="row seg sideswitch" role="group" aria-label="Side panel shows">
+            <button type="button" id="side-chart" aria-pressed="true" title="Show the small chart">Chart</button>
+            <button type="button" id="side-contacts" aria-pressed="false" title="Show the contact log">
+              Contacts <span id="contact-count"></span>
+            </button>
+          </div>
+          <div class="sideview" id="side-chart-view">
+            <p class="sub">Estimated position, track, bearing lines and contacts. Click to place the report pin.</p>
+            <div class="fitbox">
+              <div class="fig chart"><canvas id="chart" aria-label="Navigation chart"></canvas></div>
+            </div>
+          </div>
+          <div class="sideview" id="side-contacts-view" hidden>
+            <p class="sub">
+              Your contact log. Click a row to pick it (drawn brighter on the charts); <b>Plot</b> works out its range,
+              course and speed.
+            </p>
+            <div class="contacts" id="contacts-list"></div>
           </div>
           <p class="sub" style="margin-top: 6px">Pin: <span id="pin-position">none</span></p>
           <div class="row">
@@ -1900,7 +2293,7 @@
         <p class="tips">
           Keyboard: <kbd>←</kbd> <kbd>→</kbd> course 5°, <kbd>↑</kbd> <kbd>↓</kbd> engine order, <kbd>A</kbd>
           <kbd>D</kbd> rudder 5° left/right, <kbd>M</kbd> mark, <kbd>P</kbd> ping, <kbd>Space</kbd> pause,
-          <kbd>H</kbd> Manual.
+          <kbd>H</kbd> Manual, <kbd>I</kbd> contact database.
         </p>
         <p class="tips">
           <b>Manual.</b> Press <b>Manual</b> (<kbd>H</kbd>) at any time for how to play, the real science behind the
@@ -1948,17 +2341,80 @@
       </div>
     </div>
 
-    <div class="overlay" id="debrief" role="dialog" aria-modal="true" aria-labelledby="debrief-title" hidden>
+    <!-- The contact database: built from src/world/vessel-classes.ts by
+         contact-database.ts when the game starts. -->
+    <div class="overlay manual" id="database" role="dialog" aria-modal="true" aria-labelledby="database-title" hidden>
+      <div class="card">
+        <div class="m-head">
+          <div class="row" style="margin-top: 0; justify-content: space-between">
+            <h2 id="database-title">Contact database</h2>
+            <button type="button" id="database-close" title="Close the database and carry on (keyboard: Esc or I)">
+              Close
+            </button>
+          </div>
+          <p class="sub" style="margin: 6px 0 0">
+            Every ship of a class is a little different, so each class lists ranges. A contact belongs to a class when
+            everything you measure fits: LOFAR lines, DEMON shaft and blade rates, blade count and speed.
+          </p>
+        </div>
+        <div class="m-scroll" id="database-body"></div>
+      </div>
+    </div>
+
+    <!-- Debrief after a mission: your chart vs the true map, with a timeline replay (src/game/debrief-view.ts). -->
+    <div class="overlay debrief" id="debrief" role="dialog" aria-modal="true" aria-labelledby="debrief-title" hidden>
       <div class="card">
         <h2 id="debrief-title">Contact found</h2>
         <p id="debrief-text"></p>
-        <p class="tips" id="debrief-map-help"></p>
-        <div class="debrief-map">
-          <canvas id="debrief-map" aria-label="After-action map showing the true positions"></canvas>
-        </div>
-        <div class="row">
-          <button type="button" id="again" class="primary">Play again</button>
-          <button type="button" id="debrief-menu">Mission menu</button>
+        <div class="debrief-body">
+          <div>
+            <div class="row seg" role="group" aria-label="Which map to show">
+              <button
+                type="button"
+                id="debrief-chart"
+                aria-pressed="false"
+                title="What you had: your chart and your plot"
+              >
+                Your chart
+              </button>
+              <button type="button" id="debrief-truth" aria-pressed="true" title="What was really there">
+                True map
+              </button>
+              <label class="check" id="debrief-bottom-label"
+                ><input type="checkbox" id="debrief-bottom" /> Bottom types</label
+              >
+            </div>
+            <div class="debrief-map">
+              <canvas id="debrief-map" aria-label="After-action map: your chart or the true map"></canvas>
+            </div>
+            <p class="sub debrief-key" id="debrief-key" hidden></p>
+            <p class="sub debrief-hover" id="debrief-hover">&nbsp;</p>
+            <div class="row debrief-timeline">
+              <button type="button" id="debrief-play" title="Replay the mission from the start">Play</button>
+              <input type="range" id="debrief-time" min="0" max="0" value="0" aria-label="Replay time" />
+              <b id="debrief-clock">0:00:00</b>
+              <label class="check"
+                >Speed
+                <select id="debrief-speed" aria-label="Replay speed">
+                  <option value="30">30×</option>
+                  <option value="60" selected>60×</option>
+                  <option value="120">120×</option>
+                </select></label
+              >
+            </div>
+          </div>
+          <div>
+            <p class="tips" id="debrief-map-help"></p>
+            <h3 class="debrief-h">Your contacts</h3>
+            <div id="debrief-contacts"></div>
+            <p class="sub">
+              Nothing here is saved. To play the same conditions again, use Play again (the same mission seed).
+            </p>
+            <div class="row">
+              <button type="button" id="again" class="primary">Play again</button>
+              <button type="button" id="debrief-menu">Mission menu</button>
+            </div>
+          </div>
         </div>
       </div>
     </div>

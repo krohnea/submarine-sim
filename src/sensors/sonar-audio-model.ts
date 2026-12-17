@@ -214,8 +214,9 @@ export function listenScene(
     let lowpassHz = Math.min(SONAR_AUDIO.topHz, absorptionCutoffHz(path.slantRange));
     // Sound that only reaches us by bending over a ridge loses its high pitches.
     if (path.propagation.dominantPath() === "diffracted") lowpassHz = Math.min(lowpassHz, SONAR_AUDIO.terrainMuffleHz);
-    const knots = source.speedKnots;
-    const bladeRateHz = knots > 0.5 ? ((knots * source.noise.shaftRpmPerKnot) / 60) * source.noise.propellerBlades : 0;
+    // The ear hears the first shaft's beat (a twin-shaft ship's two beats are
+    // within a couple of per cent of each other).
+    const bladeRateHz = (source.shaftRatesHz()[0] ?? 0) * source.noise.propellerBlades;
     const doppler = dopplerFactor(own, source);
     const tones = signature.tonals.map((t) => ({
       hz: t.hz * doppler,

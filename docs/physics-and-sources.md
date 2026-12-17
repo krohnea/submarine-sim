@@ -169,6 +169,20 @@ Decided 2026-12-15. Real ships of the same class are never quite identical, so t
 - **Contact database.** The in-game database lists each class's ranges, not single numbers. The player identifies a contact by checking that what they measure fits inside a class's range, as real crews do.
 - **Offline.** Class data is built into the game file.
 
+Built in M4 (src/world/vessel-classes.ts). Each ship’s values are picked from these ranges using the mission seed and the ship’s name. Levels are in the game’s 300–3,000 Hz passive band, at 5 knots.
+
+| Class (fictional name, real type) | Shafts and blades | Shaft rate | Engine and generator lines | Hiss at 5 kn | Sources |
+| --- | --- | --- | --- | --- | --- |
+| Bulk carrier, about 190 m | 1 shaft, 5 blades, fixed pitch | 80–100 rpm at 12 kn | 6-cylinder two-stroke bolted to shaft (firing = 6 × shaft rate); 60 Hz | 140–144 dB | [NRC 2003](https://nap.nationalacademies.org/catalog/10564/ocean-noise-and-marine-mammals), [McKenna 2012](https://www.cetus.ucsd.edu/docs/publications/McKennaJASA2012.pdf), [MAN engine programme](https://man-es.com/docs/default-source/document-sync-archive/marine-engine-programme-eng.pdf) |
+| Container ship, about 250 m | 1 shaft, 5 blades, fixed pitch | 85–108 rpm at 21 kn | 7-cylinder two-stroke bolted to shaft; 60 Hz | 128–132 dB | [McKenna 2012](https://www.cetus.ucsd.edu/docs/publications/McKennaJASA2012.pdf), [MAN 2,200–3,000 TEU study](https://man-es.com/docs/default-source/document-sync/propulsion-of-2-200---3-000-teu-container-vessels-eng.pdf) |
+| Ro-pax ferry, about 200 m | 2 shafts, 4 blades, variable pitch | constant 110–120 rpm; second shaft 1–2 % faster (assumed) | geared medium-speed diesel, firing about 38 Hz; 50 Hz | 128–132 dB | [Finnstar propulsion study](https://hrcak.srce.hr/file/381875), [McKenna 2012](https://www.cetus.ucsd.edu/docs/publications/McKennaJASA2012.pdf) |
+| Fishing boat, about 25 m | 1 shaft, 4 blades, geared | 32–38 rpm per knot | diesel firing 70–80 Hz; 50 Hz | 129–133 dB | [NRC 2003](https://nap.nationalacademies.org/catalog/10564/ocean-noise-and-marine-mammals) |
+| Type A attack submarine (older) | 1 shaft, 5 blades | 8.6–9.4 rpm per knot | 60 Hz generator; 204–216 Hz coolant pump (securable) | 134–136 dB | [Silent running](<https://en.wikipedia.org/wiki/Silent_running_(submarine)>) |
+
+**Quiet state.** Real submarines cut noise by shutting down nonessential machinery ([silent running](<https://en.wikipedia.org/wiki/Silent_running_(submarine)>)). A class marks which machinery lines are securable. In the quiet state those lines stop and the machinery floor drops; for the Type A submarine the drop is 6 dB, an assumed figure because real numbers are classified. The broadband hiss only falls when the boat is slow enough for machinery, not flow, to set it.
+
+**Ship-to-ship spread.** Levels vary about ±2 dB within a type, the spread McKenna et al. measured. The submarine’s ranges are kept narrow (±1 dB) so the missions keep the difficulty they were balanced for.
+
 ## Weapons
 
 | Real-world concept | How we simulate it (and what's simplified) | Source |

@@ -26,20 +26,22 @@
  *   5. Every screen refresh: moves the world forward by the real time that
  *      passed times the time compression, then redraws (sound and gauges
  *      about 7 times a second).
- *   6. Shows the debrief (with the hidden truth revealed) when the target
- *      is found.
+ *   6. Shows the Debrief (debrief-view.ts) when the target is found: your
+ *      chart beside the hidden truth, your marks and contacts carried over,
+ *      and a timeline replay. Nothing is saved.
  *   7. The Manual (manual-view.ts): opened with the Manual button or H, at
  *      any time; the game pauses while it is open. The Briefing button
- *      shows the current mission's briefing again.
+ *      shows the current mission's briefing again. The contact database
+ *      (contact-database.ts): Database button or I; it pauses the game too.
  *   Warnings on the panel: running aground, and nearing the edge of the
  *   operating area (see map-edge.ts).
  *
  *   Keyboard: ← → change course 5°, ↑ ↓ change speed, A D rudder 5° left or
- *   right, M marks the cursor bearing, P pings, Space pauses, H opens or
- *   closes the Manual, Esc closes it.
+ *   right, M marks the cursor bearing, T starts a new contact on it, P pings, Space pauses, H opens or
+ *   closes the Manual, I the contact database, Esc closes either.
  */
 
-import { MapView } from "../debug/map-view.ts";
+import { DebriefView } from "./debrief-view.ts";
 import type { PingBand, PingBeam, PingPower } from "../sensors/active-sonar.ts";
 import { ACOUSTICS } from "../sensors/acoustics.ts";
 import { DEMON_BINS, LOFAR_BINS, NARROWBAND } from "../sensors/narrowband.ts";
@@ -74,6 +76,10 @@ import {
   underKeelFraction,
 } from "./strip-gauges.ts";
 import { ManualView } from "./manual-view.ts";
+import { DatabaseView } from "./contact-database.ts";
+import { ContactsView } from "./contacts-view.ts";
+import { PlotView } from "./plot-view.ts";
+import { finishArea, type ChartTool } from "./plot-marks.ts";
 import { ScopeView } from "./scope-view.ts";
 import { WaterfallView, sectorCentre, type ListeningSector } from "./waterfall-view.ts";
 
@@ -118,7 +124,10 @@ const demon = new NarrowbandView(byId<HTMLCanvasElement>("demon"), game, {
   bins: DEMON_BINS,
   tickHz: 5,
 });
-let debriefMap: MapView | null = null;
+const contactsView = new ContactsView(byId("contacts-list"), game);
+const plotView = new PlotView(byId<HTMLCanvasElement>("plot-canvas"), game);
+/** The Debrief (made the first time a mission ends). */
+let debrief: DebriefView | null = null;
 
 // ---- missions: menu, starting, briefing and debrief -------------------------------
 
@@ -127,6 +136,7 @@ let overlayOpen = true;
 function showOverlay(id: OverlayId | null): void {
   for (const name of ["menu", "briefing", "debrief"]) byId(name).hidden = name !== id;
   overlayOpen = id !== null;
+  if (id !== "debrief") debrief?.pause();
   if (id) byId(id).querySelector<HTMLButtonElement>("button")?.focus();
 }
 
@@ -151,6 +161,11 @@ function startMission(definition: MissionDefinition): void {
   planesGauge.game = game;
   chart.setGame(game);
   chartBig.setGame(game);
+  contactsView.game = game;
+  plotView.game = game;
+  game.contacts.onChange = refreshContacts;
+  pickContact(null);
+  refreshChartTools();
   waterfall.clear();
   waterfall.cursorBearing = null;
   waterfall.sector = null;
@@ -182,6 +197,10 @@ byId("start").addEventListener("click", () => {
 byId("help").addEventListener("click", () => showOverlay("briefing"));
 // The Manual (same in every mission); the game pauses while it is open.
 const manual = new ManualView();
+// The contact database (Database button or I); the game pauses while it is open too.
+const database = new DatabaseView();
+/** True while a reference window (Manual or contact database) covers the game. */
+const referenceOpen = (): boolean => manual.isOpen() || database.isOpen();
 byId("menu-button").addEventListener("click", () => showOverlay("menu"));
 byId("debrief-menu").addEventListener("click", () => showOverlay("menu"));
 byId("again").addEventListener("click", () => {
@@ -205,22 +224,15 @@ function showDebrief(): void {
       `Your report was ${found.errorMetres.toFixed(0)} m from ${d.targetName} (within ${d.successRadiusMetres} m counts). ` +
       `Your navigation estimate had drifted ${navError.toFixed(0)} m from your true position, because of the current.`,
   );
-  setText(
-    "debrief-map-help",
-    d.target.kind === "wreck"
-      ? "What really happened: the true seafloor, including the rocks your chart didn't show, the wreck (yellow), your real track (white) and the civilian ships (blue)."
-      : "What really happened: the true seafloor, your real track (white), the enemy's circle (coral), the civilian ships (blue), and the straight sound path between you and the enemy.",
-  );
   showOverlay("debrief");
-  // The after-action map: the same truth view as the developer debug map.
-  if (!debriefMap) debriefMap = new MapView(byId<HTMLCanvasElement>("debrief-map"), game.world);
-  else debriefMap.setWorld(game.world);
-  debriefMap.draw();
+  // Your chart vs the true map, with your marks and contacts, and a timeline replay.
+  debrief ??= new DebriefView();
+  debrief.show(game, chart.marks.plot);
 }
 
 // ---- tabs: sensors, fathometer, chart, helm ---------------------------------------------
 
-const TABS = ["passive", "active", "narrowband", "fathometer", "chart", "helm"] as const;
+const TABS = ["passive", "active", "narrowband", "fathometer", "chart", "plot", "helm"] as const;
 type TabName = (typeof TABS)[number];
 function showTab(which: TabName): void {
   for (const name of TABS) {
@@ -412,6 +424,111 @@ function markBearing(): void {
   });
 }
 byId("mark").addEventListener("click", markBearing);
+
+// ---- contact log: trackers, side panel, Plot tab -----------------------------------------
+
+/** What the trackers need to know about you: where you think you are, and your heading. */
+const ownForTracker = () => ({ x: game.navigation.x, y: game.navigation.y, headingDeg: game.own.headingDeg });
+
+/** Start a new contact on a bearing (the waterfall cursor, or the trained narrowband bearing). */
+function newContact(bearingDeg: number | null, from: string): void {
+  if (bearingDeg === null) {
+    setText("cursor-bearing", `${from} first`);
+    return;
+  }
+  const c = game.contacts.create(bearingDeg, game.world.timeSeconds, ownForTracker());
+  pickContact(c.label);
+}
+byId("track-new").addEventListener("click", () =>
+  newContact(waterfall.cursorBearing === null ? null : waterfall.cursorBearing + 0.5, "click the waterfall"),
+);
+byId("nb-track-new").addEventListener("click", () => newContact(game.trainedBearingDeg, "click the waterfall"));
+/** Put the picked contact's tracker back on the waterfall cursor. */
+function retrackAtCursor(label: string): void {
+  const c = game.contacts.byLabel(label);
+  if (!c) return;
+  if (waterfall.cursorBearing === null) {
+    setText("cursor-bearing", "click the waterfall first");
+    return;
+  }
+  game.contacts.retrack(c, waterfall.cursorBearing + 0.5, game.world.timeSeconds, ownForTracker());
+}
+byId("track-picked").addEventListener("click", () => {
+  if (contactsView.selected) retrackAtCursor(contactsView.selected);
+});
+contactsView.onRetrack = retrackAtCursor;
+contactsView.onSelect = (label) => {
+  chart.marks.selectedContact = label;
+  if (plotView.selected !== label) plotView.select(label);
+  const button = byId<HTMLButtonElement>("track-picked");
+  button.disabled = label === null;
+  button.textContent = label ? `Track ${label} here` : "Track picked contact here";
+};
+contactsView.onPlot = (label) => {
+  pickContact(label);
+  showTab("plot");
+};
+plotView.onSolution = refreshContacts;
+byId("plot-contact").addEventListener("change", () => pickContact(plotView.selected));
+
+/** Pick a contact everywhere at once (side panel, charts, Plot tab). */
+function pickContact(label: string | null): void {
+  contactsView.select(label);
+}
+
+/** The contact log changed: redraw the list, the count and the Plot tab. */
+function refreshContacts(): void {
+  contactsView.render();
+  plotView.refresh();
+  const n = game.contacts.contacts.length;
+  setText("contact-count", n ? `(${n})` : "");
+}
+
+// The side panel switch: small chart or contact log.
+function showSide(which: "chart" | "contacts"): void {
+  byId("side-chart").setAttribute("aria-pressed", String(which === "chart"));
+  byId("side-contacts").setAttribute("aria-pressed", String(which === "contacts"));
+  byId("side-chart-view").hidden = which !== "chart";
+  byId("side-contacts-view").hidden = which !== "contacts";
+  if (which === "contacts") contactsView.render(true);
+}
+byId("side-chart").addEventListener("click", () => showSide("chart"));
+byId("side-contacts").addEventListener("click", () => showSide("contacts"));
+
+// Chart tools: what a click on either chart does.
+const toolButtons = [...document.querySelectorAll<HTMLButtonElement>("[data-tool]")];
+function refreshChartTools(): void {
+  const plot = chart.marks.plot;
+  for (const b of toolButtons) b.setAttribute("aria-pressed", String(b.dataset.tool === plot.tool));
+  byId<HTMLButtonElement>("finish-area").disabled = !plot.draftArea || plot.draftArea.points.length < 3;
+}
+for (const b of toolButtons) {
+  b.addEventListener("click", () => {
+    const plot = chart.marks.plot;
+    // Leaving the area tool finishes the area (or drops it if it has under 3 corners).
+    if (plot.tool === "area" && b.dataset.tool !== "area") finishArea(plot);
+    plot.moving = null;
+    plot.tool = b.dataset.tool as ChartTool;
+    refreshChartTools();
+  });
+}
+byId("finish-area").addEventListener("click", () => {
+  finishArea(chart.marks.plot);
+  refreshChartTools();
+});
+byId<HTMLInputElement>("object-note").addEventListener("input", (e) => {
+  chart.marks.plot.nextNote = (e.target as HTMLInputElement).value;
+});
+byId("plot-dr-now").addEventListener("click", () => {
+  chart.marks.plot.marks.push({
+    kind: "dr",
+    x: game.navigation.x,
+    y: game.navigation.y,
+    timeSeconds: game.world.timeSeconds,
+    note: "",
+  });
+});
+chart.onPlot = chartBig.onPlot = refreshChartTools;
 byId("undo-mark").addEventListener("click", () => game.mission.undoMark());
 
 chart.onPin = chartBig.onPin = () => {
@@ -594,12 +711,25 @@ document.addEventListener("keydown", (e) => {
     manual.close();
     return;
   }
+  if (database.isOpen() && e.key === "Escape") {
+    e.preventDefault();
+    database.close();
+    return;
+  }
   if ((e.key === "h" || e.key === "H") && !(e.target instanceof HTMLInputElement)) {
     e.preventDefault();
+    if (database.isOpen()) database.close();
     manual.toggle();
     return;
   }
-  if (manual.isOpen() || overlayOpen || e.target instanceof HTMLInputElement) return;
+  // The contact database: I ("identify") opens or closes it.
+  if ((e.key === "i" || e.key === "I") && !(e.target instanceof HTMLInputElement)) {
+    e.preventDefault();
+    if (manual.isOpen()) manual.close();
+    database.toggle();
+    return;
+  }
+  if (referenceOpen() || overlayOpen || e.target instanceof HTMLInputElement) return;
   const o = game.own.orders;
   const step = TELEGRAPH.indexOf(o.speedKnots);
   const handled = new Map<string, () => void>([
@@ -613,6 +743,8 @@ document.addEventListener("keydown", (e) => {
     ["D", () => stepRudder(5)],
     ["m", markBearing],
     ["M", markBearing],
+    ["t", () => byId("track-new").click()],
+    ["T", () => byId("track-new").click()],
     ["p", () => game.requestPing()],
     ["P", () => game.requestPing()],
     [" ", () => byId("pause").click()],
@@ -766,6 +898,12 @@ function updateInstruments(): void {
   setText("edge-alert", edge.text);
   for (const b of telegraphButtons) b.setAttribute("aria-pressed", String(Number(b.dataset.knots) === o.speedKnots));
   setCentredSlider(planesSlider, o.planesDeg ?? 0);
+  const newest = game.contacts.newest();
+  const newestBearing = newest?.bearings.at(-1)?.bearingDeg;
+  setText("newest-contact", newest && newestBearing !== undefined ? `${newest.label} ${pad3(newestBearing)}` : "none");
+  setText("newest-contact-more", newest ? `${newest.classification}, ${newest.tracking ? "tracking" : "lost"}` : "");
+  if (!byId("side-contacts-view").hidden) contactsView.render();
+  if (tabOpen("plot")) plotView.refresh();
 }
 
 // ---- main loop -----------------------------------------------------------------------
@@ -776,7 +914,7 @@ function frame(now: number): void {
   const realDt = clamp((now - lastFrame) / 1000, 0, 0.25);
   lastFrame = now;
   game.timeScale = timeScale;
-  if (!paused && !overlayOpen && !manual.isOpen() && game.mission.state === "running")
+  if (!paused && !overlayOpen && !referenceOpen() && game.mission.state === "running")
     game.world.advance(realDt * timeScale);
   // Only the open tab's displays are drawn; the small chart is always in view.
   if (tabOpen("passive")) waterfall.draw();
@@ -798,7 +936,7 @@ function frame(now: number): void {
     lastInstruments = now;
     updateInstruments();
   }
-  updateSound(!paused && !overlayOpen && !manual.isOpen() && game.mission.state === "running", slowUpdate);
+  updateSound(!paused && !overlayOpen && !referenceOpen() && game.mission.state === "running", slowUpdate);
   requestAnimationFrame(frame);
 }
 showTab("active");

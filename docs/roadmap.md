@@ -70,9 +70,11 @@ Inside every milestone, items are sorted into three groups (decided 2026-12-15):
 
 - Playtest fixes, versioned file names, clearer on/off buttons.
 
-## M4 Sound physics and target motion analysis (physics built in v0.4.0; gameplay next)
+## M4 Sound physics and target motion analysis (physics built in v0.4.0; gameplay in progress, one release at the end of M4)
 
 **Build order (decided 2026-12-17):** Physics first, as its own step. Then Gameplay and Patches.
+
+**Built for generation later (decided 2026-12-17):** every environment system from M4 on (layers, seafloor materials, sea state, sea life, currents) reads its values from map data, never hard-coded, so the M8 map generator can drive it without a rebuild. Each new system also gets a view in the proofing suite.
 
 **Physics updates**
 
@@ -85,14 +87,15 @@ Inside every milestone, items are sorted into three groups (decided 2026-12-15):
 - Convergence zones (deep water only).
 - Reverberation on active pings: bottom, surface and volume (sea life) clutter. (This item and the ones above it are built in v0.4.0. Convergence zones show on the deep test in the proof suite, since today’s maps are too shallow for them.)
 - More vessel classes, including twin-shaft ships, with sourced parameter ranges.
-- Per-ship random variation within class ranges, seeded per mission so it’s repeatable. (Vessel classes and per-ship variation are built with the gameplay step.)
+- Per-ship random variation within class ranges, seeded per mission so it’s repeatable. (Vessel classes and per-ship variation are built with the gameplay step, together with a machinery “quiet state”: a ship can shut down noisy machinery, which changes its tones.)
 
 **Gameplay updates**
 
-- Contact log with trackers and labels (S-1, S-2...).
-- Time-bearing and combined plots; target motion analysis (range, course and speed from bearings over several legs) with fitted solutions.
-- More interactive chart: draw your own search area, mark suspected objects.
+- Switchable side panel (Chart or Contacts; Combat helm joins in M6). Contacts shows the contact log with trackers and labels (S-1, S-2...) and your classification; each contact is also shown on the chart; mark a trace on the waterfall or narrowband display to start or add to a contact; newest contact always in view.
+- Time-bearing and combined plots; target motion analysis (range, course and speed from bearings over several legs) with fitted solutions. These sit in a new Plot tab.
+- More interactive chart: draw your own search area from the brief, and mark suspected objects with real plotting marks.
 - Contact database lists class ranges for identification.
+- Debrief after each mission (decided 2026-12-17: in M4): switch between the chart you played on and the true map, with true terrain and bottom types, hidden features and where every vessel really went. Your chart marks carry over, and a timeline replays the mission. It lives inside the game and uses that mission’s own world; it reuses the proofing suite’s map drawing but none of its developer tools. Nothing is saved: the replay lives only in the open tab.
 
 **Patches**
 
@@ -122,7 +125,7 @@ Inside every milestone, items are sorted into three groups (decided 2026-12-15):
 
 - Torpedoes and fire control.
 - Mission 3: hunt a surface ship guarded by an enemy sub.
-- Switchable right-side panel (mini chart or combat helm).
+- Combat helm as a third choice in the switchable side panel (the switch itself comes in M4).
 
 **Physics updates**
 
@@ -155,6 +158,7 @@ Inside every milestone, items are sorted into three groups (decided 2026-12-15):
 
 - Layered map editor; one-file maps players can share; reveal test.
 - Procedurally generated maps from a seed, with fairness checks (objectives reachable, about 15-minute missions).
+- New game uses a fresh random seed, shown on screen; type in a seed to replay or share a world. Hand-built missions stay fixed as training. No save files: a seed recreates the world, not the player’s actions.
 
 **Physics updates**
 
@@ -202,3 +206,4 @@ Inside every milestone, items are sorted into three groups (decided 2026-12-15):
 - Multiplayer: solo first, then co-op (no fixed roles; everyone can use the whole suite), then PvP. Online build separate from the offline builds.
 - Passive ranging without maneuvering (wide-aperture array, multipath).
 - Engine plant (RPM, prop pitch, reactor): Maybe.
+- Convergence zones in play: decide later (decided 2026-12-17). For now they come only from the real physics (M4), proven on a deep-ocean test in the proofing suite; today’s maps (about 1 km deep, 24 km wide) are too shallow for them. Later options: a bigger, deep map, or scaled physics if that would add a lot to gameplay.

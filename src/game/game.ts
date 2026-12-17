@@ -30,6 +30,7 @@ import { DeadReckoning } from "../sensors/navigation.ts";
 import { NarrowbandSonar, type NarrowbandLine } from "../sensors/narrowband.ts";
 import { PassiveSonar, type SonarSweep } from "../sensors/passive-sonar.ts";
 import { World, type Vessel } from "../world/index.ts";
+import { ContactLog } from "./contacts.ts";
 import { Mission } from "./mission.ts";
 import { MISSIONS, type MissionDefinition } from "./missions.ts";
 
@@ -60,6 +61,8 @@ export class Game {
   onNarrowband: (line: NarrowbandLine) => void = () => {};
   readonly navigation: DeadReckoning;
   readonly mission: Mission;
+  /** The contact log: trackers, Sierra numbers, solutions (lives only in this tab). */
+  readonly contacts = new ContactLog();
   /** Newest sweep first. */
   readonly sweeps: SonarSweep[] = [];
   /** Newest ping first. */
@@ -88,6 +91,10 @@ export class Game {
   fathometerOn = false;
   /** True bearing the narrowband sonar is trained on, or null for none yet. */
   private trainedBearing: number | null = null;
+  /** The true bearing the narrowband sonar is trained on, or null. */
+  get trainedBearingDeg(): number | null {
+    return this.trainedBearing;
+  }
   /** Width of the trained beam or sector, degrees (one beam unless a sector is dragged). */
   private trainedWidth: number = ACOUSTICS.beamWidthDeg;
 
@@ -165,6 +172,7 @@ export class Game {
       const sweep = this.sonar.sweep();
       this.sweeps.unshift(sweep);
       if (this.sweeps.length > SWEEP_HISTORY) this.sweeps.pop();
+      this.contacts.update(sweep, { x: this.navigation.x, y: this.navigation.y, headingDeg: this.own.headingDeg });
       this.onSweep(sweep);
       if (this.trainedBearing !== null) {
         const line = this.narrowband.sample(this.trainedBearing, this.trainedWidth);

@@ -1,0 +1,164 @@
+<!doctype html>
+<!--
+  index.html — page layout for the "Vessels" tool of the Proofing and
+  testing suite.
+
+  Plain-language summary:
+    One card per vessel in a mission: its class, the exact values this
+    particular ship picked from the class's ranges (with a tick when inside
+    the range), and the sound it makes right now at a chosen speed, with
+    its quiet state on or off. Change the seed to see how the ships vary.
+    This file only describes WHERE things go and how they look; behaviour is
+    in main.ts next to it. The build pastes the code in at APP_SCRIPT.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Vessels</title>
+    <!-- FONT_FACE: the build puts nothing here (lite). No web fonts are fetched. -->
+    <style>
+      /*
+  VOICE: a calm engineering instrument; exact numbers, little decoration.
+  IDEA: a ship-recognition reference book, open at this mission's ships.
+  COLOUR: teal headings; lime tick = inside the class range; coral = outside.
+  LAYOUT: controls on top, one card per vessel in a grid.
+*/
+      :root {
+        color-scheme: dark;
+        --bg: #0b1a1e;
+        --panel: #10252b;
+        --line: rgba(230, 238, 240, 0.12);
+        --ink: #e6eef0;
+        --muted: #8fa6ad;
+        --teal: #5fd4c4;
+        --lime: #c8e66f;
+        --coral: #ff8a7a;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          14px/1.45 "IBM Plex Sans",
+          system-ui,
+          "Segoe UI",
+          Roboto,
+          "Helvetica Neue",
+          Arial,
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: end;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 17px;
+        margin: 0 12px 0 0;
+      }
+      label {
+        display: flex;
+        flex-direction: column;
+        font-size: 12px;
+        color: var(--muted);
+        gap: 2px;
+      }
+      select,
+      input {
+        font: inherit;
+        color: var(--ink);
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        min-height: 34px;
+        padding: 0 8px;
+      }
+      #cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+        gap: 12px;
+        padding: 0 12px 12px;
+      }
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 12px;
+      }
+      .card h2 {
+        font-size: 15px;
+        margin: 0;
+        color: var(--teal);
+      }
+      .card p {
+        margin: 2px 0 8px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 13px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 2px 8px 2px 0;
+        vertical-align: top;
+      }
+      th {
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .ok {
+        color: var(--lime);
+      }
+      .bad {
+        color: var(--coral);
+      }
+      .note {
+        padding: 0 12px 8px;
+        color: var(--muted);
+        font-size: 12px;
+        margin: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Vessels</h1>
+      <label
+        >Map
+        <select id="map">
+          <option value="circling">Mission 2: circling sub</option>
+          <option value="treasure">Mission 1: treasure hunt</option>
+        </select>
+      </label>
+      <label>Seed <input id="seed" type="number" style="width: 130px" /></label>
+      <label
+        >Speed for every ship
+        <select id="speed">
+          <option value="start">its mission speed</option>
+          <option value="5">5 kn</option>
+          <option value="10">10 kn</option>
+          <option value="15">15 kn</option>
+        </select>
+      </label>
+    </header>
+    <p class="note">
+      Each ship picks its values from its class ranges using the seed and its own name, so the same seed always gives
+      the same ships. A tick means the picked value sits inside the class range (src/world/vessel-classes.ts). Tick
+      "Quiet" to secure machinery: securable lines vanish and the machinery floor drops.
+    </p>
+    <div id="cards"></div>
+    <!-- APP_SCRIPT -->
+  </body>
+</html>
