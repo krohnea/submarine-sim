@@ -340,7 +340,7 @@ export const CIRCLING_SUB_SCENARIO: Scenario = {
       y: 15_800,
       depth: 250,
       headingDeg: 90,
-      // 4.5 knots: a quiet patrol speed. Chosen (Austin, 2026-12-17) to keep
+      // 4.5 knots: a quiet patrol speed. Chosen (decided 2026-12-17) to keep
       // this training hunt as hard as before once real sound bending arrived:
       // a quieter enemy, not weaker physics or sonar.
       speedKnots: 4.5,

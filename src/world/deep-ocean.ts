@@ -19,7 +19,7 @@
  *   (warmer) and below (more pressure). A path that dives from near the
  *   surface bends back up and returns to the surface far away: that ring of
  *   loud sound is the convergence zone. This slice is only used by the
- *   proof suite and the tests, never in a mission (Austin, 2026-12-17).
+ *   proof suite and the tests, never in a mission (decided 2026-12-17).
  */
 
 import type { SliceEnvironment } from "./rays.ts";
