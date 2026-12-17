@@ -141,7 +141,7 @@ Warnings appear at the end of the strip: **AGROUND**, and map-edge warnings 2 km
 
 ### Time controls
 
-- **Pause** (or Space) freezes the game.
+- **Pause** (or Space) freezes the game. The clock shows mission time: note it whenever you change course or speed, or mark a bearing, because dead reckoning and range-finding both depend on knowing when things happened.
 - **1×, 4×, 8×, 16×** speed up time for long transits. Slow down again when something interesting appears: at 16× a contact can cross the waterfall before you notice it.
 
 ### Keyboard
@@ -305,8 +305,8 @@ Whether you hear something comes down to one sum:
 
 - Ice covers the surface with a rough ceiling. Sound bends up toward the cold surface and scatters off the ice, so it fades faster than in open water.
 - Ice keels (ridges of piled ice) can hang down tens of metres. Submarines watch them with upward-looking sonar.
-- Moving ice cracks and grinds loudly, especially near ridges and the ice edge.
-- Surfacing needs thin ice or open water, and there are no satellite fixes underneath.
+- Moving ice cracks and grinds loudly, especially near ridges and the ice edge. That noise can hide contacts, and it can hide you too.
+- Surfacing needs thin ice or open water. Find those spots on the upward-looking sonar before you need them. There are no satellite fixes under the ice, so careful dead reckoning matters even more.
 
 ## C. Running a sub and a mission
 
@@ -345,6 +345,13 @@ Other ships hear you the same way you hear them.
 - **Use the layer.** Below it you're much harder to hear from above it.
 - **Use terrain.** A ridge between you and a listener blocks your sound, and theirs.
 
+### Using the layer
+
+- Above the layer you hear surface ships and shallow contacts well.
+- Below it you're harder to hear from above, and you may hear deep contacts better.
+- **When a contact fades, first ask: did I change depth?** Crossing the layer changes what you can hear more than almost anything else.
+- A surface ship is always above the layer. If one fades while you stay on the same side, something else changed: its range, terrain in the way, or its own speed.
+
 ### Searching
 
 - **Listen first.** Passive sonar costs nothing and gives nothing away.
@@ -352,6 +359,25 @@ Other ships hear you the same way you hear them.
 - **Sprint and drift.** To cover distance, go fast for a while, then slow right down to listen. Searching while fast mostly hears your own noise.
 - **Try both sides of the layer.** If the waterfall is empty, the contact may be on the other side. Change depth and listen again.
 - **Search where targets are likely:** shipping lanes, near features, along the bottom of a channel.
+
+### Reading the waterfall
+
+The waterfall shows _where_ a sound comes from. Time runs down the screen, so each contact draws a line.
+
+- **A straight up-and-down line** is a contact holding the same bearing. It may be heading straight toward or away from you, or be far away.
+- **A line that leans sideways** is a contact whose bearing is changing. The more it leans, the faster the bearing is changing, which usually means it's close or crossing fast.
+- **A line that fades** may mean a longer range, a quieter target, terrain in the way, or the layer between you.
+- **A brief bright smear across many bearings** is a short loud sound: a ping, cavitation starting, or a transient such as a hatch or a dropped tool.
+
+### Reading the narrowband display
+
+Narrowband tells you _what_ is making a sound.
+
+- Thin, steady lines are machinery tones, like a fingerprint. Compare the set with what you know about each kind of vessel.
+- Two contacts on the same bearing can be told apart by their different sets of tones.
+- Tones drifting up mean the contact is closing on you faster; drifting down, it's closing more slowly or opening.
+- A quick drop in all of a contact's tones means it has just passed its closest point to you.
+- On DEMON, the shaft rate and blade count, together with what you know about the vessel's propeller, give an estimated speed.
 
 ### Handling a contact
 
@@ -383,6 +409,12 @@ Bearing lines from a moving contact don't cross at one point. Crossing lines onl
 - **Ping when** the target is silent, when nobody is listening, or when you need a range right now and being heard no longer matters.
 - **Keep it short:** a narrow beam aimed at the bearing you care about, the lowest power that does the job.
 
+### Searching with active sonar
+
+- **Sweep, then sharpen.** Cover a wide area with the low pitch first, then switch to the high pitch to see the shape of anything interesting.
+- **Compare echoes with the chart.** Something sharp where the chart shows flat seafloor is uncharted. It may be a rock, or it may be what you're hunting.
+- **Look again from another side.** A rock looks about the same from every direction; a ship's hull flashes brightest when you see its side square-on.
+
 ### Keeping the ship safe
 
 - **Watch the water under your keel**, especially on unfamiliar ground. Uncharted rocks show up on the fathometer before they hit you.
@@ -397,6 +429,24 @@ Bearing lines from a moving contact don't cross at one point. Crossing lines onl
 3. **Search.** Slow down. Listen, then ping only if the job needs it.
 4. **Close in.** Build the picture: classify, localize, track.
 5. **Report** when you're confident. A report too far from the truth doesn't count.
+
+### Quick hints
+
+Short reminders worth keeping in mind.
+
+- Doppler doesn't tell you a contact's speed. It hints whether it's closing or opening.
+- A quick drop in a contact's tones means it just passed its closest point to you.
+- Bearing lines from a moving contact don't cross at one point. Find the track that fits them all.
+- One leg is never enough. Turn to find range.
+- A fading contact may mean _you_ changed depth.
+- The layer bends sound; it isn't a wall. Some sound always leaks through.
+- Cavitation bubbles are water boiling from low pressure. Go deeper to go faster quietly.
+- Every ping is heard farther away than its echo comes back.
+- Silent things like wrecks need active sonar. Noisy things are found by listening.
+- Charts can be wrong. Trust your fathometer, then check.
+- Clear your baffles: turn now and then to listen behind you.
+- Heard on the towed array but not the bow? The contact may be far away: the towed array hears low pitches better and trails away from your own noise. **(not in the game yet)**
+- The towed array can't tell left from right until you turn. **(not in the game yet)**
 
 ## Sources
 

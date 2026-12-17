@@ -5,15 +5,15 @@ is a real, simulated 3D ocean. Players never see it; sensors read from it.
 
 **Play it in your browser:** https://krohnea.github.io/submarine-sim/ (the
 front page always has the current version, a Play button and both
-downloads). Version 0.3.3, released 2026-12-16. Two builds of the same
+downloads). Version 0.3.4, released 2026-12-17. Two builds of the same
 game, both a single file that never connects to the internet:
 
 - **Standard font** (recommended; IBM Plex Sans built in, looks the same
   everywhere; the front page's Play now button opens it):
-  https://krohnea.github.io/submarine-sim/submarine-sonar-missions-v0.3.3-offline-standard-font.html
+  https://krohnea.github.io/submarine-sim/submarine-sonar-missions-v0.3.4-offline-standard-font.html
 - **Lite** (smallest, uses your computer's own fonts; for sharing the game as
   plain text and saving it as .html):
-  https://krohnea.github.io/submarine-sim/submarine-sonar-missions-v0.3.3-offline-lite.html
+  https://krohnea.github.io/submarine-sim/submarine-sonar-missions-v0.3.4-offline-lite.html
 
 A future online (multiplayer) build will be named `...-online.html`.
 (developer tools, with spoilers: the **Proofing and testing suite**,
@@ -30,7 +30,7 @@ plain text, how to find the front page.
 **Read about it:** the [roadmap](docs/roadmap.md) (what gets built in each
 milestone, M1 to M10), the [design doc](docs/design-doc.md) (what each feature
 is), [physics and sources](docs/physics-and-sources.md) (the real-world science
-behind each feature, with sources), the [in-game Manual's text](src/manual/manual.md), the [field guide](docs/field-guide.md) (how to run the
+behind each feature, with sources), the [in-game Manual's text](src/manual/manual.md) (how to play, the real science, and how to run the
 submarine) and the [sensor proof](docs/sensor-proof.md) (experiments showing
 the sensors read the real simulation, with screenshots).
 
@@ -148,7 +148,7 @@ in metres below the surface, compass degrees (0 = north).
 | Sound engine        | Plays the audio picture live with the browser's Web Audio: filtered noise for hiss, pulsing at the blade rate, sine tones for hums (played 4 times higher, two octaves, so laptop speakers can reproduce them; ratios and Doppler percentages are kept), stereo panning, and pings followed by their echoes and seafloor reverberation (the 25 kHz high ping is mixed down to 6 kHz, as real sonar sets do). Sound on/off (a lamp shows whether sound is on; the button says what pressing it will do, the same pattern as Auto ping and the fathometer), volume, Beam (on the listening sector, or else the waterfall cursor) or All round. Pauses with the game. A limiter stops it ever getting painfully loud.                                         | `src/game/sonar-audio.ts`                 |
 | Edge warning        | Warns 2 km and 1 km before the edge of the operating area, using the estimated position, and suggests a course back.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | `src/game/map-edge.ts`                    |
 | Page and controls   | Layout (ship's-condition strip on top, tabs for each sensor plus Fathometer, Chart and Helm, small chart on the right; wide screens fill the window, narrower ones stack), mission menu, per-mission briefing (Briefing button) and debrief, sonar tabs, ping controls, keyboard (P pings, H opens the Manual). Helm: engine orders; course orders (autopilot) or manual rudder; depth orders (autopilot) or manual diving planes, the sub's "elevator".                                                                                                                                                                                                                                                                                                   | `src/game/index.html`, `src/game/main.ts` |
-| Manual              | The in-game Manual: Manual button or H, any time (the game pauses while it's open); Esc or Close shuts it. The same in every mission (each mission's own instructions stay in its Briefing). Three sections (A How to play, B The real science, C Running a sub and a mission) plus Sources; 44 topics that open and close with a click (HTML `<details>`), Expand all / Collapse all, and a search box that shows only matching topics and highlights the words. Text written in `src/manual/manual.md` and turned into HTML at build time by `src/manual/markdown.ts`; built into the file, so it works offline. Links show as text with their address, never clickable, so the game never connects to the internet. Adds about 45 KB to each game file. | `src/manual/`, `src/game/manual-view.ts`  |
+| Manual              | The in-game Manual: Manual button or H, any time (the game pauses while it's open); Esc or Close shuts it. The same in every mission (each mission's own instructions stay in its Briefing). Three sections (A How to play, B The real science, C Running a sub and a mission) plus Sources; 49 topics that open and close with a click (HTML `<details>`), Expand all / Collapse all, and a search box that shows only matching topics and highlights the words. Text written in `src/manual/manual.md` and turned into HTML at build time by `src/manual/markdown.ts`; built into the file, so it works offline. Links show as text with their address, never clickable, so the game never connects to the internet. Adds about 50 KB to each game file. | `src/manual/`, `src/game/manual-view.ts`  |
 
 How a player wins Mission 1: drive into the search box on the chart, ping on
 low pitch, ignore the seafloor ring close around the sub, find the brightest
@@ -263,7 +263,7 @@ You need [Node.js](https://nodejs.org) 22 or newer. In a terminal, in this folde
 ## How the website updates (publishing)
 
 The game is published free with GitHub Pages at
-https://krohnea.github.io/submarine-sim/submarine-sonar-missions-v0.3.3-offline-standard-font.html
+https://krohnea.github.io/submarine-sim/submarine-sonar-missions-v0.3.4-offline-standard-font.html
 and ...-offline-lite.html (the file name carries the version, so those addresses change with each
 release). The front page, https://krohnea.github.io/submarine-sim/, is
 built from `src/site/index.html` and always points to the current files,
