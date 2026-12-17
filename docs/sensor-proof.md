@@ -183,7 +183,7 @@ The suite is one developer page that holds every proofing tool as a tab. Players
 | Tab | What it shows | Use it to check |
 | --- | --- | --- |
 | World map | The hidden truth from above and side-on: seafloor, every vessel and its trail, wrecks, rocks missing from the chart (dashed yellow rings), the sound line between the subs, the water layers, and true numbers for everything. A **Map** menu switches between Mission 1 (wreck and rocks, no enemy) and Mission 2 (circling sub). Hovering gives the true depth beside the chart depth plus the tide. | Where things really are, true depths, tide, map edge, traffic movement |
-| Audio bench | Your sub and one contact (your class of sub, the enemy sub, a merchant ship or a fishing boat) in an otherwise empty ocean, with the game’s own waterfall, LOFAR and DEMON displays and sound. Buttons give the contact or your sub orders; 11 guided listening tests set up scenes for you. | Narrowband hums, propeller beat, Doppler, sound, layer and terrain effects |
+| Audio bench | Your sub and one contact (your class of sub, the enemy sub, a merchant ship or a fishing boat) in an otherwise empty ocean, with the game’s own waterfall, LOFAR and DEMON displays and sound. Buttons give the contact or your sub orders; 11 guided listening tests set up scenes for you. It remembers nothing: tuning and test marks are gone when the page closes unless you export them. | Narrowband hums, propeller beat, Doppler, sound, layer and terrain effects |
 | Tests | Every automated test, grouped by file. The list is read from the test files each time the game is built, so it is always complete. | Which checks exist for this version |
 
 A web address can open a tab directly: add #world-map, #audio-bench or #tests to the end. Switching away from the Audio bench turns its sound off.
@@ -282,6 +282,20 @@ The map is 24 km square. I drove my sub east at 15 knots from 23 km out: it stop
 
 The narrowband display can listen across a sector instead of one 5° beam. A wider sector hears everything inside it, but loses some of the beam’s advantage: a 40° sector costs 10 × log10(40 ÷ 5) = 9 dB, the standard array-gain rule. Two tests check this. The sector is only in the game (Passive tab), not in the suite yet.
 
+### 18. The screen layout fits the window (v0.3.5)
+
+This is a layout check, not a sensor proof. In version 0.3.5 the open tab’s display gets the most space, and from 1280×560 up to 2560×1340 nothing scrolls. I measured the Mission 1 page in Chromium at 10 window sizes, on all 6 tabs, in both builds. At each size I recorded the display’s size in screen points and how far the page could scroll. Both builds made zero network requests.
+
+| Window | Active scope before → after | Small chart before → after | Page scroll before → after |
+| --- | --- | --- | --- |
+| 1280×560 (laptop at 150% display scaling) | 160 → 350 | 371 → 256 | 167 → 0 |
+| 1366×650 | 160 → 440 | 371 → 346 | 77 → 0 |
+| 1366×768 | 183 → 503 | 439 → 411 | 0 → 0 |
+| 1920×950 | 407 → 708 | 632 → 586 | 0 → 0 |
+| 2560×915 (ultrawide) | 372 → 673 | 597 → 563 | 0 → 0 |
+
+**Check it yourself:** open the game, start Mission 1 and open the Active sonar tab. Make the browser window narrower and shorter. When the tab is wider than it is tall, the ping controls stay beside the scope, and the page never gets a scroll bar. Firefox has not been tested yet.
+
 ## What is simplified or scripted
 
 Nothing the sensors show is invented, but some of the physics underneath is simplified for this early stage. Each simplification below is deliberate, written down in the code, and could be made more realistic later.
@@ -332,7 +346,7 @@ In experiment 7 my sub, heading east, ended up 26.8 km east, past the 24 km edge
 
 ## Automated tests: what each one checks
 
-The game has **86 automated tests in 13 files**, and on 17 Dec 2026 (version 0.3.3) all 86 passed. They run with `npm test`, and the website only updates when every one passes. Numbers match the suite’s Tests tab; test names are as written in the code.
+The game has **87 automated tests in 14 files**, and on 17 Dec 2026 (version 0.3.5) all 87 passed. They run with `npm test`, and the website only updates when every one passes. Numbers match the suite’s Tests tab; test names are as written in the code.
 
 ### active-sonar (Mission 1 map)
 
@@ -484,6 +498,12 @@ The game has **86 automated tests in 13 files**, and on 17 Dec 2026 (version 0.3
 | 84 | sound path reports bearing, range, layer and travel time | The sensors get complete sound-path answers. |
 | 85 | simulation runs identically regardless of how time is chopped up | Running at 1× or 300× gives the same result. |
 | 86 | a snapshot is plain data that survives a trip through JSON | The world can be saved and restored exactly (for replays later). |
+
+### writes-nothing (privacy)
+
+| # | Test | What it checks, in plain words |
+| --- | --- | --- |
+| 87 | no page stores anything on the player’s computer by itself (no browser storage or cookies) | No page in the game or the suite reads or writes browser storage or cookies. The only way anything is saved is a download you click. |
 
 ## Keeping this document up to date
 
