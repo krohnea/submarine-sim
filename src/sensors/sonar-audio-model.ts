@@ -212,7 +212,8 @@ export function listenScene(
         beamLossDb(beamBearingDeg, path.bearingDeg, beamWidthDeg),
     );
     let lowpassHz = Math.min(SONAR_AUDIO.topHz, absorptionCutoffHz(path.slantRange));
-    if (path.terrain.blocked) lowpassHz = Math.min(lowpassHz, SONAR_AUDIO.terrainMuffleHz);
+    // Sound that only reaches us by bending over a ridge loses its high pitches.
+    if (path.propagation.dominantPath() === "diffracted") lowpassHz = Math.min(lowpassHz, SONAR_AUDIO.terrainMuffleHz);
     const knots = source.speedKnots;
     const bladeRateHz = knots > 0.5 ? ((knots * source.noise.shaftRpmPerKnot) / 60) * source.noise.propellerBlades : 0;
     const doppler = dopplerFactor(own, source);

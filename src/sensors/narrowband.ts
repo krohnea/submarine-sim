@@ -45,7 +45,7 @@
  *       operators have to learn and ignore them).
  */
 
-import { addDecibels, ACOUSTICS, thorpAbsorptionDbPerKm } from "./acoustics.ts";
+import { addDecibels, ACOUSTICS, transmissionLossDb } from "./acoustics.ts";
 import type { PassiveSonar } from "./passive-sonar.ts";
 import { beamLossDb, dopplerFactor } from "./sonar-audio-model.ts";
 import type { Vessel, World } from "../world/index.ts";
@@ -129,14 +129,9 @@ export class NarrowbandSonar {
     return addDecibels(sea, self);
   }
 
-  /** Loss (dB) from a contact to us at a low pitch: spreading, absorption, layer, terrain. */
+  /** Loss (dB) from a contact to us at a low pitch, from the traced sound paths. */
   private lossDb(source: Vessel, hz: number): number {
-    const path = this.world.soundPath(this.own, source);
-    const range = Math.max(1, path.slantRange);
-    let loss = 20 * Math.log10(range) + (thorpAbsorptionDbPerKm(hz / 1000) * range) / 1000;
-    if (path.acrossLayer) loss += ACOUSTICS.acrossLayerLossDb;
-    if (path.terrain.blocked) loss += ACOUSTICS.terrainShadowLossDb;
-    return loss;
+    return transmissionLossDb(this.world.soundPath(this.own, source), hz);
   }
 
   /**

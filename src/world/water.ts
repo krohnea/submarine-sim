@@ -14,6 +14,16 @@
  *
  *   Sound speed comes from the Mackenzie (1981) equation, a standard formula
  *   oceanographers use. Values are precomputed every metre so lookups are fast.
+ *
+ *   The layers are not the same everywhere or all the time (WaterField below):
+ *     - the mixed layer can be deeper on one side of the map than the other
+ *     - wind keeps stirring, so the mixed layer slowly deepens over hours
+ *     - in the afternoon the sun warms the top few metres. Warm water is
+ *       faster, so sound near the surface now bends DOWN instead of being
+ *       trapped: the surface duct weakens. Sonar crews have known this
+ *       "afternoon effect" since the 1930s (Urick, Principles of Underwater
+ *       Sound, ch. 5; NOAA Ocean Explorer, "mixed layer").
+ *   WaterField hands out one WaterColumn per place and time, cached.
  */
 
 import type { WaterSpec } from "./scenario.ts";
@@ -59,7 +69,7 @@ export class WaterColumn {
   /** Deepest depth covered by the lookup tables (deeper uses the last value). */
   readonly tableDepth: number;
   /** Lookup tables indexed by whole metres of depth. */
-  private readonly speedTable: Float32Array;
+  readonly speedTable: Float32Array;
   private readonly pressureTable: Float32Array;
   /**
    * "Sonic layer depth": the depth near the top where sound speed peaks.
@@ -70,8 +80,16 @@ export class WaterColumn {
   /** Current as an east/north velocity in metres per second. */
   readonly currentVelocity: { east: number; north: number };
 
-  constructor(spec: WaterSpec, maxDepth: number) {
+  /** Afternoon warming of the top layer: extra deg C at the surface, fading to 0 at `depth`. */
+  readonly warming: { celsius: number; depth: number };
+
+  constructor(
+    spec: WaterSpec,
+    maxDepth: number,
+    warming: { celsius: number; depth: number } = { celsius: 0, depth: 1 },
+  ) {
     this.spec = spec;
+    this.warming = warming;
     this.tableDepth = Math.ceil(maxDepth) + 50;
     this.speedTable = new Float32Array(this.tableDepth + 1);
     this.pressureTable = new Float32Array(this.tableDepth + 1);
@@ -102,6 +120,12 @@ export class WaterColumn {
 
   /** Water temperature (deg C) at a depth. */
   temperatureAt(depth: number): number {
+    const warm = depth < this.warming.depth ? this.warming.celsius * (1 - depth / this.warming.depth) : 0;
+    return this.baseTemperatureAt(depth) + warm;
+  }
+
+  /** Temperature without the afternoon warming. */
+  private baseTemperatureAt(depth: number): number {
     const w = this.spec;
     if (depth <= w.mixedLayerDepth) return w.surfaceTemperature;
     if (depth <= w.thermoclineBottomDepth) {
@@ -158,5 +182,72 @@ export class WaterColumn {
     const d = clamp(depth, 0, this.tableDepth);
     const i = Math.min(Math.floor(d), this.tableDepth - 1);
     return lerp(table[i], table[i + 1], d - i);
+  }
+}
+
+/**
+ * The water across the whole map and over time: hands out the right
+ * WaterColumn for a place and moment. Columns are cached by their (rounded)
+ * mixed-layer depth and warming, so asking again is cheap.
+ */
+export class WaterField {
+  readonly base: WaterSpec;
+  private readonly sizeMetres: number;
+  private readonly maxDepth: number;
+  private readonly cache = new Map<string, WaterColumn>();
+
+  constructor(base: WaterSpec, sizeMetres: number, maxDepth: number) {
+    this.base = base;
+    this.sizeMetres = sizeMetres;
+    this.maxDepth = maxDepth;
+  }
+
+  /** Mixed-layer depth (m) at a place and time, before rounding. */
+  mixedLayerDepthAt(x: number, y: number, timeSeconds: number): number {
+    const v = this.base.variation;
+    if (!v) return this.base.mixedLayerDepth;
+    const fx = clamp(x / this.sizeMetres, 0, 1) - 0.5;
+    const fy = clamp(y / this.sizeMetres, 0, 1) - 0.5;
+    const depth =
+      this.base.mixedLayerDepth +
+      v.mixedLayerChangeWestToEastM * fx +
+      v.mixedLayerChangeSouthToNorthM * fy +
+      (v.mixedLayerDeepeningMPerHour * timeSeconds) / 3600;
+    // The stirred layer can't reach the bottom of the thermocline.
+    return clamp(depth, 5, this.base.thermoclineBottomDepth - 30);
+  }
+
+  /** Local time of day (hours, 0-24) at a mission time. */
+  hourOfDay(timeSeconds: number): number {
+    const start = this.base.variation?.startHourLocal ?? 12;
+    return (((start + timeSeconds / 3600) % 24) + 24) % 24;
+  }
+
+  /**
+   * Afternoon surface warming (deg C) at a mission time: none at night,
+   * rising after 08:00, peaking about 13:00, gone by 18:00.
+   */
+  warmingAt(timeSeconds: number): number {
+    const v = this.base.variation;
+    if (!v || v.afternoonWarmingC <= 0) return 0;
+    const h = this.hourOfDay(timeSeconds);
+    return h > 8 && h < 18 ? v.afternoonWarmingC * Math.sin((Math.PI * (h - 8)) / 10) : 0;
+  }
+
+  /** The water column at a map point and mission time. */
+  columnAt(x: number, y: number, timeSeconds: number): WaterColumn {
+    const mixed = Math.round(this.mixedLayerDepthAt(x, y, timeSeconds));
+    const warmth = Math.round(this.warmingAt(timeSeconds) * 10) / 10;
+    const key = `${mixed}|${warmth}`;
+    let column = this.cache.get(key);
+    if (!column) {
+      if (this.cache.size > 200) this.cache.clear();
+      column = new WaterColumn({ ...this.base, mixedLayerDepth: mixed }, this.maxDepth, {
+        celsius: warmth,
+        depth: this.base.variation?.afternoonWarmingDepthM ?? 1,
+      });
+      this.cache.set(key, column);
+    }
+    return column;
   }
 }

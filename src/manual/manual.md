@@ -199,7 +199,8 @@ Near the surface, warm water makes sound fast. Going down, the water cools and s
 - **Thermocline:** below it, temperature drops quickly with depth.
 - **Deep water:** cold and nearly constant in temperature.
 - The bottom of the mixed layer is called **the layer** or **layer depth**. It changes with season, weather and place: deep and well mixed in winter, shallow with a strong thermocline after summer heating.
-- In both missions the mixed layer ends at 60 m and the thermocline at 180 m.
+- In both missions the mixed layer ends at about 60 m (a little deeper in the east, shallower in the west) and the thermocline at 180 m. The wind keeps stirring, so the mixed layer slowly deepens, by about 4 m an hour.
+- **Afternoon effect:** on sunny days the sun warms the top few metres. Warm water is faster, so near-surface sound bends down instead of staying trapped: the surface duct weakens in the afternoon and returns at night. Both missions start in the evening, after it has faded.
 - A sensor called an expendable bathythermograph (XBT) measures the temperature profile so a crew knows where the layer is. **(not in the game yet)**
 
 ### How sound bends
@@ -209,14 +210,25 @@ Near the surface, warm water makes sound fast. Going down, the water cools and s
 - **Shadow zone:** sound that leaves the duct steeply bends down into the thermocline and leaves a region below the layer that it never reaches. A submarine there can be very hard to hear from above. That's why "go below the layer" is a classic tactic.
 - **Deep sound channel:** sound near the slowest-speed depth (about 1,000 m) bends back toward it from above and below and can travel thousands of kilometres.
 - **Convergence zones:** in deep ocean, sound that dives deep bends back up and reaches the surface again in rings about 50-70 km away.
-- **In the game now:** sound travels in straight lines, and crossing the layer costs a fixed loss. Real bending, ducts, shadow zones and convergence zones come in a later update.
+- **In the game now:** every contact's sound, and every ping, follows real bent paths traced through the water (a few hundred paths at a time, updated as things move). The surface duct, shadow zones and sound bending over or under ridges all come out of that.
+- The layer hides sound **at range**. Up close (a kilometre or so) there's still a direct path through it; a few kilometres out, a deep contact may be 5-10 dB quieter to a listener above the layer, or gone.
+- Today's mission areas are under 1 km deep, too shallow for convergence zones. The game's physics makes them, though, and they will appear once a deep-water map exists.
 
 ### Spreading and absorption
 
 - **Spreading:** sound spreads out over a growing sphere. Every time the distance doubles, the level drops 6 dB (written 20 log r). In shallow water or a duct, sound is trapped between surface and bottom and spreads more slowly (about 3 dB per doubling).
 - **Absorption:** seawater turns a little sound energy into heat. It's negligible at low frequencies and grows roughly with the square of frequency: about 2 dB per km at 15 kHz, and much more above that.
 - That's why low-frequency sonar reaches far but sees blurry shapes, and high-frequency sonar sees sharp shapes but only close by. The game's 3.5 kHz and 25 kHz pings show exactly this trade-off.
-- The game uses spherical spreading and Thorp's absorption formula.
+- The game doesn't pick a spreading rule: it comes out of the traced paths. Close in it's spherical; in shallow water, sound bouncing between surface and seafloor spreads more slowly. Absorption uses Thorp's formula.
+
+### Bounces off the seafloor and surface
+
+- **Bottom bounce:** a path that hits the seafloor loses some sound into it. How much depends on the material and how steeply it hits.
+  - **Sand** keeps almost all of it at shallow angles (below about 30°), and loses a lot above that.
+  - **Mud** is soft and slow and soaks up sound at almost every angle.
+  - **Rock** is hard, but it also carries shear (twisting) waves that steal some energy at moderate angles.
+- In shallow water a lot of what you hear has bounced off the bottom, sometimes several times. Over a hard bottom, contacts carry farther than over mud.
+- **Surface bounce:** the sea surface is almost a perfect mirror in calm weather. Waves scatter the reflection, more at higher pitch and in rougher seas.
 
 ### The noise of the sea
 
@@ -247,7 +259,7 @@ Whether you hear something comes down to one sum:
 **Active:** source level − 2 × transmission loss + target strength − (background noise − array gain) must beat the detection threshold. The loss counts twice because the sound goes out and comes back.
 
 - **Source level:** how loud the target (or your ping) is.
-- **Transmission loss:** spreading plus absorption plus losses at the layer, terrain and so on.
+- **Transmission loss:** everything lost on the way: spreading, bending, bounces off the seafloor and surface, ridges in the way, and absorption. The game traces it along real bent paths.
 - **Target strength:** how well the target reflects sound.
 - **Array gain:** how much your sonar's many hydrophones (underwater microphones) help by listening in one direction.
 - The game runs these equations for every contact. The waterfall's brightness is how far a contact beats the background.
@@ -285,7 +297,11 @@ Whether you hear something comes down to one sum:
 - **Target strength** depends on material, size and angle. Metal reflects strongly; rock well; sand less; mud weakly.
 - A flat side seen square-on gives a bright flash (a glint). Seen end-on, the same ship is much fainter.
 - Anything standing up off the seafloor casts an **acoustic shadow** behind it where the ping can't reach.
-- **Reverberation:** the sea surface, the seafloor and life in the water all scatter some of every ping back. It fills the scope with grainy clutter, strongest close in.
+- A ping's sound bends through the layers just like a contact's noise, so the ping has shadow zones too: parts of the seafloor that stay dark however hard you ping.
+- **Reverberation:** the sea surface, the seafloor and life in the water all scatter some of every ping back. It fills the scope with grainy clutter, strongest close in, and can hide a weak echo.
+  - **Bottom:** the seafloor's own echoes, everywhere the ping reaches it.
+  - **Surface:** waves echo the ping, more in strong wind.
+  - **Volume:** tiny animals with gas-filled swim bladders and other plankton. They gather in a **deep scattering layer**: a few hundred metres down by day, rising near the surface at night. Pings into the layer come back hazier.
 - Natural features are rounded and irregular. Long straight edges and right angles usually mean something man-made.
 
 ### Pressure and depth
@@ -343,7 +359,7 @@ Other ships hear you the same way you hear them.
 - **Avoid cavitation.** Watch the cavitation lamp. Go deeper if you need to go faster quietly.
 - **Avoid sudden noises.** Hard rudder, sudden speed changes and pings are short, loud sounds that are easy to notice.
 - **Use the layer.** Below it you're much harder to hear from above it.
-- **Use terrain.** A ridge between you and a listener blocks your sound, and theirs.
+- **Use terrain.** A ridge between you and a listener blocks your sound, and theirs. Some sound still bends over the crest, so a ridge level with you hides less than one towering above you.
 
 ### Using the layer
 

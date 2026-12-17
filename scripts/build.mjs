@@ -121,6 +121,14 @@ const SUITE_TOOLS = [
     template: "src/debug/index.html",
   },
   {
+    id: "sound-paths",
+    label: "Sound paths",
+    blurb:
+      "Side view of the bent sound paths and how loud a source is at every range and depth. Click to place a listener.",
+    entry: "src/paths/main.ts",
+    template: "src/paths/index.html",
+  },
+  {
     id: "audio-bench",
     label: "Audio bench",
     blurb: "Your sub and one contact in an empty ocean: listen, give orders, tune, and run the listening tests.",

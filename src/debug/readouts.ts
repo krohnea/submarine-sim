@@ -114,6 +114,10 @@ function updateBetween(world: World): void {
   );
   document.getElementById("between-terrain")?.classList.toggle("alert", path.terrain.blocked);
   set("between-layer", path.acrossLayer ? "opposite sides of the layer" : "not separated by the layer");
+  set(
+    "between-path",
+    `${path.propagation.dominantPath()}, ${path.propagation.lossDb(950).toFixed(1)} dB lost at 950 Hz (straight line: ${(20 * Math.log10(Math.max(1, path.slantRange))).toFixed(1)})`,
+  );
   set("between-time", `${path.travelTimeSeconds.toFixed(1)} s`);
 }
 
