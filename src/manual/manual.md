@@ -37,6 +37,7 @@ You command a submarine you can never see from outside. Everything you know come
 - Press **Take command** to start. You can reread the briefing any time with **Briefing**.
 - Open this **Manual** any time with the Manual button or the **H** key. The game pauses while it's open and carries on when you close it.
 - Changing mission with **Missions** throws away the mission you're in.
+- To stop and see what was really there, open **Briefing** and press **Give up and debrief** (twice, to be sure).
 
 ### The screen at a glance
 
@@ -177,7 +178,7 @@ The Plot tab helps you do target motion analysis (see _Finding range by listenin
 
 ### The Debrief
 
-When you find the target, the Debrief shows what really happened.
+When you find the target, or give up from the **Briefing**, the Debrief shows what really happened.
 
 - **True map** shows the real seafloor, rocks missing from your chart, wrecks, and every vessel's real track. Tick **Bottom types** to colour the seafloor mud, sand or rock. Your own plot is drawn faintly on top, so you can see how far off it was. Ships beyond the operating area are shown at its edge.
 - **Your chart** shows only what you had: the chart, where you thought you were, your bearing lines, contacts, marks and reports.

@@ -2310,6 +2310,10 @@
         </p>
         <div class="row" style="margin-top: 14px">
           <button type="button" id="start" class="primary">Take command</button>
+          <!-- Shown only once the mission is under way (main.ts). Asks twice, because it ends the mission. -->
+          <button type="button" id="give-up" hidden title="End this mission and see the Debrief: what was really there">
+            Give up and debrief
+          </button>
         </div>
       </div>
     </div>

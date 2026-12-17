@@ -32,7 +32,8 @@ export interface Report {
   errorMetres: number;
 }
 
-export type MissionState = "briefing" | "running" | "found";
+/** "gaveUp": the player ended the mission from the briefing to see the Debrief. */
+export type MissionState = "briefing" | "running" | "found" | "gaveUp";
 
 export class Mission {
   state: MissionState = "briefing";
@@ -59,6 +60,11 @@ export class Mission {
   /** Remove the most recent bearing mark (undo). */
   undoMark(): void {
     this.marks.pop();
+  }
+
+  /** End the mission without finding the target (the Debrief then shows what was really there). */
+  giveUp(): void {
+    if (this.state === "running") this.state = "gaveUp";
   }
 
   /** Check a reported position against the hidden truth. */

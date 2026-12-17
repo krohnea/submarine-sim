@@ -54,7 +54,6 @@ Inside every milestone, items are sorted into three groups (decided 2026-12-15):
 - Narrowband display, DEMON and contact database.
 - Hearing sonar through speakers or headphones.
 - Neutral traffic (merchant ships, fishing boats) to sort through.
-- The enemy listens back.
 - Tabbed layout with an always-on mini chart and picture gauges on the status strip; listening sector on the waterfall; auto-ping interval.
 - In-game Manual, separate from the mission Briefing.
 - Two offline builds: Lite and Built-in font.
@@ -95,7 +94,7 @@ Inside every milestone, items are sorted into three groups (decided 2026-12-15):
 - Time-bearing and combined plots; target motion analysis (range, course and speed from bearings over several legs) with fitted solutions. These sit in a new Plot tab.
 - More interactive chart: draw your own search area from the brief, and mark suspected objects with real plotting marks.
 - Contact database lists class ranges for identification.
-- Debrief after each mission (decided 2026-12-17: in M4): switch between the chart you played on and the true map, with true terrain and bottom types, hidden features and where every vessel really went. Your chart marks carry over, and a timeline replays the mission. It lives inside the game and uses that mission’s own world; it reuses the proofing suite’s map drawing but none of its developer tools. Nothing is saved: the replay lives only in the open tab.
+- Debrief after each mission (decided 2026-12-17: in M4): switch between the chart you played on and the true map, with true terrain and bottom types, hidden features and where every vessel really went. Your chart marks carry over, and a timeline replays the mission. It lives inside the game and uses that mission’s own world; it reuses the proofing suite’s map drawing but none of its developer tools. Nothing is saved: the replay lives only in the open tab. A Give up and debrief button in the Briefing opens it without winning.
 
 **Patches**
 
@@ -126,6 +125,8 @@ Inside every milestone, items are sorted into three groups (decided 2026-12-15):
 - Torpedoes and fire control.
 - Mission 3: hunt a surface ship guarded by an enemy sub.
 - Combat helm as a third choice in the switchable side panel (the switch itself comes in M4).
+- The enemy listens back (moved here from M3, where it was listed but never built): the enemy hears your noise and your pings through its own sonar, by the same sonar equation the player’s sonar uses. First step: an enemy that patrols, and goes silent if it detects you. Hunting back comes later.
+- Practice choice for Mission 2 once the enemy can listen (decided 2026-12-17, held until then): “target practice” (the enemy just patrols) or “stealth practice” (find it without being detected). Mission 2 stays as it is until then.
 
 **Physics updates**
 

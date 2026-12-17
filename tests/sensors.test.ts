@@ -5,7 +5,8 @@
  *   Checks that the sonar hears what physics says it should: louder when
  *   close, quieter across the layer or behind terrain, deafened by your own
  *   speed, blind behind you, and pointing the right way. Also checks that dead
- *   reckoning drifts with the current, and that reports are judged fairly.
+ *   reckoning drifts with the current, that reports are judged fairly, and
+ *   that giving up ends only a mission that is under way.
  *   Run with:  npm test
  */
 
@@ -128,4 +129,13 @@ test("a report counts only if it's close to where the enemy really is", () => {
   assert.equal(mission.report(enemy.x + SUCCESS_RADIUS_METRES * 0.5, enemy.y).found, true);
   assert.equal(mission.state, "found");
   assert.equal(mission.reports.length, 2);
+});
+
+test("giving up ends a running mission, and only a running one", () => {
+  const mission = new Mission(new World(CIRCLING_SUB_SCENARIO), MISSIONS.circling);
+  mission.giveUp();
+  assert.equal(mission.state, "briefing", "not started yet: nothing to give up");
+  mission.state = "running";
+  mission.giveUp();
+  assert.equal(mission.state, "gaveUp");
 });

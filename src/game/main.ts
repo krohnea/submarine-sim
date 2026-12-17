@@ -184,8 +184,34 @@ function startMission(definition: MissionDefinition): void {
   }
   showTab(definition.startSonar);
   refreshPingControls();
+  showBriefing();
+}
+
+/**
+ * The briefing: at the start "Take command" begins the mission; reopened
+ * mid-mission it says "Carry on" and offers "Give up and debrief".
+ */
+function showBriefing(): void {
+  const running = game.mission.state === "running";
+  byId("start").textContent = running ? "Carry on" : "Take command";
+  const giveUp = byId<HTMLButtonElement>("give-up");
+  giveUp.hidden = !running;
+  giveUp.textContent = "Give up and debrief";
+  delete giveUp.dataset.armed;
   showOverlay("briefing");
 }
+
+// Giving up ends the mission, so the first click only asks "are you sure" on the button itself.
+byId("give-up").addEventListener("click", () => {
+  const b = byId<HTMLButtonElement>("give-up");
+  if (!b.dataset.armed) {
+    b.dataset.armed = "yes";
+    b.textContent = "Click again to end the mission";
+    return;
+  }
+  game.mission.giveUp();
+  showDebrief();
+});
 
 for (const b of document.querySelectorAll<HTMLButtonElement>("[data-start]")) {
   b.addEventListener("click", () => startMission(MISSIONS[b.dataset.start as MissionId]));
@@ -194,7 +220,7 @@ byId("start").addEventListener("click", () => {
   if (game.mission.state === "briefing") game.mission.state = "running";
   showOverlay(null);
 });
-byId("help").addEventListener("click", () => showOverlay("briefing"));
+byId("help").addEventListener("click", () => showBriefing());
 // The Manual (same in every mission); the game pauses while it is open.
 const manual = new ManualView();
 // The contact database (Database button or I); the game pauses while it is open too.
@@ -212,8 +238,28 @@ byId("again").addEventListener("click", () => {
 function showDebrief(): void {
   const m = game.mission;
   const d = game.definition;
-  const found = m.reports.at(-1)!;
   const navError = Math.hypot(game.own.x - game.navigation.x, game.own.y - game.navigation.y);
+  const drift = `Your navigation estimate had drifted ${navError.toFixed(0)} m from your true position, because of the current.`;
+  if (m.state === "gaveUp") {
+    const target = m.targetPosition();
+    const nearest = m.reports.length ? Math.min(...m.reports.map((r) => r.errorMetres)) : null;
+    setText("debrief-title", "Mission ended");
+    setText(
+      "debrief-text",
+      `You ended the mission after ${clock(game.world.timeSeconds)}. ${d.targetName[0].toUpperCase()}${d.targetName.slice(1)} was at ` +
+        `${(target.x / 1000).toFixed(1)} km E, ${(target.y / 1000).toFixed(1)} km N: see it on the True map. ` +
+        (nearest === null
+          ? "You made no reports. "
+          : `Your closest report was ${nearest.toFixed(0)} m away (within ${d.successRadiusMetres} m counts). `) +
+        drift,
+    );
+    showOverlay("debrief");
+    debrief ??= new DebriefView();
+    debrief.show(game, chart.marks.plot);
+    return;
+  }
+  setText("debrief-title", "Contact found");
+  const found = m.reports.at(-1)!;
   const effort =
     d.target.kind === "wreck"
       ? `using ${game.pingCount} ping${game.pingCount === 1 ? "" : "s"}`
@@ -222,7 +268,7 @@ function showDebrief(): void {
     "debrief-text",
     `Found ${d.targetName} in ${clock(found.timeSeconds)} of mission time, on report ${m.reports.length}, ${effort}. ` +
       `Your report was ${found.errorMetres.toFixed(0)} m from ${d.targetName} (within ${d.successRadiusMetres} m counts). ` +
-      `Your navigation estimate had drifted ${navError.toFixed(0)} m from your true position, because of the current.`,
+      drift,
   );
   showOverlay("debrief");
   // Your chart vs the true map, with your marks and contacts, and a timeline replay.
