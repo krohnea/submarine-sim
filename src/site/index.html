@@ -7,8 +7,11 @@
     and explains the two game files so players can pick one:
       - Standard font (recommended, Play now opens it): font built in,
         looks the same everywhere.
-      - Lite: smallest, uses the computer's own fonts; for sharing the
-        game as plain text and saving it as .html.
+      - Lite: smallest, uses the computer's own fonts.
+    Each row offers Play, "Download .html" (ready to play: double-click it)
+    and "Download as text" (the very same file with a .txt ending, for
+    people who want to keep or send the game as plain text; a short how-to
+    below the table says how to rename it to .html to play it).
     Both are one file that works with no internet. A future online
     (multiplayer) build gets its own row here.
     At the bottom, a "Send feedback" button opens an anonymous Google Form
@@ -102,6 +105,12 @@
       .nowrap {
         white-space: nowrap;
       }
+      /* Download links stay on one line each where there is room; phones may wrap them. */
+      @media (min-width: 700px) {
+        .get a {
+          white-space: nowrap;
+        }
+      }
       .small {
         font-size: 14px;
       }
@@ -155,17 +164,24 @@
               Most players. The game's font is built into the file, so it looks the same on every computer, as designed.
             </td>
             <td class="nowrap">__GAME_STANDARD_KB__ KB</td>
-            <td><a href="__GAME_STANDARD_FILE__">Play</a> · <a href="__GAME_STANDARD_FILE__" download>Download</a></td>
+            <td class="get">
+              <a href="__GAME_STANDARD_FILE__">Play</a><br />
+              <a href="__GAME_STANDARD_FILE__" download>Download .html</a><br />
+              <a href="__GAME_STANDARD_TEXT__" download>Download as text</a>
+            </td>
           </tr>
           <tr>
             <td><b>Lite</b></td>
             <td>
-              Only if you need the smallest file, for example to share the game as plain text and save it on your
-              computer as an .html file. It uses your computer's own font, so text can look slightly different from one
-              computer to another.
+              Only if you need the smallest file. It uses your computer's own font, so text can look slightly different
+              from one computer to another.
             </td>
             <td class="nowrap">__GAME_LITE_KB__ KB</td>
-            <td><a href="__GAME_LITE_FILE__">Play</a> · <a href="__GAME_LITE_FILE__" download>Download</a></td>
+            <td class="get">
+              <a href="__GAME_LITE_FILE__">Play</a><br />
+              <a href="__GAME_LITE_FILE__" download>Download .html</a><br />
+              <a href="__GAME_LITE_TEXT__" download>Download as text</a>
+            </td>
           </tr>
         </tbody>
       </table>
@@ -173,6 +189,14 @@
         Both are the same game in a single file. Neither one connects to the internet: once downloaded, it works offline
         in any web browser, and you can share the file with anyone. An online multiplayer version will appear here later
         as a separate download.
+      </p>
+      <p class="small muted">
+        <b>Download .html</b> is ready to play: open the file and it starts in your web browser.
+        <b>Download as text</b> is exactly the same game saved as a plain .txt file, handy for keeping or sending it
+        anywhere that accepts text. To play it later, rename the file so its name ends in <b>.html</b> instead of
+        <b>.txt</b> (or open it in a text editor and use "Save as" with a name ending in .html), then open it. If your
+        computer hides file endings, turn on "File name extensions" (Windows File Explorer, View menu) or "Show all
+        filename extensions" (Mac Finder, Settings, Advanced) first.
       </p>
       <!-- Feedback: a plain link to the Google Form (not embedded), so nothing loads from Google
            unless the player clicks. rel="noreferrer" also stops this page's address being sent along. -->
