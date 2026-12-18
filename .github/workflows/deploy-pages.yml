@@ -13,7 +13,9 @@
 #        test bench and the list of tests, one tab each),
 #     4. publish them as the website: the front page (dist/index.html,
 #        version, Play button and which file to pick) at the main address,
-#        each game build under its own file name, and the suite at
+#        each game build under its own file name (plus a .txt copy of each,
+#        the same game as plain text for the front page's text download),
+#        and the suite at
 #        /proof-suite.html.
 #   You can also start it by hand: GitHub > Actions tab > "Deploy game to
 #   GitHub Pages" > "Run workflow".
@@ -54,8 +56,8 @@ jobs:
       - run: npm run check
       - run: npm test
       - run: npm run build
-      # Put the front page, the game and the Proofing and testing suite into the folder that becomes the website.
-      - run: mkdir -p _site && cp dist/index.html dist/submarine-sonar-missions-v*-offline-*.html dist/proof-suite.html _site/
+      # Put the front page, the game (as .html and as plain-text .txt copies) and the Proofing and testing suite into the folder that becomes the website.
+      - run: mkdir -p _site && cp dist/index.html dist/submarine-sonar-missions-v*-offline-*.html dist/submarine-sonar-missions-v*-offline-*.txt dist/proof-suite.html _site/
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

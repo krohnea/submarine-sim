@@ -54,7 +54,6 @@ Inside every milestone, items are sorted into three groups (decided 2026-12-15):
 - Narrowband display, DEMON and contact database.
 - Hearing sonar through speakers or headphones.
 - Neutral traffic (merchant ships, fishing boats) to sort through.
-- The enemy listens back.
 - Tabbed layout with an always-on mini chart and picture gauges on the status strip; listening sector on the waterfall; auto-ping interval.
 - In-game Manual, separate from the mission Briefing.
 - Two offline builds: Lite and Built-in font.
@@ -70,9 +69,11 @@ Inside every milestone, items are sorted into three groups (decided 2026-12-15):
 
 - Playtest fixes, versioned file names, clearer on/off buttons.
 
-## M4 Sound physics and target motion analysis (physics built in v0.4.0; gameplay next)
+## M4 Sound physics and target motion analysis (released: physics in v0.4.0, gameplay in v0.4.1)
 
 **Build order (decided 2026-12-17):** Physics first, as its own step. Then Gameplay and Patches.
+
+**Built for generation later (decided 2026-12-17):** every environment system from M4 on (layers, seafloor materials, sea state, sea life, currents) reads its values from map data, never hard-coded, so the M8 map generator can drive it without a rebuild. Each new system also gets a view in the proofing suite.
 
 **Physics updates**
 
@@ -85,19 +86,35 @@ Inside every milestone, items are sorted into three groups (decided 2026-12-15):
 - Convergence zones (deep water only).
 - Reverberation on active pings: bottom, surface and volume (sea life) clutter. (This item and the ones above it are built in v0.4.0. Convergence zones show on the deep test in the proof suite, since today’s maps are too shallow for them.)
 - More vessel classes, including twin-shaft ships, with sourced parameter ranges.
-- Per-ship random variation within class ranges, seeded per mission so it’s repeatable. (Vessel classes and per-ship variation are built with the gameplay step.)
+- Per-ship random variation within class ranges, seeded per mission so it’s repeatable. (Vessel classes and per-ship variation are built with the gameplay step, together with a machinery “quiet state”: a ship can shut down noisy machinery, which changes its tones.)
+- Realistic fathometer: a 30° beam that shows the nearest echo anywhere in its footprint (slopes read shallow; a rock or wreck slightly to the side shows up early), as real single-beam echo sounders do (decided 2026-12-18).
 
 **Gameplay updates**
 
-- Contact log with trackers and labels (S-1, S-2...).
-- Time-bearing and combined plots; target motion analysis (range, course and speed from bearings over several legs) with fitted solutions.
-- More interactive chart: draw your own search area, mark suspected objects.
+- Switchable side panel (Chart or Contacts; Combat helm joins in M6). Contacts shows the contact log with trackers and labels (S-1, S-2...) and your classification; each contact is also shown on the chart; mark a trace on the waterfall or narrowband display to start or add to a contact.
+- Time-bearing and combined plots; target motion analysis (range, course and speed from bearings over several legs) with fitted solutions. These sit in a new Plot tab.
+- More interactive chart: draw your own search area from the brief, and mark suspected objects with real plotting marks.
 - Contact database lists class ranges for identification.
+- Debrief after each mission (decided 2026-12-17: in M4): switch between the chart you played on and the true map, with true terrain and bottom types, hidden features and where every vessel really went. Your chart marks carry over, and a timeline replays the mission. It lives inside the game and uses that mission’s own world; it reuses the proofing suite’s map drawing but none of its developer tools. Nothing is saved: the replay lives only in the open tab. A Give up and debrief button in the Briefing opens it without winning.
 
 **Patches**
 
 - Manual: put “Running a sub and a mission” before “The real science”.
 - Manual: show sections as tabs, one at a time.
+- Missions menu: a way back to the mission you’re in (Back button, Esc, or click outside); picking a mission mid-mission needs a second click.
+- Waterfall starts centred on 000.
+- Status strip: Under keel folded into the Depth box as a small second reading; the newest-contact line removed.
+- Front page: each build offered as a ready-to-play .html and as plain text (.txt); the download table stacks on phones.
+
+## Between M4 and M5: Keyboard controls and accessibility (v0.4.2, building)
+
+**Gameplay updates**
+
+- Every action gets three keys: a left-hand set (WASD area), its mirror image for the right hand (IJKL area), and a complete number-pad set for players with no mouse or one hand. Esc menu for the Manual, Database, Controls and more. Keyboard ways to do what only the mouse could do (sonar cursor, narrowband pick, chart marks). Shortcuts on/off and ignore-held-key switches. Hover text on buttons lists their keys. Plan: [Keyboard controls and accessibility plan](https://claude.ai/artifact/FuW2oYx4iN4wmpGsE3f91p).
+
+**Patches**
+
+- Later patch: player remapping of keys, for one visit, with a controls code to type back in next time (nothing saved to the browser).
 
 ## M5 Ocean environment
 
@@ -122,7 +139,9 @@ Inside every milestone, items are sorted into three groups (decided 2026-12-15):
 
 - Torpedoes and fire control.
 - Mission 3: hunt a surface ship guarded by an enemy sub.
-- Switchable right-side panel (mini chart or combat helm).
+- Combat helm as a third choice in the switchable side panel (the switch itself comes in M4).
+- The enemy listens back (moved here from M3, where it was listed but never built): the enemy hears your noise and your pings through its own sonar, by the same sonar equation the player’s sonar uses. First step: an enemy that patrols, and goes silent if it detects you. Hunting back comes later.
+- Practice choice for Mission 2 once the enemy can listen (decided 2026-12-17, held until then): “target practice” (the enemy just patrols) or “stealth practice” (find it without being detected). Mission 2 stays as it is until then.
 
 **Physics updates**
 
@@ -155,6 +174,8 @@ Inside every milestone, items are sorted into three groups (decided 2026-12-15):
 
 - Layered map editor; one-file maps players can share; reveal test.
 - Procedurally generated maps from a seed, with fairness checks (objectives reachable, about 15-minute missions).
+- New game uses a fresh random seed, shown on screen; type in a seed to replay or share a world. Hand-built missions stay fixed as training. No save files: a seed recreates the world, not the player’s actions.
+- The seed also sets surface vessels’ tracks and behaviour, varying by type: little for container ships (steady lanes), much more for fishing boats.
 
 **Physics updates**
 
@@ -188,10 +209,12 @@ Inside every milestone, items are sorted into three groups (decided 2026-12-15):
 **Gameplay updates**
 
 - Upward-looking sonar; finding surfacing spots.
+- Oil platforms (decided 2026-12-18): a charted landmark for bearing fixes, supply-boat traffic, and 500 m safety zones. May need a bigger map.
 
 **Physics updates**
 
 - Ice canopy, keels (ice ridges hanging below the ice, often 40 m or more) and ice noise; no satellite fixes under ice.
+- Oil platform sound: a fixed, loud low-frequency source that can mask a sub, from measured platform levels; echoes from legs, risers and pipelines.
 
 **Patches**
 
@@ -202,3 +225,4 @@ Inside every milestone, items are sorted into three groups (decided 2026-12-15):
 - Multiplayer: solo first, then co-op (no fixed roles; everyone can use the whole suite), then PvP. Online build separate from the offline builds.
 - Passive ranging without maneuvering (wide-aperture array, multipath).
 - Engine plant (RPM, prop pitch, reactor): Maybe.
+- Convergence zones in play: decide later (decided 2026-12-17). For now they come only from the real physics (M4), proven on a deep-ocean test in the proofing suite; today’s maps (about 1 km deep, 24 km wide) are too shallow for them. Later options: a bigger, deep map, or scaled physics if that would add a lot to gameplay.

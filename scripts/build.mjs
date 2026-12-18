@@ -12,6 +12,10 @@
  *     dist/submarine-sonar-missions-v<version>-offline-lite.html - the same
  *       game using the computer's own fonts: the smallest file, for the
  *       edge case of sharing the game as plain text and saving it as .html
+ *     the same two games again as .txt files (same names, .txt ending):
+ *       byte-for-byte the same text, offered on the front page for people
+ *       who want to keep or send the game as plain text and rename it to
+ *       .html later to play it
  *     dist/proof-suite.html - the developer "Proofing and testing suite"
  *       (src/suite/), own fonts: one page with tabs. Each tool tab is a
  *       whole page built here and held inside the suite (World map =
@@ -98,6 +102,8 @@ const PAGES = [
     entry: "src/game/main.ts",
     template: "src/game/index.html",
     output: `dist/${GAME_NAME}-${b.suffix}.html`,
+    // Also written as plain text (same contents) for the front page's "text only" download.
+    textCopy: `dist/${GAME_NAME}-${b.suffix}.txt`,
     font: b.font,
   })),
 ];
@@ -129,6 +135,22 @@ const SUITE_TOOLS = [
     template: "src/paths/index.html",
   },
   {
+    id: "vessels",
+    label: "Vessels",
+    blurb:
+      "Every ship in a mission: the values it picked from its class ranges, its sound right now, and its quiet state.",
+    entry: "src/vessels/main.ts",
+    template: "src/vessels/index.html",
+  },
+  {
+    id: "fathometer",
+    label: "Fathometer",
+    blurb:
+      "The echo sounder's 30° beam over the true seafloor: what it reads beside the wreck, near a rock, on a slope.",
+    entry: "src/sounder/main.ts",
+    template: "src/sounder/index.html",
+  },
+  {
     id: "audio-bench",
     label: "Audio bench",
     blurb: "Your sub and one contact in an empty ocean: listen, give orders, tune, and run the listening tests.",
@@ -143,7 +165,9 @@ const stamp = (text) =>
     .replaceAll("__GAME_VERSION__", VERSION)
     .replaceAll("__GAME_RELEASE_DATE__", RELEASE_DATE)
     .replaceAll("__GAME_LITE_FILE__", `${GAME_NAME}-offline-lite.html`)
-    .replaceAll("__GAME_STANDARD_FILE__", `${GAME_NAME}-offline-standard-font.html`);
+    .replaceAll("__GAME_STANDARD_FILE__", `${GAME_NAME}-offline-standard-font.html`)
+    .replaceAll("__GAME_LITE_TEXT__", `${GAME_NAME}-offline-lite.txt`)
+    .replaceAll("__GAME_STANDARD_TEXT__", `${GAME_NAME}-offline-standard-font.txt`);
 
 /** The Manual, turned into HTML once and pasted into every game page. */
 const manual = manualToHtml(await readFile("src/manual/manual.md", "utf8"));
@@ -184,6 +208,10 @@ for (const pageSpec of PAGES) {
   const page = await buildPage(pageSpec);
   await writeFile(pageSpec.output, page);
   console.log(`Built ${pageSpec.output} (${(page.length / 1024).toFixed(0)} KB)`);
+  if (pageSpec.textCopy) {
+    await writeFile(pageSpec.textCopy, page);
+    console.log(`Built ${pageSpec.textCopy} (same game as plain text)`);
+  }
 }
 
 // The Proofing and testing suite. Each tool page goes into the suite inside a
@@ -228,7 +256,7 @@ await writeFile("dist/proof-suite.html", suite);
 console.log(`Built dist/proof-suite.html (${(suite.length / 1024).toFixed(0)} KB, ${testCount} tests listed)`);
 
 // The website's front page: version, Play button, and the two game files
-// with their measured sizes. Plain HTML, no code of its own.
+// (each as a playable .html and as a plain .txt copy) with their measured sizes. Plain HTML, no code of its own.
 const kb = async (file) => ((await readFile(file)).length / 1024).toFixed(0);
 // The feedback form link: {version} becomes the game version, and "&" is
 // written as "&amp;" because it goes inside an HTML attribute.

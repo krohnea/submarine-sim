@@ -4,7 +4,8 @@
  * Plain-language summary:
  *   Checks that the Manual's text (src/manual/manual.md) turns into the
  *   Manual correctly: every "###" topic becomes a topic that opens and
- *   closes, the sections A, B, C and Sources are all there, formatting
+ *   closes, the sections are all there in the right order (How to play,
+ *   Running a sub and a mission, The real science, Sources), formatting
  *   works, and no link becomes clickable (the offline game must never
  *   connect to the internet, even when a player clicks something).
  *   Run with:  npm test
@@ -25,11 +26,11 @@ test("every ### heading in manual.md becomes one clickable topic", () => {
   assert.equal(html.match(/<details class="m-topic"/g)!.length, topicCount);
 });
 
-test("the Manual has sections A, B, C and Sources, in that order", () => {
+test("the Manual's sections are How to play, Running a sub, The real science, then Sources", () => {
   const { sections } = manualToHtml(text);
   assert.deepEqual(
-    sections.map((s) => s.title[0]),
-    ["A", "B", "C", "S"],
+    sections.map((s) => s.title),
+    ["A. How to play", "B. Running a sub and a mission", "C. The real science", "Sources"],
   );
 });
 

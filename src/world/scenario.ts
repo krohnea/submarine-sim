@@ -8,24 +8,27 @@
  *   another scenario object with different numbers. Every value here is in
  *   the units described in units.ts (metres, seconds, compass degrees).
  *
- * Both maps also carry civilian traffic: a merchant ship on a shipping lane
+ * Both maps also carry civilian traffic: a bulk carrier on a shipping lane
  * across the south of the area and two fishing boats working their own
- * patches. They are harmless, but they fill the sonar picture, as real
- * traffic does.
+ * patches; Mission 1 adds a container ship on the lane and Mission 2 a
+ * twin-screw ferry on a crossing to the west. They are harmless, but they
+ * fill the sonar picture, as real traffic does. Every vessel names its class
+ * (vessel-classes.ts) and the world builds a slightly different ship from
+ * the class's ranges, seeded by the scenario seed.
  *
  * Distances are scaled down for pace, as the design doc describes: a real
  * hunt can span 100+ km, this map is 24 km across.
  */
 
 import {
-  ATTACK_SUB_PERFORMANCE,
-  ENEMY_SUB_NOISE,
-  FISHING_BOAT_NOISE,
-  FISHING_BOAT_PERFORMANCE,
-  MERCHANT_NOISE,
-  MERCHANT_PERFORMANCE,
-  PLAYER_SUB_NOISE,
-} from "./hulls.ts";
+  BULK_CARRIER_CLASS,
+  CONTAINER_SHIP_CLASS,
+  ENEMY_SUB_CLASS,
+  FISHING_BOAT_CLASS,
+  OWN_SUB_CLASS,
+  ROPAX_FERRY_CLASS,
+  type VesselClass,
+} from "./vessel-classes.ts";
 import type { TideSpec } from "./tide.ts";
 import type { HullPerformance, NoiseProfile } from "./vessel.ts";
 
@@ -160,9 +163,21 @@ export interface VesselSpec {
   depth: number;
   headingDeg: number;
   speedKnots: number;
-  /** Which hull type and noise fingerprint (see hulls.ts). */
-  performance: HullPerformance;
-  noise: NoiseProfile;
+  /**
+   * Which vessel class (see vessel-classes.ts). The world builds this
+   * particular ship from the class's ranges, seeded by the scenario seed and
+   * the vessel id, so every ship differs a little but the same mission
+   * always gives the same ships.
+   */
+  vesselClass?: VesselClass;
+  /**
+   * Or give the exact hull and noise directly (tests and special cases).
+   * Used only when `vesselClass` is left out.
+   */
+  performance?: HullPerformance;
+  noise?: NoiseProfile;
+  /** Start in the quiet state (nonessential machinery secured). Default false. */
+  quiet?: boolean;
   /**
    * How this vessel is driven (see controllers.ts): "hold" keeps the ordered
    * course; "circle" drives a fixed circle; "transit" sails a shipping lane
@@ -226,10 +241,22 @@ export interface Scenario {
  * gently northward. Ships come in from beyond the map and leave again.
  */
 const SHIPPING_LANE = { from: { x: -14_000, y: 4_000 }, to: { x: 38_000, y: 10_000 } };
+/** The same lane sailed east to west. */
+const SHIPPING_LANE_WESTBOUND = { from: SHIPPING_LANE.to, to: SHIPPING_LANE.from };
 
-/** A merchant ship on the shipping lane, starting `alongMetres` east of the lane's west end. */
-function merchantShip(id: string, name: string, alongMetres: number, speedKnots: number): VesselSpec {
-  const { from, to } = SHIPPING_LANE;
+/**
+ * A ship sailing a route back and forth, starting `alongMetres` from the
+ * route's `from` end. Used for the shipping lane and the ferry route.
+ */
+function routeShip(
+  vesselClass: VesselClass,
+  id: string,
+  name: string,
+  route: { from: { x: number; y: number }; to: { x: number; y: number } },
+  alongMetres: number,
+  speedKnots: number,
+): VesselSpec {
+  const { from, to } = route;
   const length = Math.hypot(to.x - from.x, to.y - from.y);
   const t = alongMetres / length;
   return {
@@ -241,11 +268,22 @@ function merchantShip(id: string, name: string, alongMetres: number, speedKnots:
     depth: 6, // propeller depth
     headingDeg: (Math.atan2(to.x - from.x, to.y - from.y) * 180) / Math.PI,
     speedKnots,
-    performance: MERCHANT_PERFORMANCE,
-    noise: MERCHANT_NOISE,
+    vesselClass,
     controller: { kind: "transit", from, to, speedKnots },
   };
 }
+
+/** A bulk carrier on the shipping lane, starting `alongMetres` east of the lane's west end. */
+function merchantShip(id: string, name: string, alongMetres: number, speedKnots: number): VesselSpec {
+  return routeShip(BULK_CARRIER_CLASS, id, name, SHIPPING_LANE, alongMetres, speedKnots);
+}
+
+/**
+ * The ferry route: a straight north-south crossing over the west of the
+ * map, from 12 km south of it to 12 km north. Ferries keep to a timetable
+ * and a fixed route, so its steady course is itself a clue.
+ */
+const FERRY_ROUTE = { from: { x: 2_000, y: -12_000 }, to: { x: 3_500, y: 36_000 } };
 
 /** A fishing boat working a round patch of sea at 3-8 knots. */
 function fishingBoat(id: string, name: string, x: number, y: number, radius: number, seed: number): VesselSpec {
@@ -258,8 +296,7 @@ function fishingBoat(id: string, name: string, x: number, y: number, radius: num
     depth: 3, // propeller depth
     headingDeg: 0,
     speedKnots: 5,
-    performance: FISHING_BOAT_PERFORMANCE,
-    noise: FISHING_BOAT_NOISE,
+    vesselClass: FISHING_BOAT_CLASS,
     controller: { kind: "wander", centerX: x, centerY: y, radius, minKnots: 3, maxKnots: 8, seed },
   };
 }
@@ -327,8 +364,7 @@ export const CIRCLING_SUB_SCENARIO: Scenario = {
       depth: 50,
       headingDeg: 0,
       speedKnots: 4,
-      performance: ATTACK_SUB_PERFORMANCE,
-      noise: PLAYER_SUB_NOISE,
+      vesselClass: OWN_SUB_CLASS,
       controller: { kind: "hold" },
     },
     {
@@ -344,14 +380,16 @@ export const CIRCLING_SUB_SCENARIO: Scenario = {
       // this training hunt as hard as before once real sound bending arrived:
       // a quieter enemy, not weaker physics or sonar.
       speedKnots: 4.5,
-      performance: ATTACK_SUB_PERFORMANCE,
-      noise: ENEMY_SUB_NOISE,
+      vesselClass: ENEMY_SUB_CLASS,
       controller: { kind: "circle", centerX: 16_000, centerY: 15_000, radius: 800, clockwise: true },
     },
     // Traffic, placed well away from the enemy's bearing so this training
     // mission stays a fair first hunt: the merchant passes about 4-5 km north
     // of your start half an hour in; the boats fish to the north-west and east.
     merchantShip("merchant", "Merchant ship", 15_300, 12),
+    // A twin-screw ferry on its crossing well to the west (M4: more classes).
+    // It enters the map about 10 minutes in and leaves about 40 minutes later.
+    routeShip(ROPAX_FERRY_CLASS, "ferry", "Ferry", FERRY_ROUTE, 6_500, 18),
     fishingBoat("fishing-1", "Fishing boat 1", 4_000, 14_000, 2_500, 101),
     fishingBoat("fishing-2", "Fishing boat 2", 20_000, 6_000, 2_000, 202),
   ],
@@ -403,6 +441,8 @@ export const TREASURE_HUNT_SCENARIO: Scenario = {
     // Fishermen like wrecks (fish gather around them), so one boat works the
     // search area: its echo moves, the wreck's doesn't.
     merchantShip("merchant", "Merchant ship", 15_300, 12),
+    // A container ship on the same lane, westbound and faster (M4: more classes).
+    routeShip(CONTAINER_SHIP_CLASS, "container", "Container ship", SHIPPING_LANE_WESTBOUND, 12_000, 20),
     fishingBoat("fishing-1", "Fishing boat 1", 7_500, 16_500, 1_500, 303),
     fishingBoat("fishing-2", "Fishing boat 2", 16_000, 19_000, 2_000, 404),
   ],

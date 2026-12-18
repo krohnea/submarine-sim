@@ -90,7 +90,11 @@ test("the fathometer reads the true water under the keel, including over the wre
   const { world, own } = setup(5_000, 10_000, 100);
   const fathometer = new Fathometer(world, "player");
   const keel = own.depth + own.performance.keelOffsetMetres;
-  assert.ok(Math.abs(fathometer.sound().underKeelMetres - (world.terrain.depthAt(5_000, 10_000) - keel)) < 0.01);
+  // The beam is a cone (see fathometer.test.ts), so it reads the nearest echo:
+  // never deeper than straight down, and within a few metres of it on gentle mud.
+  const straightDown = world.terrain.depthAt(5_000, 10_000) - keel;
+  const reading = fathometer.sound().underKeelMetres;
+  assert.ok(reading <= straightDown + 1e-9 && reading > straightDown - 10, `${reading} vs ${straightDown}`);
   Object.assign(own, { x: 6_700, y: 15_300 });
   const wreck = world.getWreck("wreck");
   assert.ok(Math.abs(fathometer.sound().underKeelMetres - (wreck.topDepth - keel)) < 0.01);

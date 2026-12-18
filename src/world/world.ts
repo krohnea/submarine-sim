@@ -40,6 +40,7 @@ import { SeaSurface } from "./surface.ts";
 import { Terrain, type TerrainLineCheck } from "./terrain.ts";
 import { bearingTo, clamp, horizontalDistance, slantDistance, type Position } from "./units.ts";
 import { Vessel } from "./vessel.ts";
+import { buildShip, shipSeed } from "./vessel-classes.ts";
 import { Wreck } from "./wreck.ts";
 import { tideHeight } from "./tide.ts";
 import { WaterColumn, WaterField, type WaterLayerName } from "./water.ts";
@@ -48,7 +49,7 @@ import { PropagationCache, type Propagation } from "./propagation.ts";
 /** Length of one simulation tick, in seconds. */
 export const TICK_SECONDS = 0.1;
 /** How often (simulated seconds) a sub's position is added to its history. */
-const HISTORY_INTERVAL_SECONDS = 10;
+export const HISTORY_INTERVAL_SECONDS = 10;
 /** How much history to keep per sub (2 hours at the interval above). */
 const HISTORY_MAX_POINTS = 720;
 
@@ -173,14 +174,20 @@ export class World {
     this.surface = new SeaSurface(scenario.seaState);
 
     for (const spec of scenario.vessels) {
+      const built = spec.vesselClass ? buildShip(spec.vesselClass, shipSeed(scenario.seed, spec.id)) : undefined;
+      const performance = built?.performance ?? spec.performance;
+      const noise = built?.noise ?? spec.noise;
+      if (!performance || !noise) throw new Error(`Vessel "${spec.id}" needs a vesselClass or a performance and noise`);
       const vessel = new Vessel({
         id: spec.id,
         name: spec.name,
         side: spec.side,
-        performance: spec.performance,
-        noise: spec.noise,
+        performance,
+        noise,
+        classId: spec.vesselClass?.id,
         start: { x: spec.x, y: spec.y, depth: spec.depth, headingDeg: spec.headingDeg, speedKnots: spec.speedKnots },
       });
+      vessel.quiet = spec.quiet ?? false;
       this.vessels.push(vessel);
       this.history.set(vessel.id, []);
       this.controllers.set(vessel.id, makeController(spec.controller));
@@ -306,6 +313,17 @@ export class World {
 
   private logEvent(vesselId: string, message: string): void {
     this.events.push({ timeSeconds: this.timeSeconds, vesselId, message });
+  }
+
+  /**
+   * Mission time (seconds) of the oldest point in every vessel's history.
+   * Point i was recorded at historyStartSeconds + i × HISTORY_INTERVAL_SECONDS.
+   * It is 0 until a mission runs past the 2-hour limit and old points drop off.
+   */
+  get historyStartSeconds(): number {
+    const first = this.history.values().next().value;
+    const count = first?.length ?? 0;
+    return Math.max(0, this.nextHistoryTime - count * HISTORY_INTERVAL_SECONDS);
   }
 
   private recordHistory(): void {
