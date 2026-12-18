@@ -613,7 +613,8 @@
         top: 6px;
         white-space: nowrap;
         font-size: 12px;
-        background: rgba(5, 12, 14, 0.9);
+        /* .kb-pointer is a .console, so these stay dark-mode colours in light mode too. */
+        background: var(--scrim);
         color: var(--lime);
         padding: 1px 5px;
         border-radius: 4px;
