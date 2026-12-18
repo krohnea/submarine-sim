@@ -46,9 +46,9 @@ This repository holds:
     listening, marking bearings and reporting its position.
 
   Layout: a ship's-condition strip across the top (heading, rudder, speed,
-  depth, planes, under keel, own noise, position), always in view, with
-  small pictures (compass dial, rudder, speed, planes, under-keel and noise
-  bars; on phones just heading, speed, depth and under keel as numbers); tabs
+  depth with under keel, planes, own noise, position), always in view, with
+  small pictures (compass dial, rudder, speed, under-keel, planes and noise
+  bars; on phones just heading, speed and depth with under keel as numbers); tabs
   for passive sonar (waterfall, true or relative bearing), active sonar
   (scope), narrowband (LOFAR and DEMON), fathometer (with keel depth, chart
   depth and tide), a detailed chart and the helm (compass, rudder dial,

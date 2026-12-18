@@ -3,8 +3,8 @@
  *
  * Plain-language summary:
  *   Across: compass bearing (true, like the chart), all the way round. The
- *   player chooses which true bearing sits in the centre (default 180°, so
- *   000° is at the left edge); everything else wraps round. An optional
+ *   player chooses which true bearing sits in the centre (default 000°, so
+ *   north is in the middle and 180° is at both edges); everything else wraps round. An optional
  *   relative mode instead puts your bow in the centre (000 = dead ahead,
  *   090 = off your right side, 180 = astern at both edges): then your own
  *   turns slide contacts sideways, but the baffles stay put.
@@ -69,7 +69,7 @@ export class WaterfallView {
   /** Show relative bearing (bow at centre) instead of true bearing. */
   private relative = false;
   /** True bearing shown in the centre in true mode (degrees, 0-359). */
-  private trueCentre = 180;
+  private trueCentre = 0;
   private readonly surface: SizedCanvas;
   /** Off-screen image: one pixel per degree across, one row per sweep. */
   private readonly history = document.createElement("canvas");

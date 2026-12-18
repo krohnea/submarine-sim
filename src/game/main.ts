@@ -5,9 +5,9 @@
  *   1. Shows the mission menu. Picking a mission builds a Game (hidden world
  *      + your sensors + the mission score) and shows that mission's briefing.
  *   2. Connects the displays. Layout: a ship's-condition strip across the
- *      top (heading, rudder, speed, depth, planes, under keel, noise,
+ *      top (heading, rudder, speed, depth with under keel, planes, noise,
  *      position), with small pictures from strip-gauges.ts (phones show
- *      only heading, speed, depth and under keel, as numbers); tabs for passive sonar (waterfall), active sonar (scope),
+ *      only heading, speed and depth with under keel, as numbers); tabs for passive sonar (waterfall), active sonar (scope),
  *      narrowband (LOFAR and DEMON, trained on the shaded listening sector
  *      or else the waterfall cursor), fathometer (with keel depth, chart
  *      depth and tide), a detailed chart, and the helm (compass, rudder
@@ -72,6 +72,7 @@ import {
   noiseFraction,
   setBar,
   setCentredBar,
+  UNDER_KEEL_CAUTION_M,
   underKeelColour,
   underKeelFraction,
 } from "./strip-gauges.ts";
@@ -351,7 +352,7 @@ function centreWaterfall(bearing: number): void {
 }
 centreInput.addEventListener("change", () => {
   const value = Number(centreInput.value);
-  centreWaterfall(Number.isFinite(value) ? value : 180);
+  centreWaterfall(Number.isFinite(value) ? value : 0);
 });
 for (const b of document.querySelectorAll<HTMLButtonElement>("[data-wf-centre]")) {
   b.addEventListener("click", () => centreWaterfall(Number(b.dataset.wfCentre)));
@@ -960,6 +961,11 @@ function updateInstruments(): void {
   const underKeel = !game.fathometerOn ? "off" : sounding ? `${sounding.underKeelMetres.toFixed(0)} m` : "…";
   setText("under-keel", underKeel);
   setText("c-under-keel", underKeel);
+  // The small under-keel line in the Depth box takes the bar's warning colour when shallow.
+  byId("c-under-keel").style.color =
+    game.fathometerOn && sounding && sounding.underKeelMetres < UNDER_KEEL_CAUTION_M
+      ? underKeelColour(sounding.underKeelMetres)
+      : "";
   if (game.fathometerOn && sounding) {
     setBar(
       byId("m-under-keel"),
@@ -968,7 +974,6 @@ function updateInstruments(): void {
       underKeelColour(sounding.underKeelMetres),
     );
   } else setBar(byId("m-under-keel"), 0);
-  setText("c-keel", `keel at ${keelDepth.toFixed(0)} m`);
   setText(
     "water-depth",
     game.fathometerOn && sounding ? `${(keelDepth + sounding.underKeelMetres).toFixed(0)} m` : "fathometer off",

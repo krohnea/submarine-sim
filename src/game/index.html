@@ -6,7 +6,7 @@
   Plain-language summary:
     This file describes WHERE things go and how they look: the mission
     menu; a ship's-condition strip across the top (heading, rudder, speed,
-    depth, planes, under keel, noise, position, warnings); tabs for passive
+    depth with water under the keel, planes, noise, position, warnings); tabs for passive
     sonar (waterfall, with the listening-sector controls), active sonar
     (scope), narrowband (LOFAR/DEMON), fathometer (keel depth, chart depth,
     tide), a detailed chart and the helm; a small chart always on the
@@ -816,6 +816,24 @@
         overflow: hidden;
         text-overflow: ellipsis;
       }
+      /* The small under-keel line inside the Depth box. */
+      /* Depth stays on one line; the under-keel text drops below it when the box is narrow. */
+      .strip .gline:has(.underkeel) {
+        flex-wrap: wrap;
+        row-gap: 0;
+      }
+      .strip #depth {
+        white-space: nowrap;
+      }
+      .strip .underkeel {
+        font-size: 12px;
+        color: var(--muted);
+        white-space: nowrap;
+        text-align: right;
+      }
+      .strip .underkeel span {
+        font-weight: 600;
+      }
       .strip .alerts {
         grid-column: 1 / -1;
         display: flex;
@@ -910,10 +928,10 @@
         height: 34px;
         flex: none;
       }
-      /* Phones: only the key numbers (heading, speed, depth, under keel), no pictures; the Helm tab has the rest. */
+      /* Phones: only the key numbers (heading, speed, depth with under keel), no pictures; the Helm tab has the rest. */
       @media (max-width: 700px) {
         .strip {
-          grid-template-columns: repeat(4, minmax(0, 1fr));
+          grid-template-columns: repeat(3, minmax(0, 1fr));
           gap: 4px;
           padding: 6px 8px;
         }
@@ -1509,9 +1527,18 @@
         <div class="mini" id="m-speed" aria-hidden="true"><i class="fill"></i><i class="order"></i></div>
         <span id="speed-order"></span>
       </div>
-      <div class="gauge key" title="Depth gauge: worked out from sea pressure, measured at the middle of the hull">
-        <span>Depth<span class="long"> (hull centre)</span></span
-        ><b id="depth"></b><span id="depth-order"></span>
+      <!-- Depth and water under the keel share one box: depth is the big number, under keel the small
+           text beside it with its bar below (coloured amber under 50 m, coral under 20 m; "off" until the fathometer is on). -->
+      <div
+        class="gauge key"
+        title="Depth gauge: worked out from sea pressure, measured at the middle of the hull. Under keel: water below your keel, from the fathometer."
+      >
+        <span>Depth<span class="long"> (hull centre)</span></span>
+        <div class="gline">
+          <b id="depth"></b><span class="underkeel">under keel <span id="c-under-keel"></span></span>
+        </div>
+        <div class="mini" id="m-under-keel" aria-hidden="true"><i class="fill"></i></div>
+        <span id="depth-order"></span>
       </div>
       <div class="gauge">
         <span>Planes</span>
@@ -1522,11 +1549,6 @@
           </div>
         </div>
         <span id="c-planes-order"></span>
-      </div>
-      <div class="gauge key">
-        <span>Under keel</span><b id="c-under-keel"></b>
-        <div class="mini" id="m-under-keel" aria-hidden="true"><i class="fill"></i></div>
-        <span id="c-keel"></span>
       </div>
       <div class="gauge">
         <span>Own noise</span><b id="own-noise"></b>
@@ -1680,15 +1702,13 @@
                 min="0"
                 max="359"
                 step="1"
-                value="180"
+                value="000"
                 class="num"
                 title="Type a true bearing (000-359) to put in the middle of the waterfall"
               />
-              <button type="button" data-wf-centre="0" title="Put north (000°) in the middle">000</button>
+              <button type="button" data-wf-centre="0" title="Put north (000°) in the middle (the default)">000</button>
               <button type="button" data-wf-centre="90" title="Put east (090°) in the middle">090</button>
-              <button type="button" data-wf-centre="180" title="Put south (180°) in the middle (the default)">
-                180
-              </button>
+              <button type="button" data-wf-centre="180" title="Put south (180°) in the middle">180</button>
               <button type="button" data-wf-centre="270" title="Put west (270°) in the middle">270</button>
               <button type="button" id="wf-centre-cursor" title="Put the cursor bearing in the middle">Cursor</button>
               <button

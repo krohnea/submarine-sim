@@ -10,8 +10,8 @@
  *       lime tick = angle ordered).
  *     - Speed: a bar from stop to flank (white = actual, lime tick = ordered).
  *     - Planes: a short upright bar from level, up = rise, down = dive.
- *     - Under keel: a bar of water under you, turning amber then coral as it
- *       gets shallow (empty when the fathometer is off).
+ *     - Under keel (in the Depth box): a bar of water under you, turning
+ *       amber then coral as it gets shallow (empty when the fathometer is off).
  *     - Own noise: a bar from quiet to loud, teal, then amber, then coral.
  *   The bars are plain page elements (styled in index.html, class "mini");
  *   only the compass dial is drawn on a canvas.

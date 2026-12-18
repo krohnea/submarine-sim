@@ -49,17 +49,16 @@ You command a submarine you can never see from outside. Everything you know come
 
 ### The ship's condition strip
 
-| Gauge                | What it shows                                                                                                                  |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| Heading              | Your compass heading, with a small dial, and whether the autopilot or you are steering.                                        |
-| Rudder               | Actual rudder angle (bar) and the angle ordered (lime mark).                                                                   |
-| Speed                | Speed through the water, and the engine order.                                                                                 |
-| Depth                | Depth of the middle of the hull, from the pressure gauge, and the depth ordered.                                               |
-| Planes               | Actual diving-plane angle and the angle ordered.                                                                               |
-| Under keel           | Water under your keel, from the fathometer. Turns amber under 50 m and coral under 20 m.                                       |
-| Own noise            | How loud your own ship is. Amber from 115 dB, coral from 135 dB. The cavitation lamp lights when your propeller is cavitating. |
-| Sonar deafened by    | How much your own noise is drowning your sonar.                                                                                |
-| Position (estimated) | Where dead reckoning thinks you are, and the sea pressure outside.                                                             |
+| Gauge                | What it shows                                                                                                                                                                                                                                                      |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Heading              | Your compass heading, with a small dial, and whether the autopilot or you are steering.                                                                                                                                                                            |
+| Rudder               | Actual rudder angle (bar) and the angle ordered (lime mark).                                                                                                                                                                                                       |
+| Speed                | Speed through the water, and the engine order.                                                                                                                                                                                                                     |
+| Depth                | Depth of the middle of the hull, from the pressure gauge, and the depth ordered. Below it, smaller: **under keel**, the water under your keel from the fathometer, with a bar that turns amber under 50 m and coral under 20 m ("off" until the fathometer is on). |
+| Planes               | Actual diving-plane angle and the angle ordered.                                                                                                                                                                                                                   |
+| Own noise            | How loud your own ship is. Amber from 115 dB, coral from 135 dB. The cavitation lamp lights when your propeller is cavitating.                                                                                                                                     |
+| Sonar deafened by    | How much your own noise is drowning your sonar.                                                                                                                                                                                                                    |
+| Position (estimated) | Where dead reckoning thinks you are, and the sea pressure outside.                                                                                                                                                                                                 |
 
 Warnings appear at the end of the strip: **AGROUND**, and map-edge warnings 2 km and 1 km before the edge of the operating area.
 
@@ -84,7 +83,7 @@ Warnings appear at the end of the strip: **AGROUND**, and map-edge warnings 2 km
 - **Across:** true bearing (0° = north), with the bearing you choose in the middle. **Down:** time, newest at the top. **Brightness:** loudness.
 - Random speckle is sea noise. A steady bright streak is something making noise on that bearing.
 - The **coral strip** is your baffles: the area behind you where your own sonar can't hear.
-- **Centre on** sets which bearing sits in the middle: type one, pick 000, 090, 180 or 270, the cursor, or your heading.
+- **Centre on** sets which bearing sits in the middle (000, north, at the start): type one, pick 000, 090, 180 or 270, the cursor, or your heading.
 - **Relative bearing** puts your bow in the middle instead, so the picture shifts as you turn. True bearing is the default.
 
 ### Passive sonar: cursor, marks and listening sector
