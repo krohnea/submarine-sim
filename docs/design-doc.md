@@ -232,6 +232,20 @@ A brand-new player should be able to learn everything inside the game, with no p
 
 **Manual patches (M4, decided 2026-12-15).** Two changes to the in-game Manual, released as patches alongside M4: (1) put "Running a sub and a mission" before "The real science", so the order is How to play, Running a sub and a mission, The real science, Sources; (2) show the sections as tabs, one section at a time, instead of stacked one above another. Topics inside each tab still open and close with a click, and search still finds topics in every tab.
 
+## Controls and accessibility (v0.4.2, after M4)
+
+The whole game can be played with one hand on the keyboard and the other on the mouse, either way round, or with the number pad alone.
+
+- **Three key sets, all live at once.** Left hand: the WASD area. Right hand: its mirror image around IJKL. Number pad: a complete set for players with no mouse or one hand. Keys go by where they sit on the keyboard, so other keyboard layouts get the same shape.
+- **Esc menu** holds the Manual, Database, Controls card, Briefing, Missions, keyboard pointer, side panel and time speed.
+- **Nothing is mouse-only:** keys move the sonar cursor; a keyboard pointer clicks anything (chart marks, scope echoes, the narrowband cursor, any button); a listening sector can be set without dragging.
+- **No chords, no holds, no timed presses.** Pause and time speed stay available.
+- **Switches:** keyboard shortcuts on/off (for speech-control users, WCAG 2.2 criterion 2.1.4) and ignore held-key repeats (for tremors). They last for the visit, like everything else.
+- **Hover text** on every button lists its keys, generated from the same key list as the handlers so it can't drift.
+- **Later patch:** remapping, kept between visits only by a controls code the player types back in. The game still saves nothing.
+
+Grounded in the Game Accessibility Guidelines (basic and intermediate motor guidelines), Xbox Accessibility Guideline 107 (Input) and WCAG 2.2.
+
 ## Missions
 
 ### Mission 1: Sunken ship treasure hunt

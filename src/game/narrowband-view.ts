@@ -67,12 +67,15 @@ export class NarrowbandView {
     this.row = this.historyCtx.createImageData(options.bins, 1);
     this.clear();
     this.surface = trackCanvasSize(canvas, () => this.draw());
-    canvas.addEventListener("pointerdown", (e) => {
-      const maxHz = options.bins * options.binHz;
-      this.cursorHz = Math.max(0, Math.min(maxHz, (e.offsetX / this.surface.width) * maxHz));
-      this.onCursor(this.cursorHz);
-      this.draw();
-    });
+    canvas.addEventListener("pointerdown", (e) => this.pressAt(e.offsetX));
+  }
+
+  /** A click at a point across the display (canvas pixels) puts the frequency cursor there. Mouse and keyboard pointer both use it. */
+  pressAt(x: number): void {
+    const maxHz = this.options.bins * this.options.binHz;
+    this.cursorHz = Math.max(0, Math.min(maxHz, (x / this.surface.width) * maxHz));
+    this.onCursor(this.cursorHz);
+    this.draw();
   }
 
   /** Wipe the display (new game, or a new trained bearing). */

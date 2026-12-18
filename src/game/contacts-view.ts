@@ -16,6 +16,7 @@
  *   in place a few times a second, so drop-downs stay usable.
  */
 
+import { keysText } from "./keymap.ts";
 import {
   CLASSIFICATIONS,
   bearingRate,
@@ -54,7 +55,8 @@ export class ContactsView {
       const action = target.closest<HTMLElement>("[data-action]")?.dataset.action;
       const contact = this.game.contacts.byLabel(label);
       if (!contact) return;
-      if (action === "plot") this.onPlot(label);
+      if (action === "pick") this.select(label);
+      else if (action === "plot") this.onPlot(label);
       else if (action === "stop") this.game.contacts.stop(contact);
       else if (action === "retrack") this.onRetrack(label);
       else if (action === "remove") {
@@ -86,9 +88,18 @@ export class ContactsView {
       `#${this.selected}`;
     if (force || shape !== this.shape) {
       this.shape = shape;
+      // Rebuilding the rows would drop keyboard focus: remember which button had it and give it back.
+      const focused = document.activeElement as HTMLElement | null;
+      const focusRow = this.list.contains(focused)
+        ? focused?.closest<HTMLElement>("[data-contact]")?.dataset.contact
+        : undefined;
+      const focusAction = focused?.dataset.action;
       this.list.innerHTML = contacts.length
         ? contacts.map((c) => this.rowHtml(c)).join("")
-        : `<p class="sub">No contacts yet. Click a trace on the waterfall (or train the narrowband on one) and press <b>New contact</b> (T): a tracker follows it and records its bearings.</p>`;
+        : `<p class="sub">No contacts yet. Click a trace on the waterfall (or train the narrowband on one) and press <b>New contact</b> (keys: ${keysText("newContact")}): a tracker follows it and records its bearings.</p>`;
+      if (focusRow && focusAction) {
+        this.list.querySelector<HTMLElement>(`[data-contact="${focusRow}"] [data-action="${focusAction}"]`)?.focus();
+      }
     }
     for (const c of contacts) {
       const el = this.list.querySelector<HTMLElement>(`[data-contact="${c.label}"] .c-now`);
@@ -102,7 +113,7 @@ export class ContactsView {
     ).join("");
     return (
       `<div class="contact${c.label === this.selected ? " picked" : ""}" data-contact="${c.label}">` +
-      `<div class="c-top"><b>${c.label}</b>` +
+      `<div class="c-top"><button type="button" class="c-pick" data-action="pick" aria-pressed="${c.label === this.selected}" title="Pick ${c.label}: highlighted on the charts and ready on the Plot tab">${c.label}</button>` +
       `<select aria-label="Classification of ${c.label}">${options}</select>` +
       `<span class="c-state ${c.tracking ? "on" : "off"}">${c.tracking ? "tracking" : "lost"}</span></div>` +
       `<div class="c-now">${esc(this.nowText(c))}</div>` +

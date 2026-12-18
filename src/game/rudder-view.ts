@@ -50,6 +50,11 @@ export class RudderView {
     canvas.addEventListener("pointercancel", () => (dragging = false));
   }
 
+  /** A click at a point on the dial (canvas pixels) orders that rudder angle. Used by the keyboard pointer. */
+  pressAt(x: number, y: number): void {
+    this.onOrder(this.angleAt(x, y));
+  }
+
   /** Pivot point and radius of the dial for the current canvas size. */
   private geometry() {
     const { width, height } = this.surface;

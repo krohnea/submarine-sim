@@ -79,20 +79,27 @@ export class ChartView {
     this.marks = options.marks ?? { pin: null, cursorBearing: null, plot: emptyPlotState(), selectedContact: null };
     this.renderChart();
     this.surface = trackCanvasSize(canvas, () => this.draw());
-    canvas.addEventListener("pointerdown", (e) => {
-      const size = this.game.world.terrain.sizeMetres;
-      const x = (e.offsetX / this.surface.width) * size;
-      const y = (1 - e.offsetY / this.surface.height) * size;
-      // Marks within 12 screen pixels of the click can be picked up or erased.
-      const pickMetres = (12 / this.surface.width) * size;
-      if (applyTool(this.marks.plot, x, y, this.game.world.timeSeconds, pickMetres)) {
-        this.onPlot();
-      } else {
-        this.marks.pin = { x, y };
-        this.onPin();
-      }
-      this.draw();
-    });
+    canvas.addEventListener("pointerdown", (e) => this.pressAt(e.offsetX, e.offsetY));
+  }
+
+  /**
+   * A click at a point on the chart (canvas pixels): uses the chosen chart
+   * tool there, or moves the report pin. The mouse and the keyboard pointer
+   * (keyboard.ts) both come here.
+   */
+  pressAt(sx: number, sy: number): void {
+    const size = this.game.world.terrain.sizeMetres;
+    const x = (sx / this.surface.width) * size;
+    const y = (1 - sy / this.surface.height) * size;
+    // Marks within 12 screen pixels of the click can be picked up or erased.
+    const pickMetres = (12 / this.surface.width) * size;
+    if (applyTool(this.marks.plot, x, y, this.game.world.timeSeconds, pickMetres)) {
+      this.onPlot();
+    } else {
+      this.marks.pin = { x, y };
+      this.onPin();
+    }
+    this.draw();
   }
 
   get pin(): ChartMarks["pin"] {
