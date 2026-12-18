@@ -5,7 +5,7 @@
  *   The Manual's text is already in the page (the build pastes it in from
  *   src/manual/manual.md). Each topic is an HTML <details> element, so the
  *   browser itself opens and closes topics on a click. This file adds:
- *     - opening and closing the Manual (Manual button, H, Esc, Close)
+ *     - opening and closing the Manual (Manual button, the Esc menu, Esc, Close)
  *     - the search box: hides topics that don't contain the words typed,
  *       opens the ones that do, and highlights the matches
  *     - Expand all / Collapse all

@@ -235,8 +235,12 @@ export class DebriefView {
     return [(p.x / size) * this.surface.width, (1 - p.y / size) * this.surface.height];
   };
 
-  /** Hover text: map position, and on the true map the real and charted depth and bottom type. */
-  private describe(sx: number, sy: number): void {
+  /**
+   * Hover text: map position, and on the true map the real and charted depth
+   * and bottom type, for a point of the map (canvas pixels). Mouse hover and
+   * the keyboard pointer (keyboard.ts) both use it.
+   */
+  describe(sx: number, sy: number): void {
     if (!this.game) return;
     const w = this.game.world;
     const size = w.terrain.sizeMetres;
