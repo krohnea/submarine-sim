@@ -5,14 +5,14 @@ is a real, simulated 3D ocean. Players never see it; sensors read from it.
 
 **Play it in your browser:** https://krohnea.github.io/submarine-sim/ (the
 front page always has the current version, a Play button and both
-downloads). Version 0.4.2, released 2026-12-18. Two builds of the same
+downloads). Version 0.4.3, released 2026-12-18. Two builds of the same
 game, both a single file that never connects to the internet:
 
 - **Standard font** (recommended; IBM Plex Sans built in, looks the same
   everywhere; the front page's Play now button opens it):
-  https://krohnea.github.io/submarine-sim/submarine-sonar-missions-v0.4.2-offline-standard-font.html
+  https://krohnea.github.io/submarine-sim/submarine-sonar-missions-v0.4.3-offline-standard-font.html
 - **Lite** (smallest, uses your computer's own fonts):
-  https://krohnea.github.io/submarine-sim/submarine-sonar-missions-v0.4.2-offline-lite.html
+  https://krohnea.github.io/submarine-sim/submarine-sonar-missions-v0.4.3-offline-lite.html
 
 The front page offers each build two ways: **Download .html** (ready to play)
 and **Download as text** (the same file with a `.txt` ending, to keep or send
@@ -318,7 +318,7 @@ You need [Node.js](https://nodejs.org) 22 or newer. In a terminal, in this folde
 ## How the website updates (publishing)
 
 The game is published free with GitHub Pages at
-https://krohnea.github.io/submarine-sim/submarine-sonar-missions-v0.4.2-offline-standard-font.html
+https://krohnea.github.io/submarine-sim/submarine-sonar-missions-v0.4.3-offline-standard-font.html
 and ...-offline-lite.html (the file name carries the version, so those addresses change with each
 release). The front page, https://krohnea.github.io/submarine-sim/, is
 built from `src/site/index.html` and always points to the current files,
