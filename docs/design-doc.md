@@ -42,7 +42,7 @@ No single instrument tells the whole story. Each one answers part of the questio
 | --- | --- | --- | --- |
 | Broadband waterfall | Which direction sounds come from, and how that changes over time | Distance, or what the source is | Built |
 | Circular active scope (PPI) | Direction and distance of echoes all around | It gives you away, and silent objects look alike | Active sonar (M2) |
-| Fathometer (echo sounder) | Depth of water under your keel | Anything ahead or to the side | Active sonar (M2) |
+| Fathometer (echo sounder) | Water under your keel: the nearest echo inside a 30° beam, so slopes read shallow and a rock or wreck slightly to the side shows up early (M4) | Anything ahead or to the side | Active sonar (M2) |
 | Nautical chart | Known seafloor, depths and charted wrecks | Your true position, other subs, anything uncharted | Built |
 | Navigation instruments (compass, speed, depth, dead reckoning) | Your own heading, speed, depth and estimated position | How far currents have pushed you off | Built |
 | Narrowband display (LOFAR, DEMON) | What a contact is, from its machinery and propeller sounds | Where it is | Later |
@@ -168,9 +168,9 @@ The first prototype already asks players to move and listen again, which is the 
 - **Plot tab:** a new tab beside the sonar tabs for the work that needs room: the time-bearing plot of the picked contact and the target motion analysis that fits a solution to it.
 - **Chart:** each contact is drawn on both charts with its S-number and latest bearing line.
 - **Marking a trace** on the waterfall or narrowband display offers “new contact” or “add to S-n”.
-- **Newest contact** shows on one line in the status strip, whichever tab and panel are open.
+- **Water under the keel** sits as a small second reading in the Depth box of the status strip (decided 2026-12-18: no separate newest-contact line; the Contacts panel shows contacts).
 
-On narrow windows (under about 900 px wide) the side panel already sits below the tabs instead of beside them; its switch comes with it. On phones it stays below too, and the status strip keeps the newest-contact line.
+On narrow windows (under about 900 px wide) the side panel already sits below the tabs instead of beside them; its switch comes with it. On phones it stays below too.
 
 **Vessel variety (M4, decided 2026-12-15).** More vessel classes, including twin-shaft ships, each with parameter ranges taken from real sources. Every ship is randomly a little different within its class ranges, using a mission seed so the same seed always gives the same ships. The contact database lists each class's ranges, and the player identifies a contact by checking that what they measure fits a class. Details are in the [Physics and sources](physics-and-sources.md).
 
@@ -271,6 +271,8 @@ Players can build their own maps in a browser editor, like a simple paint progra
 - **Replay or share:** a box lets the player type in a seed to play that world again, or share the number with a friend.
 - **Training missions:** the hand-built missions stay fixed and never change.
 - **No save files:** to share a world, you share its seed. A seed recreates the world (seafloor, layers, vessels, chart), not what the player did in it.
+
+**Generated vessel tracks and behaviour (decided 2026-12-18).** Once surface traffic comes from the generator, the seed also sets where each vessel goes and how it behaves, not only its sound. How much varies depends on the type. A container ship keeps to its shipping lane at a steady speed, so it changes little between worlds. A fishing boat changes much more: where it works, when it stops, and how it moves while fishing.
 
 ## Surface ASW hunter (M9)
 

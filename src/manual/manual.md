@@ -124,6 +124,7 @@ Warnings appear at the end of the strip: **AGROUND**, and map-edge warnings 2 km
 ### Fathometer and depth
 
 - **Turn fathometer on** to ping straight down every 2 s. It's quiet, but someone close could hear it.
+- Its ping spreads in a **30° cone**, so it hears a circle of seafloor about half as wide as the water under you (100 m of water: a circle about 54 m across). It shows the **nearest** echo in that circle, like a real echo sounder: on a slope it reads the shallow side, and a rock or wreck just off to one side shows up before you're over it.
 - The trace shows the seafloor under you over the last 5 minutes, with your keel as a dashed line.
 - **Water depth (measured)** = keel depth + water under the keel.
 - **Chart depth here** is what the chart says at your estimated position, measured from low water. **Chart + tide** should match the measured depth. If it doesn't, you're not where you think you are, or the chart is wrong.

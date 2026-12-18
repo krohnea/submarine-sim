@@ -87,10 +87,11 @@ Inside every milestone, items are sorted into three groups (decided 2026-12-15):
 - Reverberation on active pings: bottom, surface and volume (sea life) clutter. (This item and the ones above it are built in v0.4.0. Convergence zones show on the deep test in the proof suite, since today’s maps are too shallow for them.)
 - More vessel classes, including twin-shaft ships, with sourced parameter ranges.
 - Per-ship random variation within class ranges, seeded per mission so it’s repeatable. (Vessel classes and per-ship variation are built with the gameplay step, together with a machinery “quiet state”: a ship can shut down noisy machinery, which changes its tones.)
+- Realistic fathometer: a 30° beam that shows the nearest echo anywhere in its footprint (slopes read shallow; a rock or wreck slightly to the side shows up early), as real single-beam echo sounders do (decided 2026-12-18).
 
 **Gameplay updates**
 
-- Switchable side panel (Chart or Contacts; Combat helm joins in M6). Contacts shows the contact log with trackers and labels (S-1, S-2...) and your classification; each contact is also shown on the chart; mark a trace on the waterfall or narrowband display to start or add to a contact; newest contact always in view.
+- Switchable side panel (Chart or Contacts; Combat helm joins in M6). Contacts shows the contact log with trackers and labels (S-1, S-2...) and your classification; each contact is also shown on the chart; mark a trace on the waterfall or narrowband display to start or add to a contact.
 - Time-bearing and combined plots; target motion analysis (range, course and speed from bearings over several legs) with fitted solutions. These sit in a new Plot tab.
 - More interactive chart: draw your own search area from the brief, and mark suspected objects with real plotting marks.
 - Contact database lists class ranges for identification.
@@ -100,6 +101,10 @@ Inside every milestone, items are sorted into three groups (decided 2026-12-15):
 
 - Manual: put “Running a sub and a mission” before “The real science”.
 - Manual: show sections as tabs, one at a time.
+- Missions menu: a way back to the mission you’re in (Back button, Esc, or click outside); picking a mission mid-mission needs a second click.
+- Waterfall starts centred on 000.
+- Status strip: Under keel folded into the Depth box as a small second reading; the newest-contact line removed.
+- Front page: each build offered as a ready-to-play .html and as plain text (.txt); the download table stacks on phones.
 
 ## M5 Ocean environment
 
@@ -160,6 +165,7 @@ Inside every milestone, items are sorted into three groups (decided 2026-12-15):
 - Layered map editor; one-file maps players can share; reveal test.
 - Procedurally generated maps from a seed, with fairness checks (objectives reachable, about 15-minute missions).
 - New game uses a fresh random seed, shown on screen; type in a seed to replay or share a world. Hand-built missions stay fixed as training. No save files: a seed recreates the world, not the player’s actions.
+- The seed also sets surface vessels’ tracks and behaviour, varying by type: little for container ships (steady lanes), much more for fishing boats.
 
 **Physics updates**
 

@@ -143,6 +143,14 @@ const SUITE_TOOLS = [
     template: "src/vessels/index.html",
   },
   {
+    id: "fathometer",
+    label: "Fathometer",
+    blurb:
+      "The echo sounder's 30° beam over the true seafloor: what it reads beside the wreck, near a rock, on a slope.",
+    entry: "src/sounder/main.ts",
+    template: "src/sounder/index.html",
+  },
+  {
     id: "audio-bench",
     label: "Audio bench",
     blurb: "Your sub and one contact in an empty ocean: listen, give orders, tune, and run the listening tests.",
