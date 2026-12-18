@@ -213,9 +213,57 @@ byId("give-up").addEventListener("click", () => {
   showDebrief();
 });
 
-for (const b of document.querySelectorAll<HTMLButtonElement>("[data-start]")) {
-  b.addEventListener("click", () => startMission(MISSIONS[b.dataset.start as MissionId]));
+// ---- the Missions menu ----
+// Opened mid-mission it must not trap you: "Back to your mission" (or Esc,
+// or a click on the dark background) returns to where you were, and picking
+// a mission while one is under way asks twice, because it starts over.
+
+/** True once the player has picked a mission (the first menu has nothing to go back to). */
+let missionChosen = false;
+
+/** Open the Missions menu, offering the way back when there is somewhere to go back to. */
+function showMenu(): void {
+  const back = byId<HTMLButtonElement>("menu-back");
+  const state = game.mission.state;
+  back.hidden = !missionChosen;
+  back.textContent =
+    state === "running"
+      ? "Back to your mission"
+      : state === "briefing"
+        ? "Back to the briefing"
+        : "Back to the Debrief";
+  for (const b of document.querySelectorAll<HTMLButtonElement>("[data-start]")) delete b.dataset.armed;
+  setText("menu-warning", "");
+  showOverlay("menu");
 }
+
+/** Close the menu and return to the running mission, its briefing, or its Debrief. */
+function leaveMenu(): void {
+  if (!missionChosen) return;
+  const state = game.mission.state;
+  if (state === "running") showOverlay(null);
+  else if (state === "briefing") showBriefing();
+  else showOverlay("debrief");
+}
+
+for (const b of document.querySelectorAll<HTMLButtonElement>("[data-start]")) {
+  b.addEventListener("click", () => {
+    // A mission under way: the first click only warns, the second starts over.
+    if (game.mission.state === "running" && !b.dataset.armed) {
+      for (const other of document.querySelectorAll<HTMLButtonElement>("[data-start]")) delete other.dataset.armed;
+      b.dataset.armed = "yes";
+      setText("menu-warning", "Click that mission again to abandon this one and start over.");
+      return;
+    }
+    missionChosen = true;
+    startMission(MISSIONS[b.dataset.start as MissionId]);
+  });
+}
+byId("menu-back").addEventListener("click", leaveMenu);
+// A click on the dark area around the menu card counts as "back".
+byId("menu").addEventListener("click", (e) => {
+  if (e.target === e.currentTarget) leaveMenu();
+});
 byId("start").addEventListener("click", () => {
   if (game.mission.state === "briefing") game.mission.state = "running";
   showOverlay(null);
@@ -227,8 +275,8 @@ const manual = new ManualView();
 const database = new DatabaseView();
 /** True while a reference window (Manual or contact database) covers the game. */
 const referenceOpen = (): boolean => manual.isOpen() || database.isOpen();
-byId("menu-button").addEventListener("click", () => showOverlay("menu"));
-byId("debrief-menu").addEventListener("click", () => showOverlay("menu"));
+byId("menu-button").addEventListener("click", showMenu);
+byId("debrief-menu").addEventListener("click", showMenu);
 byId("again").addEventListener("click", () => {
   startMission(game.definition);
   game.mission.state = "running";
@@ -762,6 +810,12 @@ document.addEventListener("keydown", (e) => {
     database.close();
     return;
   }
+  // Esc on the Missions menu goes back to the mission (same as "Back to your mission").
+  if (!byId("menu").hidden && e.key === "Escape") {
+    e.preventDefault();
+    leaveMenu();
+    return;
+  }
   if ((e.key === "h" || e.key === "H") && !(e.target instanceof HTMLInputElement)) {
     e.preventDefault();
     if (database.isOpen()) database.close();
@@ -944,10 +998,6 @@ function updateInstruments(): void {
   setText("edge-alert", edge.text);
   for (const b of telegraphButtons) b.setAttribute("aria-pressed", String(Number(b.dataset.knots) === o.speedKnots));
   setCentredSlider(planesSlider, o.planesDeg ?? 0);
-  const newest = game.contacts.newest();
-  const newestBearing = newest?.bearings.at(-1)?.bearingDeg;
-  setText("newest-contact", newest && newestBearing !== undefined ? `${newest.label} ${pad3(newestBearing)}` : "none");
-  setText("newest-contact-more", newest ? `${newest.classification}, ${newest.tracking ? "tracking" : "lost"}` : "");
   if (!byId("side-contacts-view").hidden) contactsView.render();
   if (tabOpen("plot")) plotView.refresh();
 }

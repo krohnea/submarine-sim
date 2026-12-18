@@ -36,7 +36,7 @@ You command a submarine you can never see from outside. Everything you know come
 - Pick a mission from the **Missions** menu. Its briefing tells you the goal, the area and any special advice.
 - Press **Take command** to start. You can reread the briefing any time with **Briefing**.
 - Open this **Manual** any time with the Manual button or the **H** key. The game pauses while it's open and carries on when you close it.
-- Changing mission with **Missions** throws away the mission you're in.
+- Opening **Missions** mid-mission is safe: **Back to your mission** (or Esc, or a click outside the menu) returns you to it. Picking a mission while one is under way asks you to click it twice, because it throws away the mission you're in.
 - To stop and see what was really there, open **Briefing** and press **Give up and debrief** (twice, to be sure).
 
 ### The screen at a glance
@@ -60,7 +60,6 @@ You command a submarine you can never see from outside. Everything you know come
 | Own noise            | How loud your own ship is. Amber from 115 dB, coral from 135 dB. The cavitation lamp lights when your propeller is cavitating. |
 | Sonar deafened by    | How much your own noise is drowning your sonar.                                                                                |
 | Position (estimated) | Where dead reckoning thinks you are, and the sea pressure outside.                                                             |
-| Newest contact       | The contact you opened most recently: its name, latest bearing, classification and whether it's still being tracked.           |
 
 Warnings appear at the end of the strip: **AGROUND**, and map-edge warnings 2 km and 1 km before the edge of the operating area.
 
@@ -201,18 +200,18 @@ When you find the target, or give up from the **Briefing**, the Debrief shows wh
 
 ### Keyboard
 
-| Key   | Action                            |
-| ----- | --------------------------------- |
-| ← →   | Course 5° left or right           |
-| ↑ ↓   | Engine order up or down           |
-| A, D  | Rudder 5° left or right           |
-| M     | Mark bearing                      |
-| P     | Ping                              |
-| Space | Pause                             |
-| T     | New contact on the cursor bearing |
-| H     | Open or close the Manual          |
-| I     | Open or close the Database        |
-| Esc   | Close the Manual or Database      |
+| Key   | Action                                      |
+| ----- | ------------------------------------------- |
+| ← →   | Course 5° left or right                     |
+| ↑ ↓   | Engine order up or down                     |
+| A, D  | Rudder 5° left or right                     |
+| M     | Mark bearing                                |
+| P     | Ping                                        |
+| Space | Pause                                       |
+| T     | New contact on the cursor bearing           |
+| H     | Open or close the Manual                    |
+| I     | Open or close the Database                  |
+| Esc   | Close the Manual, Database or Missions menu |
 
 ### The operating area
 

@@ -939,10 +939,6 @@
           display: grid;
           grid-template-columns: repeat(4, minmax(0, 1fr));
         }
-        /* The newest contact gets its own full-width line under the key numbers. */
-        .strip .newest {
-          grid-column: 1 / -1;
-        }
         .tabs button {
           font-size: 13px;
           padding: 4px 6px;
@@ -1488,7 +1484,7 @@
         >
           Database
         </button>
-        <button type="button" id="menu-button" title="Choose a different mission (your current mission is lost)">
+        <button type="button" id="menu-button" title="Choose a different mission (Back, or Esc, returns to this one)">
           Missions
         </button>
       </div>
@@ -1542,9 +1538,6 @@
         <div class="meter"><i id="deaf-meter"></i></div>
       </div>
       <div class="gauge"><span>Position (estimated)</span><b id="position"></b><span id="pressure"></span></div>
-      <div class="gauge key newest" title="The newest contact in your contact log">
-        <span>Newest contact</span><b id="newest-contact">none</b><span id="newest-contact-more"></span>
-      </div>
       <div class="alerts">
         <div class="alert" id="aground" hidden>AGROUND. Order a shallower depth to float free.</div>
         <div class="alert" id="edge-alert" role="status" hidden></div>
@@ -2451,6 +2444,12 @@
             <b>Mission 2: Find the circling sub</b>
             <span>Passive sonar. Listen for a hidden enemy submarine, take bearings and triangulate it.</span>
           </button>
+        </div>
+        <!-- Shown only once a mission has been picked (main.ts): returns to it without restarting.
+             Esc or a click on the dark background does the same. -->
+        <div class="row" style="margin-top: 14px">
+          <button type="button" id="menu-back" hidden>Back to your mission</button>
+          <span id="menu-warning" style="color: var(--coral)" role="status"></span>
         </div>
       </div>
     </div>
