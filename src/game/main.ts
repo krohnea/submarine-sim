@@ -74,7 +74,7 @@ import {
   setCentredBar,
   UNDER_KEEL_CAUTION_M,
   underKeelColour,
-  underKeelFraction,
+  setWaterColumnBar,
 } from "./strip-gauges.ts";
 import { ManualView } from "./manual-view.ts";
 import { DatabaseView } from "./contact-database.ts";
@@ -966,14 +966,12 @@ function updateInstruments(): void {
     game.fathometerOn && sounding && sounding.underKeelMetres < UNDER_KEEL_CAUTION_M
       ? underKeelColour(sounding.underKeelMetres)
       : "";
-  if (game.fathometerOn && sounding) {
-    setBar(
-      byId("m-under-keel"),
-      underKeelFraction(sounding.underKeelMetres),
-      null,
-      underKeelColour(sounding.underKeelMetres),
-    );
-  } else setBar(byId("m-under-keel"), 0);
+  setWaterColumnBar(
+    byId("m-under-keel"),
+    hullDepth,
+    keelDepth,
+    game.fathometerOn && sounding ? sounding.underKeelMetres : null,
+  );
   setText(
     "water-depth",
     game.fathometerOn && sounding ? `${(keelDepth + sounding.underKeelMetres).toFixed(0)} m` : "fathometer off",

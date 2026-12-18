@@ -861,6 +861,15 @@
         background: #e6eef0;
         border-radius: 3px;
       }
+      /* Depth box: water under the keel, drawn from the right-hand (seafloor) end. */
+      .mini .underkeel-fill {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        right: 0;
+        width: 0;
+        border-radius: 3px;
+      }
       .mini .order {
         position: absolute;
         top: 0;
@@ -1528,7 +1537,8 @@
         <span id="speed-order"></span>
       </div>
       <!-- Depth and water under the keel share one box: depth is the big number, under keel the small
-           text beside it with its bar below (coloured amber under 50 m, coral under 20 m; "off" until the fathometer is on). -->
+           text beside it. The bar is the whole water column: white = depth, coloured right end = water under
+           the keel (amber under 50 m, coral under 20 m); empty and "off" until the fathometer is on. -->
       <div
         class="gauge key"
         title="Depth gauge: worked out from sea pressure, measured at the middle of the hull. Under keel: water below your keel, from the fathometer."
@@ -1537,7 +1547,14 @@
         <div class="gline">
           <b id="depth"></b><span class="underkeel">under keel <span id="c-under-keel"></span></span>
         </div>
-        <div class="mini" id="m-under-keel" aria-hidden="true"><i class="fill"></i></div>
+        <div
+          class="mini"
+          id="m-under-keel"
+          aria-hidden="true"
+          title="Water column, surface to seafloor: white = your depth, coloured = water under the keel"
+        >
+          <i class="fill"></i><i class="underkeel-fill"></i>
+        </div>
         <span id="depth-order"></span>
       </div>
       <div class="gauge">
