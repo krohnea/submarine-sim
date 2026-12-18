@@ -12,7 +12,8 @@
     and "Download as text" (the very same file with a .txt ending, for
     people who want to keep or send the game as plain text; a short how-to
     below the table says how to rename it to .html to play it).
-    Both are one file that works with no internet. A future online
+    Both are one file that works with no internet. On phones the table
+    turns into one block per version, stacked down the page. A future online
     (multiplayer) build gets its own row here.
     At the bottom, a "Send feedback" button opens an anonymous Google Form
     in a new tab, with a plain notice of what is and isn't collected. It is
@@ -114,6 +115,39 @@
       .small {
         font-size: 14px;
       }
+      /* Phones: the table is too wide for four columns, so each game version
+         becomes its own block (name, who it's for, size, links) stacked down
+         the page, and the column headings are hidden. */
+      @media (max-width: 600px) {
+        thead {
+          display: none;
+        }
+        table,
+        tbody,
+        tr,
+        td {
+          display: block;
+        }
+        tr {
+          padding: 6px 0;
+          border-bottom: 1px solid var(--line);
+        }
+        tr:last-child {
+          border-bottom: 0;
+        }
+        td {
+          border-bottom: 0;
+          padding: 4px 14px;
+        }
+        td.size::before {
+          content: "Size: ";
+          color: var(--muted);
+        }
+        .get a {
+          display: inline-block;
+          margin: 4px 14px 4px 0;
+        }
+      }
       .feedback {
         margin: 32px 0 20px;
         padding: 16px 18px;
@@ -163,7 +197,7 @@
             <td>
               Most players. The game's font is built into the file, so it looks the same on every computer, as designed.
             </td>
-            <td class="nowrap">__GAME_STANDARD_KB__ KB</td>
+            <td class="nowrap size">__GAME_STANDARD_KB__ KB</td>
             <td class="get">
               <a href="__GAME_STANDARD_FILE__">Play</a><br />
               <a href="__GAME_STANDARD_FILE__" download>Download .html</a><br />
@@ -176,7 +210,7 @@
               Only if you need the smallest file. It uses your computer's own font, so text can look slightly different
               from one computer to another.
             </td>
-            <td class="nowrap">__GAME_LITE_KB__ KB</td>
+            <td class="nowrap size">__GAME_LITE_KB__ KB</td>
             <td class="get">
               <a href="__GAME_LITE_FILE__">Play</a><br />
               <a href="__GAME_LITE_FILE__" download>Download .html</a><br />
