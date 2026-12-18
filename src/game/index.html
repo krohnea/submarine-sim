@@ -43,16 +43,82 @@
   COLOUR and TYPE: deep sea-green ground, teal phosphor sonar, lime for marks and orders, coral for warnings; IBM Plex Sans, tabular numbers.
   LAYOUT: chart left, waterfall centre, helm and gauges right; stacks on narrow screens with the waterfall first.
 */
-      :root {
+      /*
+        Colours: DARK mode (the default, and how every visit starts) and
+        LIGHT mode (chosen in the Briefing; lasts until the tab is closed,
+        never saved). main.ts sets data-theme="light" on <html> through
+        src/ui/theme.ts, which also holds the canvas colours.
+        ".console" marks the sonar screens and instrument faces (compass,
+        rudder dial, planes indicator, strip mini-bars and mini-dial): they
+        keep the dark colours in both modes, like real consoles, because
+        faint echoes and thin needles read best on a dark face.
+        Every text colour here meets WCAG 2.2 AA contrast (4.5:1) on its
+        background in both modes; tests/theme.test.ts measures them.
+      */
+      :root,
+      .console {
         color-scheme: dark;
         --bg: #0b1a1e;
         --panel: #10252b;
         --line: rgba(230, 238, 240, 0.12);
+        --line-strong: rgba(230, 238, 240, 0.35);
         --ink: #e6eef0;
         --muted: #8fa6ad;
         --lime: #c8e66f;
         --coral: #ff7a59;
         --teal: #6fd3c1;
+        --amber: #ffc457;
+        /* Text on a lime button / on a coral warning. */
+        --on-lime: #0b1a1e;
+        --on-coral: #1b0d08;
+        /* Sunken boxes (gauges, number inputs, meters), the strip, mini-bar tracks. */
+        --well: #0c1d22;
+        --strip: #0e2127;
+        --bar-track: #0a171b;
+        --lamp-off: #33464b;
+        --slider: #2a3e44;
+        /* Dimmed page behind pop-up panels; picked contact tint; own-noise scale. */
+        --scrim: rgba(5, 12, 14, 0.82);
+        --teal-tint: rgba(111, 211, 193, 0.08);
+        --scale-quiet: rgba(111, 211, 193, 0.18);
+        --scale-caution: rgba(255, 196, 87, 0.2);
+        --scale-danger: rgba(255, 122, 89, 0.22);
+      }
+      :root[data-theme="light"] {
+        color-scheme: light;
+        --bg: #e8eeec;
+        --panel: #f8faf9;
+        --line: rgba(16, 34, 40, 0.18);
+        --line-strong: rgba(16, 34, 40, 0.5);
+        --ink: #102228;
+        --muted: #475c62;
+        --lime: #4a6100;
+        --coral: #b3330e;
+        --teal: #006a5e;
+        --amber: #7f5000;
+        --on-lime: #ffffff;
+        --on-coral: #ffffff;
+        --well: #ffffff;
+        --strip: #f1f5f4;
+        --bar-track: #0a171b;
+        --lamp-off: #b6c3c6;
+        --slider: #c3cfd2;
+        --scrim: rgba(16, 34, 40, 0.5);
+        --teal-tint: rgba(0, 106, 94, 0.08);
+        --scale-quiet: rgba(0, 106, 94, 0.18);
+        --scale-caution: rgba(127, 80, 0, 0.2);
+        --scale-danger: rgba(179, 51, 14, 0.22);
+      }
+      /* Instrument faces sit on a dark backing in light mode, like a lit console set into a pale desk. */
+      :root[data-theme="light"] .fig.console {
+        background: var(--bg);
+        border-radius: 8px;
+      }
+      :root[data-theme="light"] .minidial {
+        background: var(--bg);
+        border-radius: 50%;
+      }
+      :root {
         /* Height of the planes lever and its indicator (they must match so the
            pointer lines up with the lever's travel). */
         --planes-h: 130px;
@@ -115,7 +181,7 @@
         cursor: pointer;
       }
       button:hover {
-        border-color: rgba(230, 238, 240, 0.35);
+        border-color: var(--line-strong);
       }
       button[aria-pressed="true"],
       button[aria-selected="true"] {
@@ -129,7 +195,7 @@
       }
       button.primary {
         background: var(--lime);
-        color: #0b1a1e;
+        color: var(--on-lime);
         border-color: var(--lime);
         font-weight: 600;
       }
@@ -168,7 +234,7 @@
         touch-action: pan-y;
       }
       .sector-text {
-        color: #ffc457;
+        color: var(--amber);
       }
       .col {
         display: flex;
@@ -231,7 +297,7 @@
         gap: 8px;
       }
       .gauge {
-        background: #0c1d22;
+        background: var(--well);
         border-radius: 6px;
         padding: 6px 8px;
       }
@@ -250,7 +316,7 @@
         width: 10px;
         height: 10px;
         border-radius: 50%;
-        background: #33464b;
+        background: var(--lamp-off);
         margin-right: 6px;
         vertical-align: middle;
       }
@@ -282,7 +348,7 @@
       }
       .meter {
         height: 6px;
-        background: #0c1d22;
+        background: var(--well);
         border-radius: 3px;
         overflow: hidden;
         margin-top: 4px;
@@ -307,10 +373,10 @@
         cursor: pointer;
         --track: linear-gradient(
           var(--dir, to right),
-          #2a3e44 var(--fill-a, 50%),
+          var(--slider) var(--fill-a, 50%),
           var(--lime) var(--fill-a, 50%),
           var(--lime) var(--fill-b, 50%),
-          #2a3e44 var(--fill-b, 50%)
+          var(--slider) var(--fill-b, 50%)
         );
       }
       input.centred::-webkit-slider-runnable-track {
@@ -406,7 +472,7 @@
       }
       .alert {
         background: var(--coral);
-        color: #1b0d08;
+        color: var(--on-coral);
         font-weight: 600;
         border-radius: 6px;
         padding: 6px 10px;
@@ -430,7 +496,7 @@
       .overlay {
         position: fixed;
         inset: 0;
-        background: rgba(5, 12, 14, 0.82);
+        background: var(--scrim);
         display: grid;
         place-items: center;
         padding: 16px;
@@ -547,7 +613,8 @@
         top: 6px;
         white-space: nowrap;
         font-size: 12px;
-        background: rgba(5, 12, 14, 0.9);
+        /* .kb-pointer is a .console, so these stay dark-mode colours in light mode too. */
+        background: var(--scrim);
         color: var(--lime);
         padding: 1px 5px;
         border-radius: 4px;
@@ -849,6 +916,9 @@
         color: var(--muted);
         cursor: pointer;
       }
+      .theme-choice {
+        margin-top: 10px;
+      }
       label.check input {
         accent-color: var(--lime);
         width: 16px;
@@ -859,7 +929,7 @@
         min-height: 40px;
         font: inherit;
         color: var(--ink);
-        background: #0c1d22;
+        background: var(--well);
         border: 1px solid var(--line);
         border-radius: 6px;
         padding: 0 8px;
@@ -889,7 +959,7 @@
         gap: 8px;
         padding: 8px max(2vw, 12px);
         border-bottom: 1px solid var(--line);
-        background: #0e2127;
+        background: var(--strip);
       }
       .strip .gauge b {
         font-size: 19px;
@@ -931,7 +1001,7 @@
         position: relative;
         height: 6px;
         margin: 3px 0 2px;
-        background: #0a171b;
+        background: var(--bar-track);
         border-radius: 3px;
         overflow: hidden;
       }
@@ -941,7 +1011,7 @@
         bottom: 0;
         left: 0;
         width: 0;
-        background: #e6eef0;
+        background: var(--ink);
         border-radius: 3px;
       }
       /* Depth box: water under the keel, drawn from the right-hand (seafloor) end. */
@@ -968,16 +1038,16 @@
         top: 0;
         bottom: 0;
         width: 1px;
-        background: rgba(230, 238, 240, 0.35);
+        background: var(--line-strong);
       }
       /* Own noise: faint quiet-to-loud colour scale behind the bar. */
       .mini.scale {
         /* Stops match NOISE_SCALE in strip-gauges.ts: 115 dB = 26.7 %, 135 dB = 53.3 %. */
         background: linear-gradient(
           90deg,
-          rgba(111, 211, 193, 0.18) 26.7%,
-          rgba(255, 196, 87, 0.2) 26.7% 53.3%,
-          rgba(255, 122, 89, 0.22) 53.3%
+          var(--scale-quiet) 26.7%,
+          var(--scale-caution) 26.7% 53.3%,
+          var(--scale-danger) 53.3%
         );
       }
       /* Upright bar (planes): up = rise, down = dive. */
@@ -1084,7 +1154,7 @@
       }
       .contact.picked {
         border-color: var(--teal);
-        background: rgba(111, 211, 193, 0.08);
+        background: var(--teal-tint);
       }
       .contact .c-top {
         display: flex;
@@ -1610,18 +1680,20 @@
       <div class="gauge key">
         <span>Heading</span>
         <div class="gline">
-          <b id="c-heading"></b><canvas class="minidial" id="m-heading" aria-hidden="true"></canvas>
+          <b id="c-heading"></b><canvas class="minidial console" id="m-heading" aria-hidden="true"></canvas>
         </div>
         <span id="steer-mode"></span>
       </div>
       <div class="gauge">
         <span>Rudder</span><b id="c-rudder"></b>
-        <div class="mini centred" id="m-rudder" aria-hidden="true"><i class="fill"></i><i class="order"></i></div>
+        <div class="mini centred console" id="m-rudder" aria-hidden="true">
+          <i class="fill"></i><i class="order"></i>
+        </div>
         <span id="c-rudder-order"></span>
       </div>
       <div class="gauge key">
         <span>Speed</span><b id="speed"></b>
-        <div class="mini" id="m-speed" aria-hidden="true"><i class="fill"></i><i class="order"></i></div>
+        <div class="mini console" id="m-speed" aria-hidden="true"><i class="fill"></i><i class="order"></i></div>
         <span id="speed-order"></span>
       </div>
       <!-- Depth and water under the keel share one box: depth is the big number, under keel the small
@@ -1636,7 +1708,7 @@
           <b id="depth"></b><span class="underkeel">under keel <span id="c-under-keel"></span></span>
         </div>
         <div
-          class="mini"
+          class="mini console"
           id="m-under-keel"
           aria-hidden="true"
           title="Water column, surface to seafloor: white = your depth, coloured = water under the keel"
@@ -1649,7 +1721,7 @@
         <span>Planes</span>
         <div class="gline">
           <b id="c-planes"></b>
-          <div class="mini centred upright" id="m-planes" aria-hidden="true">
+          <div class="mini centred upright console" id="m-planes" aria-hidden="true">
             <i class="fill"></i><i class="order"></i>
           </div>
         </div>
@@ -1657,7 +1729,7 @@
       </div>
       <div class="gauge">
         <span>Own noise</span><b id="own-noise"></b>
-        <div class="mini scale" id="m-noise" aria-hidden="true"><i class="fill"></i></div>
+        <div class="mini scale console" id="m-noise" aria-hidden="true"><i class="fill"></i></div>
         <span><i class="light" id="cav-light"></i>cavitation</span>
       </div>
       <div class="gauge">
@@ -1744,7 +1816,7 @@
                 shade a listening sector.
               </p>
             </details>
-            <div class="fig wf">
+            <div class="fig wf console">
               <canvas
                 id="waterfall"
                 aria-label="Sonar waterfall display"
@@ -1856,7 +1928,7 @@
               vessel. Lines slide right while a contact closes, left as it opens (Doppler). Cursor:
               <b id="lofar-cursor">click a line</b>
             </p>
-            <div class="fig nb-lofar">
+            <div class="fig nb-lofar console">
               <canvas
                 id="lofar"
                 aria-label="LOFAR display: pitch across, time down"
@@ -1868,7 +1940,7 @@
               (turns per second). Blade rate ÷ shaft rate = number of blades. Cursor:
               <b id="demon-cursor">click a line</b>
             </p>
-            <div class="fig nb-demon">
+            <div class="fig nb-demon console">
               <canvas
                 id="demon"
                 aria-label="DEMON display: beat rate across, time down"
@@ -1891,7 +1963,7 @@
             <div class="split">
               <div class="split-in">
                 <div class="fitbox">
-                  <div class="fig scope">
+                  <div class="fig scope console">
                     <canvas
                       id="scope"
                       aria-label="Active sonar scope: range and bearing display"
@@ -2035,7 +2107,7 @@
                 Turn fathometer on
               </button>
             </div>
-            <div class="fig fatho">
+            <div class="fig fatho console">
               <canvas
                 id="fathometer"
                 aria-label="Fathometer trace: seafloor depth below you over time, with your keel as a dashed line"
@@ -2189,7 +2261,7 @@
             <div class="helmgrid">
               <div class="helmcol">
                 <h3>Course</h3>
-                <div class="fig compass"><canvas id="compass" aria-label="Compass"></canvas></div>
+                <div class="fig compass console"><canvas id="compass" aria-label="Compass"></canvas></div>
                 <p class="sub" id="helm-steer" style="text-align: center; margin: 4px 0 8px"></p>
                 <div class="row" role="group" aria-label="Change course">
                   <button type="button" data-course-step="-10">−10°</button>
@@ -2204,7 +2276,7 @@
               <div class="helmcol">
                 <h3>Rudder</h3>
                 <p class="sub rudderhint" style="margin: 0">Rudder angle: click or drag the dial</p>
-                <div class="fig rudderdial">
+                <div class="fig rudderdial console">
                   <canvas
                     id="rudder-dial"
                     aria-label="Rudder angle indicator. Click or drag to order a rudder angle."
@@ -2245,7 +2317,7 @@
                         value="0"
                         aria-label="Diving planes: up to rise, down to dive"
                       />
-                      <div class="fig planesgauge">
+                      <div class="fig planesgauge console">
                         <canvas
                           id="planes-gauge"
                           aria-label="Diving plane angle indicator: lime mark = ordered, white pointer = actual"
@@ -2436,6 +2508,14 @@
             Give up and debrief
           </button>
         </div>
+        <!-- Dark/light mode (main.ts, src/ui/theme.ts). Every visit starts dark; the choice is never saved.
+             The label reads "Light Mode" once the mission is under way. -->
+        <label
+          class="check theme-choice"
+          title="Light panels and paper charts. Sonar screens and instrument faces stay dark."
+        >
+          <input type="checkbox" id="light-mode" /> <span id="light-mode-label">Start in Light Mode</span>
+        </label>
       </div>
     </div>
 

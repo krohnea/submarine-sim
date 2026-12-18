@@ -31,7 +31,7 @@
 import { degToRad } from "../world/index.ts";
 import { renderBathymetry } from "../ui/bathymetry.ts";
 import { trackCanvasSize, type SizedCanvas } from "../ui/canvas.ts";
-import { COLORS } from "../ui/palette.ts";
+import { onThemeChange, rgba, ui } from "../ui/theme.ts";
 import { fitScore, legCount, ownAt, solutionPosition, type Contact } from "./contacts.ts";
 import type { Game } from "./game.ts";
 import { applyTool, drawPlotMarks, emptyPlotState, type PlotState } from "./plot-marks.ts";
@@ -78,6 +78,11 @@ export class ChartView {
     this.detailed = options.detailed ?? false;
     this.marks = options.marks ?? { pin: null, cursorBearing: null, plot: emptyPlotState(), selectedContact: null };
     this.renderChart();
+    // Light/dark switch: repaint the seafloor picture in the new colours.
+    onThemeChange(() => {
+      this.renderChart();
+      this.draw();
+    });
     this.surface = trackCanvasSize(canvas, () => this.draw());
     canvas.addEventListener("pointerdown", (e) => this.pressAt(e.offsetX, e.offsetY));
   }
@@ -131,7 +136,8 @@ export class ChartView {
   private renderChart(): void {
     renderBathymetry(this.chart, this.game.world.chartTerrain, {
       resolution: this.detailed ? 960 : 480,
-      brightness: 0.78,
+      brightness: ui.chartBrightness,
+      depthStops: ui.depthStops,
     });
   }
 
@@ -159,8 +165,8 @@ export class ChartView {
 
     // Grid lines (every 4 km; every 1 km on the detailed chart), labelled in km.
     const size = this.game.world.terrain.sizeMetres;
-    ctx.strokeStyle = COLORS.gridLine;
-    ctx.fillStyle = "rgba(230, 238, 240, 0.5)";
+    ctx.strokeStyle = ui.gridLine;
+    ctx.fillStyle = ui.gridLabel;
     ctx.font = "10px 'IBM Plex Sans', system-ui, sans-serif";
     const gridKm = this.detailed ? 1 : 4;
     for (let km = gridKm; km < size / 1000; km += gridKm) {
@@ -194,11 +200,11 @@ export class ChartView {
     if (area) {
       const [ax0, ay0] = this.toScreen(area.x0, area.y1);
       const [ax1, ay1] = this.toScreen(area.x1, area.y0);
-      ctx.strokeStyle = "rgba(255, 179, 138, 0.8)";
+      ctx.strokeStyle = rgba(ui.peach, 0.8);
       ctx.setLineDash([6, 4]);
       ctx.strokeRect(ax0, ay0, ax1 - ax0, ay1 - ay0);
       ctx.setLineDash([]);
-      ctx.fillStyle = "rgba(255, 179, 138, 0.9)";
+      ctx.fillStyle = rgba(ui.peach, 0.9);
       ctx.fillText("search area", ax0 + 4, ay0 + 12);
     }
 
@@ -206,10 +212,10 @@ export class ChartView {
     ctx.lineWidth = 1.5;
     mission.marks.forEach((m, i) => {
       const age = mission.marks.length - 1 - i;
-      ctx.strokeStyle = `rgba(200, 230, 111, ${Math.max(0.35, 0.95 - age * 0.15)})`;
+      ctx.strokeStyle = rgba(ui.lime, Math.max(0.35, 0.95 - age * 0.15));
       this.line(m.fromX, m.fromY, m.bearingDeg);
       const [mx, my] = this.toScreen(m.fromX, m.fromY);
-      ctx.fillStyle = COLORS.layerLine;
+      ctx.fillStyle = rgba(ui.lime);
       ctx.beginPath();
       ctx.arc(mx, my, 2.5, 0, Math.PI * 2);
       ctx.fill();
@@ -230,14 +236,14 @@ export class ChartView {
 
     // Cursor preview line.
     if (this.cursorBearing !== null) {
-      ctx.strokeStyle = "rgba(200, 230, 111, 0.4)";
+      ctx.strokeStyle = rgba(ui.lime, 0.4);
       ctx.setLineDash([3, 5]);
       this.line(navigation.x, navigation.y, this.cursorBearing + 0.5);
       ctx.setLineDash([]);
     }
 
     // Estimated track and position.
-    ctx.strokeStyle = "rgba(244, 247, 242, 0.55)";
+    ctx.strokeStyle = rgba(ui.own, 0.55);
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     navigation.track.forEach((p, i) => {
@@ -251,8 +257,8 @@ export class ChartView {
     ctx.save();
     ctx.translate(ox, oy);
     ctx.rotate(degToRad(own.headingDeg));
-    ctx.fillStyle = COLORS.player;
-    ctx.strokeStyle = "rgba(4, 14, 20, 0.9)";
+    ctx.fillStyle = rgba(ui.own);
+    ctx.strokeStyle = rgba(ui.halo, 0.9);
     ctx.beginPath();
     ctx.moveTo(0, -10);
     ctx.lineTo(5.5, 6);
@@ -264,7 +270,7 @@ export class ChartView {
     ctx.restore();
 
     // Earlier reports that found nothing.
-    ctx.strokeStyle = "rgba(230, 238, 240, 0.6)";
+    ctx.strokeStyle = rgba(ui.ink, 0.6);
     for (const r of mission.reports.filter((r) => !r.found)) {
       const [rx, ry] = this.toScreen(r.x, r.y);
       ctx.beginPath();
@@ -278,7 +284,7 @@ export class ChartView {
     // Report pin.
     if (this.pin) {
       const [px, py] = this.toScreen(this.pin.x, this.pin.y);
-      ctx.strokeStyle = COLORS.enemy;
+      ctx.strokeStyle = rgba(ui.coral);
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.arc(px, py, 7, 0, Math.PI * 2);
@@ -300,7 +306,7 @@ export class ChartView {
     if (!last) return;
     const { ctx } = this.surface;
     const selected = this.marks.selectedContact === c.label;
-    const colour = selected ? "rgba(111, 211, 193, 1)" : "rgba(111, 211, 193, 0.6)";
+    const colour = rgba(ui.teal, selected ? 1 : 0.6);
     ctx.save();
     ctx.strokeStyle = colour;
     ctx.fillStyle = colour;

@@ -12,10 +12,12 @@
  *     - a 2 km scale bar and a north arrow
  *   Each function is given the canvas, the world, and a `toScreen` function
  *   that turns map metres into canvas pixels, so it works at any size.
+ *   Colours come from theme.ts, so the Debrief follows dark/light mode (the
+ *   proofing suite never switches, so it always draws in the dark colours).
  */
 
 import type { World } from "../world/index.ts";
-import { COLORS } from "./palette.ts";
+import { rgba, ui } from "./theme.ts";
 
 /** Turns map metres (x east, y north) into canvas pixels. */
 export type ToScreen = (p: { x: number; y: number }) => [number, number];
@@ -32,8 +34,8 @@ export function drawUnchartedRocks(
 ): void {
   ctx.save();
   ctx.setLineDash([2, 3]);
-  ctx.strokeStyle = "rgba(255, 209, 102, 0.8)";
-  ctx.fillStyle = "rgba(255, 209, 102, 0.8)";
+  ctx.strokeStyle = rgba(ui.gold, 0.8);
+  ctx.fillStyle = rgba(ui.gold, 0.8);
   ctx.font = "11px system-ui, sans-serif";
   ctx.lineWidth = 1;
   for (const rock of world.scenario.outcrops ?? []) {
@@ -53,8 +55,8 @@ export function drawWrecks(ctx: CanvasRenderingContext2D, world: World, toScreen
   for (const wreck of world.wrecks) {
     const [cx, cy] = toScreen(wreck);
     const corners = wreck.corners().map((c) => toScreen(c));
-    ctx.fillStyle = "#ffd166";
-    ctx.strokeStyle = "rgba(4, 14, 20, 0.9)";
+    ctx.fillStyle = rgba(ui.gold);
+    ctx.strokeStyle = rgba(ui.halo, 0.9);
     ctx.beginPath();
     corners.forEach(([x, y], i) => {
       const ex = cx + (x - cx) * 3;
@@ -66,7 +68,7 @@ export function drawWrecks(ctx: CanvasRenderingContext2D, world: World, toScreen
     ctx.fill();
     ctx.stroke();
     ctx.font = "600 12px system-ui, sans-serif";
-    ctx.fillStyle = "#ffd166";
+    ctx.fillStyle = rgba(ui.gold);
     ctx.fillText(`${wreck.spec.name} · ${wreck.bottomDepth.toFixed(0)} m`, cx + 10, cy + 16);
   }
   ctx.restore();
@@ -74,7 +76,7 @@ export function drawWrecks(ctx: CanvasRenderingContext2D, world: World, toScreen
 
 /**
  * A vessel: an arrow along its heading at (x, y) pixels, and a label on a
- * dark backing. The label moves to the left if it would run off the canvas.
+ * backing (dark or light, to match the mode). The label moves to the left if it would run off the canvas.
  */
 export function drawVesselMarker(
   ctx: CanvasRenderingContext2D,
@@ -89,7 +91,7 @@ export function drawVesselMarker(
   ctx.translate(x, y);
   ctx.rotate((headingDeg * Math.PI) / 180);
   ctx.fillStyle = color;
-  ctx.strokeStyle = "rgba(4, 14, 20, 0.9)";
+  ctx.strokeStyle = rgba(ui.halo, 0.9);
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.moveTo(0, -11);
@@ -106,7 +108,7 @@ export function drawVesselMarker(
   ctx.font = "600 12px system-ui, sans-serif";
   const w = ctx.measureText(label).width;
   const lx = x + 12 + w > canvasWidth ? x - 12 - w : x + 12;
-  ctx.fillStyle = "rgba(4, 14, 20, 0.72)";
+  ctx.fillStyle = ui.labelBacking;
   ctx.fillRect(lx - 4, y - 21, w + 8, 18);
   ctx.fillStyle = color;
   ctx.fillText(label, lx, y - 8);
@@ -119,8 +121,8 @@ export function drawScaleAndNorth(ctx: CanvasRenderingContext2D, width: number, 
   const x = width - 18 - pxPerKm * 2;
   const y = 22;
   ctx.save();
-  ctx.strokeStyle = COLORS.ink;
-  ctx.fillStyle = COLORS.ink;
+  ctx.strokeStyle = rgba(ui.ink);
+  ctx.fillStyle = rgba(ui.ink);
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(x, y);

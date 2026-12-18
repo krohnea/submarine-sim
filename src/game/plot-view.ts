@@ -21,6 +21,7 @@
  */
 
 import { trackCanvasSize, type SizedCanvas } from "../ui/canvas.ts";
+import { rgba, ui } from "../ui/theme.ts";
 import { bearingDiff, fitScore, legCount, ownAt, predictBearing, type Contact, type Solution } from "./contacts.ts";
 import type { Game } from "./game.ts";
 
@@ -190,11 +191,11 @@ export class PlotView {
   draw(): void {
     const { ctx, width, height } = this.surface;
     ctx.clearRect(0, 0, width, height);
-    ctx.fillStyle = "#06161b";
+    ctx.fillStyle = ui.plotPaper;
     ctx.fillRect(0, 0, width, height);
     const c = this.contact();
     ctx.font = "11px 'IBM Plex Sans', system-ui, sans-serif";
-    ctx.fillStyle = "rgba(230, 238, 240, 0.6)";
+    ctx.fillStyle = ui.gridLabel;
     if (!c || c.bearings.length === 0) {
       ctx.fillText("Pick a contact to see its bearings over time.", 12, 20);
       return;
@@ -220,7 +221,7 @@ export class PlotView {
     const yOf = (t: number) => top + ((t1 - t) / (t1 - t0)) * plotH;
 
     // Grid: bearing ticks every 1, 2, 5 or 10 degrees; time ticks every minute or five.
-    ctx.strokeStyle = "rgba(230, 238, 240, 0.1)";
+    ctx.strokeStyle = ui.gridLine;
     ctx.lineWidth = 1;
     const step = span > 40 ? 10 : span > 16 ? 5 : span > 8 ? 2 : 1;
     for (let d = -Math.floor(span / step) * step; d <= span; d += step) {
@@ -242,13 +243,13 @@ export class PlotView {
     }
 
     // Recorded bearings.
-    ctx.fillStyle = "rgba(111, 211, 193, 0.9)";
+    ctx.fillStyle = rgba(ui.teal, 0.9);
     const every = Math.max(1, Math.floor(recs.length / 600));
     for (let i = 0; i < recs.length; i += every) ctx.fillRect(xOf(rel[i]) - 1.5, yOf(recs[i].timeSeconds) - 1.5, 3, 3);
 
     // The working solution's bearings.
     if (predicted.length) {
-      ctx.strokeStyle = "rgba(200, 230, 111, 0.95)";
+      ctx.strokeStyle = rgba(ui.lime, 0.95);
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       let pen = false;
@@ -265,7 +266,7 @@ export class PlotView {
       }
       ctx.stroke();
     }
-    ctx.fillStyle = "rgba(230, 238, 240, 0.6)";
+    ctx.fillStyle = ui.gridLabel;
     ctx.fillText(`${c.label}: dots = bearings heard, line = your solution. Newest at top.`, left, 11);
   }
 }
