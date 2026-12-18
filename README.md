@@ -5,7 +5,7 @@ is a real, simulated 3D ocean. Players never see it; sensors read from it.
 
 **Play it in your browser:** https://krohnea.github.io/submarine-sim/ (the
 front page always has the current version, a Play button and both
-downloads). Version 0.4.1, released 2026-12-17. Two builds of the same
+downloads). Version 0.4.1, released 2026-12-18. Two builds of the same
 game, both a single file that never connects to the internet:
 
 - **Standard font** (recommended; IBM Plex Sans built in, looks the same

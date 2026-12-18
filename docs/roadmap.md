@@ -69,7 +69,7 @@ Inside every milestone, items are sorted into three groups (decided 2026-12-15):
 
 - Playtest fixes, versioned file names, clearer on/off buttons.
 
-## M4 Sound physics and target motion analysis (physics built in v0.4.0; gameplay in progress, one release at the end of M4)
+## M4 Sound physics and target motion analysis (released: physics in v0.4.0, gameplay in v0.4.1)
 
 **Build order (decided 2026-12-17):** Physics first, as its own step. Then Gameplay and Patches.
 
@@ -105,6 +105,16 @@ Inside every milestone, items are sorted into three groups (decided 2026-12-15):
 - Waterfall starts centred on 000.
 - Status strip: Under keel folded into the Depth box as a small second reading; the newest-contact line removed.
 - Front page: each build offered as a ready-to-play .html and as plain text (.txt); the download table stacks on phones.
+
+## Between M4 and M5: Keyboard controls and accessibility (v0.4.2, building)
+
+**Gameplay updates**
+
+- Every action gets three keys: a left-hand set (WASD area), its mirror image for the right hand (IJKL area), and a complete number-pad set for players with no mouse or one hand. Esc menu for the Manual, Database, Controls and more. Keyboard ways to do what only the mouse could do (sonar cursor, narrowband pick, chart marks). Shortcuts on/off and ignore-held-key switches. Hover text on buttons lists their keys. Plan: [Keyboard controls and accessibility plan](https://claude.ai/artifact/FuW2oYx4iN4wmpGsE3f91p).
+
+**Patches**
+
+- Later patch: player remapping of keys, for one visit, with a controls code to type back in next time (nothing saved to the browser).
 
 ## M5 Ocean environment
 
@@ -199,10 +209,12 @@ Inside every milestone, items are sorted into three groups (decided 2026-12-15):
 **Gameplay updates**
 
 - Upward-looking sonar; finding surfacing spots.
+- Oil platforms (decided 2026-12-18): a charted landmark for bearing fixes, supply-boat traffic, and 500 m safety zones. May need a bigger map.
 
 **Physics updates**
 
 - Ice canopy, keels (ice ridges hanging below the ice, often 40 m or more) and ice noise; no satellite fixes under ice.
+- Oil platform sound: a fixed, loud low-frequency source that can mask a sub, from measured platform levels; echoes from legs, risers and pipelines.
 
 **Patches**
 
