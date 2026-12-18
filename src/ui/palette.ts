@@ -30,18 +30,25 @@ export const BOTTOM_COLORS: [number, number, number][] = [
   [128, 116, 110], // rock: warm grey
 ];
 
+/** Default seafloor colours by depth (fraction of the deepest point): shallow = pale teal, deep = dark blue. */
+export const DEPTH_STOPS: readonly (readonly [number, readonly [number, number, number]])[] = [
+  [0, [168, 222, 214]],
+  [0.15, [86, 170, 176]],
+  [0.4, [34, 104, 138]],
+  [0.7, [18, 58, 98]],
+  [1, [9, 26, 52]],
+];
+
 /**
- * Seafloor colour by depth, like a printed bathymetric chart:
- * shallow = pale teal, deep = dark blue. Returns [r, g, b].
+ * Seafloor colour by depth, like a printed bathymetric chart. Uses
+ * DEPTH_STOPS unless given other stops (the player's chart in light mode
+ * passes the paper-chart stops from theme.ts). Returns [r, g, b].
  */
-export function depthColor(depth: number, maxDepth: number): [number, number, number] {
-  const stops: [number, [number, number, number]][] = [
-    [0, [168, 222, 214]],
-    [0.15, [86, 170, 176]],
-    [0.4, [34, 104, 138]],
-    [0.7, [18, 58, 98]],
-    [1, [9, 26, 52]],
-  ];
+export function depthColor(
+  depth: number,
+  maxDepth: number,
+  stops: readonly (readonly [number, readonly [number, number, number]])[] = DEPTH_STOPS,
+): [number, number, number] {
   const t = Math.min(1, Math.max(0, depth / maxDepth));
   for (let i = 1; i < stops.length; i++) {
     const [t1, c1] = stops[i];
@@ -51,7 +58,8 @@ export function depthColor(depth: number, maxDepth: number): [number, number, nu
       return [c0[0] + (c1[0] - c0[0]) * f, c0[1] + (c1[1] - c0[1]) * f, c0[2] + (c1[2] - c0[2]) * f];
     }
   }
-  return stops[stops.length - 1][1];
+  const last = stops[stops.length - 1][1];
+  return [last[0], last[1], last[2]];
 }
 
 /** Water colour by temperature for the cross-section: warm = lighter teal, cold = deep blue. */

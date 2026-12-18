@@ -47,6 +47,14 @@ You command a submarine you can never see from outside. Everything you know come
 - **Side panel (right side):** always in view. Switch it between **Chart** (a small chart, so you can drive and plot at the same time) and **Contacts** (your contact log).
 - **On a phone:** the strip shrinks to heading, speed, depth and under keel, and the panels stack.
 
+### Dark and Light Mode
+
+- The game always starts in **dark mode**, like a control room at night.
+- For **light mode**, tick **Start in Light Mode** under **Take command** in the briefing. Mid-mission, open **Briefing** and tick or clear **Light Mode**. It switches at once.
+- Light mode turns the panels, buttons, charts, Plot and Debrief light, like a paper chart on a lit plotting table: shallow water is tinted blue and deep water is white, as on printed nautical charts.
+- The sonar screens (waterfall, scope, narrowband, fathometer) and the instrument faces (compass, rudder dial, planes indicator, the small bars in the strip) stay dark in both modes, as real consoles and gauges do: faint echoes and thin needles are easiest to see on a dark face.
+- Your choice lasts until you close the tab. The game never saves it and doesn't look at your computer's own dark or light setting.
+
 ### The ship's condition strip
 
 | Gauge                | What it shows                                                                                                                                                                                                                                                                                                                                                                                 |

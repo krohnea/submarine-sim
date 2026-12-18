@@ -18,6 +18,8 @@
  *   the Debrief at the end of the mission.
  */
 
+import { rgba, ui } from "../ui/theme.ts";
+
 export type PlotMarkKind = "fix" | "dr" | "ep" | "object";
 
 export interface PlotMark {
@@ -141,9 +143,6 @@ export function finishArea(state: PlotState): boolean {
   return true;
 }
 
-const LIME = "rgba(200, 230, 111, 0.95)";
-const SAND = "rgba(255, 214, 140, 0.95)";
-
 /**
  * Draw every plot mark and search area. `toScreen` turns map metres into
  * canvas pixels; `labels` adds the time and notes (the detailed chart).
@@ -154,6 +153,9 @@ export function drawPlotMarks(
   toScreen: (x: number, y: number) => [number, number],
   labels: boolean,
 ): void {
+  // Colours follow dark/light mode (theme.ts); read at draw time.
+  const LIME = rgba(ui.lime, 0.95);
+  const SAND = rgba(ui.sand, 0.95);
   ctx.save();
   ctx.lineWidth = 1.5;
   ctx.font = "11px 'IBM Plex Sans', system-ui, sans-serif";
@@ -170,7 +172,7 @@ export function drawPlotMarks(
   };
   ctx.setLineDash([5, 4]);
   ctx.strokeStyle = SAND;
-  ctx.fillStyle = "rgba(255, 214, 140, 0.08)";
+  ctx.fillStyle = rgba(ui.sand, 0.08);
   for (const a of state.areas) {
     shape(a, true);
     ctx.fill();
@@ -189,7 +191,7 @@ export function drawPlotMarks(
 
   for (const m of state.marks) {
     const [sx, sy] = toScreen(m.x, m.y);
-    ctx.strokeStyle = m === state.moving ? "#ffffff" : m.kind === "object" ? SAND : LIME;
+    ctx.strokeStyle = m === state.moving ? rgba(ui.moving) : m.kind === "object" ? SAND : LIME;
     ctx.beginPath();
     if (m.kind === "fix") ctx.arc(sx, sy, 6, 0, Math.PI * 2);
     else if (m.kind === "dr") {

@@ -26,7 +26,8 @@ import { BOTTOM_TYPES } from "../world/index.ts";
 import { TRACK_INTERVAL_SECONDS } from "../sensors/navigation.ts";
 import { trackCanvasSize, type SizedCanvas } from "../ui/canvas.ts";
 import { renderBathymetry } from "../ui/bathymetry.ts";
-import { BOTTOM_COLORS, COLORS, sideColor } from "../ui/palette.ts";
+import { BOTTOM_COLORS } from "../ui/palette.ts";
+import { onThemeChange, rgba, sideRgb, ui } from "../ui/theme.ts";
 import { drawScaleAndNorth, drawUnchartedRocks, drawVesselMarker, drawWrecks } from "../ui/map-layers.ts";
 import { drawPlotMarks, type PlotState } from "./plot-marks.ts";
 import { solutionPosition, type Contact } from "./contacts.ts";
@@ -106,6 +107,22 @@ export class DebriefView {
     });
     canvas.addEventListener("mousemove", (e) => this.describe(e.offsetX, e.offsetY));
     canvas.addEventListener("mouseleave", () => (el(IDS.hover).textContent = "\u00a0"));
+    // Light/dark switch: repaint both seafloor pictures and the colour words in the help line.
+    onThemeChange(() => {
+      if (!this.game) return;
+      this.renderChartImage();
+      this.renderTruth();
+      this.setMode(this.mode);
+    });
+  }
+
+  private renderChartImage(): void {
+    if (!this.game) return;
+    renderBathymetry(this.chartImage, this.game.world.chartTerrain, {
+      resolution: MAP_RESOLUTION,
+      brightness: ui.chartBrightness,
+      depthStops: ui.depthStops,
+    });
   }
 
   /** Show a finished mission. Starts at the end, on the true map. */
@@ -117,7 +134,7 @@ export class DebriefView {
     this.endSeconds = Math.ceil(game.world.timeSeconds);
     this.timeSeconds = this.endSeconds;
     this.truths = identifyContacts(game.contacts.contacts, game.world);
-    renderBathymetry(this.chartImage, game.world.chartTerrain, { resolution: MAP_RESOLUTION, brightness: 0.78 });
+    this.renderChartImage();
     this.renderTruth();
     const slider = el<HTMLInputElement>(IDS.time);
     slider.min = String(Math.floor(game.world.historyStartSeconds));
@@ -167,8 +184,8 @@ export class DebriefView {
     this.renderKey();
     el(IDS.help).textContent =
       mode === "chart"
-        ? "Your chart: the charted seafloor, where you thought you were (white), your bearing lines, contacts and plotting marks. This is all you had to go on."
-        : "The truth: the real seafloor, rocks missing from your chart (dashed rings), wrecks (yellow), every vessel's real track (you in white, the enemy in coral, civilian ships in blue). Your own plot is drawn faintly on top.";
+        ? `Your chart: the charted seafloor, where you thought you were (${ui.ownName}), your bearing lines, contacts and plotting marks. This is all you had to go on.`
+        : `The truth: the real seafloor, rocks missing from your chart (dashed rings), wrecks (${ui.goldName}), every vessel's real track (you in ${ui.ownName}, the enemy in coral, civilian ships in blue). Your own plot is drawn faintly on top.`;
     this.setTime(this.timeSeconds);
   }
 
@@ -192,6 +209,7 @@ export class DebriefView {
     renderBathymetry(this.truthImage, this.game.world.terrain, {
       resolution: MAP_RESOLUTION,
       showBottomType: this.showBottomType,
+      depthStops: ui.depthStops,
     });
   }
 
@@ -284,8 +302,8 @@ export class DebriefView {
   private drawGrid(size: number): void {
     const { ctx, width, height } = this.surface;
     ctx.save();
-    ctx.strokeStyle = COLORS.gridLine;
-    ctx.fillStyle = "rgba(230, 238, 240, 0.55)";
+    ctx.strokeStyle = ui.gridLine;
+    ctx.fillStyle = ui.gridLabel;
     ctx.font = "11px system-ui, sans-serif";
     ctx.lineWidth = 1;
     const stepKm = width < 420 ? 4 : 2;
@@ -317,7 +335,7 @@ export class DebriefView {
     };
 
     // Bearing lines you marked by hand.
-    ctx.strokeStyle = "rgba(200, 230, 111, 0.7)";
+    ctx.strokeStyle = rgba(ui.lime, 0.7);
     ctx.lineWidth = 1;
     for (const m of game.mission.marks) if (m.timeSeconds <= t) line(m.fromX, m.fromY, m.bearingDeg, 12_000);
 
@@ -336,14 +354,14 @@ export class DebriefView {
     for (const c of game.contacts.contacts) this.drawContactPlot(c, t, line);
 
     // Reports.
-    ctx.strokeStyle = "rgba(230, 238, 240, 0.8)";
+    ctx.strokeStyle = rgba(ui.ink, 0.8);
     ctx.lineWidth = 1.5;
     for (const r of game.mission.reports) {
       if (r.timeSeconds > t) continue;
       const [rx, ry] = this.toScreen(r);
       ctx.beginPath();
       if (r.found) {
-        ctx.strokeStyle = COLORS.enemy;
+        ctx.strokeStyle = rgba(ui.coral);
         ctx.arc(rx, ry, 7, 0, Math.PI * 2);
       } else {
         ctx.moveTo(rx - 4, ry - 4);
@@ -361,7 +379,7 @@ export class DebriefView {
       intervalSeconds: TRACK_INTERVAL_SECONDS,
     };
     const path = trackUpTo(dr, t);
-    ctx.strokeStyle = "rgba(244, 247, 242, 0.6)";
+    ctx.strokeStyle = rgba(ui.own, 0.6);
     ctx.lineWidth = 1.5;
     ctx.setLineDash([5, 4]);
     this.polyline(path);
@@ -375,7 +393,7 @@ export class DebriefView {
         x,
         y,
         "headingDeg" in now ? now.headingDeg : 0,
-        COLORS.player,
+        rgba(ui.own),
         this.mode === "chart" ? "You (estimated)" : "",
         width,
       );
@@ -388,8 +406,8 @@ export class DebriefView {
     const last = heard.at(-1);
     if (!last) return;
     ctx.save();
-    ctx.strokeStyle = "rgba(111, 211, 193, 0.8)";
-    ctx.fillStyle = "rgba(111, 211, 193, 1)";
+    ctx.strokeStyle = rgba(ui.teal, 0.8);
+    ctx.fillStyle = rgba(ui.teal);
     ctx.lineWidth = 1.2;
     line(last.ownX, last.ownY, last.bearingDeg, 3_000);
     const b = (last.bearingDeg * Math.PI) / 180;
@@ -416,8 +434,8 @@ export class DebriefView {
     const { ctx, width } = this.surface;
     for (const v of game.world.vessels) {
       const track = trueTrack(game.world, v.id);
-      const color = sideColor(v.side);
-      ctx.strokeStyle = color + "b3";
+      const color = rgba(sideRgb(v.side));
+      ctx.strokeStyle = rgba(sideRgb(v.side), 0.7);
       ctx.lineWidth = 1.5;
       this.polyline(trackUpTo(track, t));
       const p = positionAt(track, t);
