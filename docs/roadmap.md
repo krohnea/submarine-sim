@@ -106,7 +106,7 @@ Inside every milestone, items are sorted into three groups (decided 2026-12-15):
 - Status strip: Under keel folded into the Depth box as a small second reading; the newest-contact line removed.
 - Front page: each build offered as a ready-to-play .html and as plain text (.txt); the download table stacks on phones.
 
-## Between M4 and M5: Keyboard controls and accessibility (v0.4.2, building)
+## Between M4 and M5: Keyboard controls and accessibility (v0.4.2, released)
 
 **Gameplay updates**
 

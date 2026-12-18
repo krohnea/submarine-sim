@@ -29,16 +29,21 @@
  *   6. Shows the Debrief (debrief-view.ts) when the target is found: your
  *      chart beside the hidden truth, your marks and contacts carried over,
  *      and a timeline replay. Nothing is saved.
- *   7. The Manual (manual-view.ts): opened with the Manual button or H, at
- *      any time; the game pauses while it is open. The Briefing button
- *      shows the current mission's briefing again. The contact database
- *      (contact-database.ts): Database button or I; it pauses the game too.
+ *   7. The Manual (manual-view.ts): opened with the Manual button or from
+ *      the Esc menu, at any time; the game pauses while it is open. The
+ *      Briefing button shows the current mission's briefing again. The
+ *      contact database (contact-database.ts): Database button or the Esc
+ *      menu; it pauses the game too.
  *   Warnings on the panel: running aground, and nearing the edge of the
  *   operating area (see map-edge.ts).
  *
- *   Keyboard: ← → change course 5°, ↑ ↓ change speed, A D rudder 5° left or
- *   right, M marks the cursor bearing, T starts a new contact on it, P pings, Space pauses, H opens or
- *   closes the Manual, I the contact database, Esc closes either.
+ *   Keyboard: every key is listed once in keymap.ts (left-hand, right-hand
+ *   and number-pad sets, all live at once) and handled by keyboard.ts,
+ *   which calls runKeyAction below. Esc (or Num −) closes the window on
+ *   top or opens the Esc menu (Manual, Database, Briefing, Missions, time,
+ *   side panel, the keyboard pointer, keyboard switches, and the Controls
+ *   card listing every key). Button hover text lists each button's keys,
+ *   built from keymap.ts (HOVER_KEYS below).
  */
 
 import { DebriefView } from "./debrief-view.ts";
@@ -76,13 +81,15 @@ import {
   underKeelColour,
   setWaterColumnBar,
 } from "./strip-gauges.ts";
+import { KeyboardControls } from "./keyboard.ts";
+import { KEY_ACTIONS, TAB_ORDER, keyName, withKeys, type ActionId } from "./keymap.ts";
 import { ManualView } from "./manual-view.ts";
 import { DatabaseView } from "./contact-database.ts";
 import { ContactsView } from "./contacts-view.ts";
 import { PlotView } from "./plot-view.ts";
 import { finishArea, type ChartTool } from "./plot-marks.ts";
 import { ScopeView } from "./scope-view.ts";
-import { WaterfallView, sectorCentre, type ListeningSector } from "./waterfall-view.ts";
+import { MAX_SECTOR_DEG, WaterfallView, sectorCentre, type ListeningSector } from "./waterfall-view.ts";
 
 const byId = <T extends HTMLElement = HTMLElement>(id: string) => {
   const el = document.getElementById(id);
@@ -272,10 +279,10 @@ byId("start").addEventListener("click", () => {
 byId("help").addEventListener("click", () => showBriefing());
 // The Manual (same in every mission); the game pauses while it is open.
 const manual = new ManualView();
-// The contact database (Database button or I); the game pauses while it is open too.
+// The contact database (Database button, or the Esc menu); the game pauses while it is open too.
 const database = new DatabaseView();
-/** True while a reference window (Manual or contact database) covers the game. */
-const referenceOpen = (): boolean => manual.isOpen() || database.isOpen();
+/** True while a window that pauses the game (Manual, contact database or the Esc menu) covers it. */
+const referenceOpen = (): boolean => manual.isOpen() || database.isOpen() || !byId("game-menu").hidden;
 byId("menu-button").addEventListener("click", showMenu);
 byId("debrief-menu").addEventListener("click", showMenu);
 byId("again").addEventListener("click", () => {
@@ -424,12 +431,13 @@ function orderDepth(gaugeDepth: number): void {
 for (const b of document.querySelectorAll<HTMLButtonElement>("[data-depth]")) {
   b.addEventListener("click", () => orderDepth(Number(b.dataset.depth)));
 }
+/** Step the depth order (metres, + = deeper). From manual planes, step from the current depth rather than an old order. */
+function stepDepth(stepMetres: number): void {
+  const base = game.own.orders.planesDeg === null ? orderedGaugeDepth() : game.depthGauge.hullCentreDepth();
+  orderDepth(base + stepMetres);
+}
 for (const b of document.querySelectorAll<HTMLButtonElement>("[data-depth-step]")) {
-  b.addEventListener("click", () => {
-    // From manual planes, step from the current depth rather than an old order.
-    const base = game.own.orders.planesDeg === null ? orderedGaugeDepth() : game.depthGauge.hullCentreDepth();
-    orderDepth(base + Number(b.dataset.depthStep));
-  });
+  b.addEventListener("click", () => stepDepth(Number(b.dataset.depthStep)));
 }
 byId("hold-depth").addEventListener("click", () => orderDepth(game.depthGauge.hullCentreDepth()));
 
@@ -503,7 +511,33 @@ waterfall.onCursor = (bearing) => {
   trainNarrowband();
 };
 waterfall.onSector = refreshSector;
-byId("clear-sector").addEventListener("click", () => waterfall.clearSector());
+byId("clear-sector").addEventListener("click", () => {
+  sectorStart = null;
+  setText("sector-at-cursor", "Start Sector at Cursor");
+  waterfall.clearSector();
+});
+
+/**
+ * Shading a sector without dragging (for the keyboard, and anyone who finds
+ * dragging hard): press once with the cursor on one edge, move the cursor,
+ * press again on the other edge. The narrower way round between the two is used.
+ */
+let sectorStart: number | null = null;
+byId("sector-at-cursor").addEventListener("click", () => {
+  const cursor = waterfall.cursorBearing;
+  if (cursor === null) return setText("cursor-bearing", "move the cursor first");
+  if (sectorStart === null) {
+    sectorStart = cursor;
+    setText("sector-at-cursor", "Finish Sector at Cursor");
+    return;
+  }
+  const clockwise = (((cursor - sectorStart) % 360) + 360) % 360;
+  const [from, span] = clockwise <= 180 ? [sectorStart, clockwise] : [cursor, 360 - clockwise];
+  sectorStart = null;
+  setText("sector-at-cursor", "Start Sector at Cursor");
+  waterfall.sector = { fromDeg: from, widthDeg: Math.min(MAX_SECTOR_DEG, span + 1) };
+  waterfall.onSector(waterfall.sector);
+});
 lofar.onCursor = (hz) => setText("lofar-cursor", `${hz.toFixed(1)} Hz`);
 demon.onCursor = (hz) => setText("demon-cursor", `${hz.toFixed(1)} Hz (${(hz * 60).toFixed(0)} per minute)`);
 function markBearing(): void {
@@ -797,63 +831,227 @@ function updateSound(running: boolean, refreshScene: boolean): void {
 }
 refreshSoundControls();
 
-// ---- keyboard shortcuts ---------------------------------------------------------------
+// ---- keyboard controls (keymap.ts lists the keys, keyboard.ts handles them) --------------
 
-document.addEventListener("keydown", (e) => {
-  // The Manual: H opens or closes it from anywhere (except while typing), Esc closes it.
-  if (manual.isOpen() && e.key === "Escape") {
-    e.preventDefault();
-    manual.close();
-    return;
-  }
-  if (database.isOpen() && e.key === "Escape") {
-    e.preventDefault();
-    database.close();
-    return;
-  }
+/** The Esc menu: Manual, Database, Controls, Briefing, Missions, pointer, time and keyboard switches. */
+const gameMenu = byId("game-menu");
+const gameMenuOpen = () => !gameMenu.hidden;
+function openGameMenu(): void {
+  refreshGameMenu();
+  gameMenu.hidden = false;
+  byId("gm-carry-on").focus();
+}
+function closeGameMenu(): void {
+  gameMenu.hidden = true;
+}
+
+/** Tell the player something (screen readers read it out; the pointer shows it too). */
+function announce(text: string): void {
+  setText("kb-status", text);
+}
+
+const keyboard = new KeyboardControls({
+  run: runKeyAction,
+  escape: onEscape,
+  openDialog: () => {
+    if (manual.isOpen()) return byId("manual");
+    if (database.isOpen()) return byId("database");
+    if (gameMenuOpen()) return gameMenu;
+    for (const id of ["menu", "briefing", "debrief"]) if (!byId(id).hidden) return byId(id);
+    return null;
+  },
+  pointerHome: () => {
+    const open = TABS.find((name) => tabOpen(name)) ?? "passive";
+    const canvas = byId(`panel-${open}`).querySelector("canvas");
+    return canvas ?? byId(`panel-${open}`);
+  },
+  announce,
+});
+keyboard.onChange = refreshGameMenu;
+// Displays the keyboard pointer can click (the same as a mouse click there).
+keyboard.registerCanvas(byId<HTMLCanvasElement>("waterfall"), { press: (x) => waterfall.pressAt(x) });
+keyboard.registerCanvas(byId<HTMLCanvasElement>("scope"), { press: (x, y) => scope.pressAt(x, y) });
+keyboard.registerCanvas(byId<HTMLCanvasElement>("lofar"), { press: (x) => lofar.pressAt(x) });
+keyboard.registerCanvas(byId<HTMLCanvasElement>("demon"), { press: (x) => demon.pressAt(x) });
+keyboard.registerCanvas(byId<HTMLCanvasElement>("chart"), { press: (x, y) => chart.pressAt(x, y) });
+keyboard.registerCanvas(byId<HTMLCanvasElement>("chart-big"), { press: (x, y) => chartBig.pressAt(x, y) });
+keyboard.registerCanvas(byId<HTMLCanvasElement>("rudder-dial"), { press: (x, y) => rudderDial.pressAt(x, y) });
+keyboard.registerCanvas(byId<HTMLCanvasElement>("debrief-map"), {
+  press: (x, y) => debrief?.describe(x, y),
+  hover: (x, y) => debrief?.describe(x, y),
+});
+
+/**
+ * Esc (or Num −): close the window on top, or else open the Esc menu.
+ * (The keyboard pointer, if on, is put away first by keyboard.ts.)
+ */
+function onEscape(): void {
+  if (manual.isOpen()) return manual.close();
+  if (database.isOpen()) return database.close();
+  if (gameMenuOpen()) return closeGameMenu();
   // Esc on the Missions menu goes back to the mission (same as "Back to your mission").
-  if (!byId("menu").hidden && e.key === "Escape") {
-    e.preventDefault();
-    leaveMenu();
-    return;
-  }
-  if ((e.key === "h" || e.key === "H") && !(e.target instanceof HTMLInputElement)) {
-    e.preventDefault();
-    if (database.isOpen()) database.close();
-    manual.toggle();
-    return;
-  }
-  // The contact database: I ("identify") opens or closes it.
-  if ((e.key === "i" || e.key === "I") && !(e.target instanceof HTMLInputElement)) {
-    e.preventDefault();
-    if (manual.isOpen()) manual.close();
-    database.toggle();
-    return;
-  }
-  if (referenceOpen() || overlayOpen || e.target instanceof HTMLInputElement) return;
+  if (!byId("menu").hidden) return leaveMenu();
+  // A briefing reopened mid-mission: Esc carries on, like its "Carry on" button.
+  if (!byId("briefing").hidden && game.mission.state === "running") return showOverlay(null);
+  if (!overlayOpen) openGameMenu();
+}
+
+/** Run one game action from the keyboard (only when no window covers the game). */
+function runKeyAction(action: ActionId): void {
   const o = game.own.orders;
+  const courseBase = () => (o.rudderDeg === null ? o.headingDeg : game.own.headingDeg);
   const step = TELEGRAPH.indexOf(o.speedKnots);
-  const handled = new Map<string, () => void>([
-    ["ArrowLeft", () => steerCourse((o.rudderDeg === null ? o.headingDeg : game.own.headingDeg) - 5)],
-    ["ArrowRight", () => steerCourse((o.rudderDeg === null ? o.headingDeg : game.own.headingDeg) + 5)],
-    ["ArrowUp", () => orderSpeed(TELEGRAPH[Math.min(TELEGRAPH.length - 1, step + 1)])],
-    ["ArrowDown", () => orderSpeed(TELEGRAPH[Math.max(0, step - 1)])],
-    ["a", () => stepRudder(-5)],
-    ["A", () => stepRudder(-5)],
-    ["d", () => stepRudder(5)],
-    ["D", () => stepRudder(5)],
-    ["m", markBearing],
-    ["M", markBearing],
-    ["t", () => byId("track-new").click()],
-    ["T", () => byId("track-new").click()],
-    ["p", () => game.requestPing()],
-    ["P", () => game.requestPing()],
-    [" ", () => byId("pause").click()],
-  ]).get(e.key);
-  if (handled) {
-    e.preventDefault();
-    handled();
+  switch (action) {
+    case "speedUp":
+      return orderSpeed(TELEGRAPH[Math.min(TELEGRAPH.length - 1, step + 1)]);
+    case "speedDown":
+      return orderSpeed(TELEGRAPH[Math.max(0, step - 1)]);
+    case "courseLeft":
+      return steerCourse(courseBase() - 5);
+    case "courseRight":
+      return steerCourse(courseBase() + 5);
+    case "depthUp":
+      return stepDepth(-10);
+    case "depthDown":
+      return stepDepth(10);
+    case "cursorLeft":
+      return stepSonarCursor(-1);
+    case "cursorRight":
+      return stepSonarCursor(1);
+    case "rudderLeft":
+      return stepRudder(-5);
+    case "rudderRight":
+      return stepRudder(5);
+    case "ping":
+      return game.requestPing();
+    case "mark":
+      return markBearing();
+    case "newContact":
+      return byId("track-new").click();
+    case "nextTab": {
+      const open = TABS.findIndex((name) => tabOpen(name));
+      return showTab(TABS[(open + 1) % TABS.length]);
+    }
+    case "pause":
+      return byId("pause").click();
+    default:
+      if (action.startsWith("tab")) showTab(TAB_ORDER[Number(action.slice(3)) - 1]);
   }
+}
+
+/**
+ * Move the sonar cursor 1° (keys Q/E, U/O, Num 7/Num 1). With no cursor yet,
+ * it starts in the middle of the waterfall (your heading in relative mode).
+ */
+function stepSonarCursor(stepDeg: number): void {
+  const relative = byId<HTMLInputElement>("relative").checked;
+  const from = waterfall.cursorBearing ?? Math.round(relative ? game.own.headingDeg : waterfall.centreBearing);
+  waterfall.setCursor(from + stepDeg);
+}
+
+// ---- the Esc menu ----
+
+byId("gm-carry-on").addEventListener("click", closeGameMenu);
+gameMenu.addEventListener("click", (e) => {
+  if (e.target === gameMenu) closeGameMenu(); // a click on the dark background
+});
+byId("gm-manual").addEventListener("click", () => {
+  closeGameMenu();
+  manual.open();
+});
+byId("gm-database").addEventListener("click", () => {
+  closeGameMenu();
+  database.open();
+});
+byId("gm-briefing").addEventListener("click", () => {
+  closeGameMenu();
+  showBriefing();
+});
+byId("gm-missions").addEventListener("click", () => {
+  closeGameMenu();
+  showMenu();
+});
+byId("gm-pointer").addEventListener("click", () => {
+  closeGameMenu();
+  keyboard.setPointer(true);
+});
+byId("gm-shortcuts").addEventListener("click", () => {
+  keyboard.shortcutsOn = !keyboard.shortcutsOn;
+  refreshGameMenu();
+});
+byId("gm-repeats").addEventListener("click", () => {
+  keyboard.ignoreRepeats = !keyboard.ignoreRepeats;
+  refreshGameMenu();
+});
+for (const b of document.querySelectorAll<HTMLButtonElement>("[data-gm-time]")) {
+  b.addEventListener("click", () => {
+    const value = b.dataset.gmTime!;
+    if (value === "pause") paused = true;
+    else {
+      timeScale = Number(value);
+      paused = false;
+    }
+    refreshTime();
+    refreshGameMenu();
+  });
+}
+for (const b of document.querySelectorAll<HTMLButtonElement>("[data-gm-side]")) {
+  b.addEventListener("click", () => {
+    showSide(b.dataset.gmSide as "chart" | "contacts");
+    refreshGameMenu();
+  });
+}
+
+/** Show the current state of the menu's switches. */
+function refreshGameMenu(): void {
+  const sw = (id: string, on: boolean, name: string) => {
+    const b = byId(id);
+    b.setAttribute("aria-pressed", String(on));
+    b.textContent = `${name}: ${on ? "On" : "Off"}`;
+  };
+  sw("gm-shortcuts", keyboard.shortcutsOn, "Keyboard Shortcuts");
+  sw("gm-repeats", keyboard.ignoreRepeats, "Ignore Held Keys");
+  for (const b of document.querySelectorAll<HTMLButtonElement>("[data-gm-time]")) {
+    const value = b.dataset.gmTime!;
+    b.setAttribute("aria-pressed", String(value === "pause" ? paused : !paused && Number(value) === timeScale));
+  }
+  for (const b of document.querySelectorAll<HTMLButtonElement>("[data-gm-side]")) {
+    b.setAttribute("aria-pressed", String(!byId(`side-${b.dataset.gmSide}-view`).hidden));
+  }
+}
+
+/** The Controls card in the Esc menu: every action and its keys, from keymap.ts. */
+function buildControlsCard(): void {
+  const cell = (codes: string[]) => (codes.length ? codes.map(keyName).join(", ") : "–");
+  const rows = KEY_ACTIONS.map(
+    (a) =>
+      `<tr><th scope="row">${a.label}</th><td>${cell(a.left)}</td><td>${cell(a.right)}</td>` +
+      `<td>${cell(a.pad)}</td><td>${cell(a.extra)}</td></tr>`,
+  ).join("");
+  byId("gm-controls-body").innerHTML = rows;
+}
+buildControlsCard();
+
+// ---- hover text: every button with a key says which (built from keymap.ts) ----
+
+const HOVER_KEYS: [string, ActionId[]][] = [
+  ["#ping", ["ping"]],
+  ["#mark", ["mark"]],
+  ["#track-new, #nb-track-new", ["newContact"]],
+  ["#pause", ["pause"]],
+  ["[data-knots]", ["speedUp", "speedDown"]],
+  ["[data-course-step]", ["courseLeft", "courseRight"]],
+  ["[data-rudder]", ["rudderLeft", "rudderRight"]],
+  ["[data-depth], [data-depth-step]", ["depthUp", "depthDown"]],
+  ["#manual-button, #database-button, #help, #menu-button", ["menu"]],
+  ["#waterfall", ["cursorLeft", "cursorRight"]],
+];
+for (const [selector, ids] of HOVER_KEYS) {
+  for (const el of document.querySelectorAll<HTMLElement>(selector)) el.title = withKeys(el.title, ids);
+}
+TAB_ORDER.forEach((name, i) => {
+  const tab = byId(`tab-${name}`);
+  tab.title = withKeys(tab.title, [`tab${i + 1}` as ActionId, "nextTab"]);
 });
 
 // ---- instruments ----------------------------------------------------------------------

@@ -19,6 +19,8 @@ Yes. Every sensor in the game takes its readings from the hidden simulated ocean
 
 **Update, 18 Dec 2026 (version 0.4.1):** all **120 of 120** automated tests pass. Milestone 4’s gameplay is built: vessel classes with per-ship variation and a quiet state (proofs 27 and 28), contact trackers (proof 29), target motion analysis on the Plot tab (proof 30), the Debrief (proof 31) and a realistic fathometer beam (proof 32). The suite has new **Vessels** and **Fathometer** tabs.
 
+**Update, 18 Dec 2026 (v0.4.2, keyboard controls):** all **129 of 129** automated tests pass, 9 of them new for the keyboard. Proof 33 shows both missions played with keys only, from the number pad alone.
+
 ## How the game is built
 
 The program has three layers, and information only flows one way: **hidden world → sensors → your screens**.
@@ -483,6 +485,29 @@ Two more ships and the trackers added no measurable cost. Headless Chromium, 16�
 
 This machine was busier than on the earlier measurement, so the Mission 1 numbers are higher than in the table above for both versions. Game file size: Lite 217 → 272 KB, Standard font 315 → 370 KB.
 
+### 33. Keyboard controls: every action from either hand or the number pad alone (v0.4.2)
+
+The keys are one list in the code (`src/game/keymap.ts`), so the key handler, the hover text, the Esc menu's Controls card and the tests all read the same thing. On 18 Dec 2026 I played both missions in a test browser (Chromium, 1366×768) pressing only keys, never the mouse. 26 of 26 checks passed:
+
+| What I did, keys only | Result |
+| --- | --- |
+| Number pad only: picked Mission 1, started it, Num 8 engine, Num 6 course, Num 3 depth, Num 5 ping | All worked; ping counter showed 1 sent |
+| Keyboard pointer (Num /) onto the scope, Num 0 to click an echo, then Pin echo and Report | Scope cursor "050°, 0.83 km"; report made ("nothing confirmed there") |
+| Num − opened the Esc menu | Game clock stood still while it was open (paused) |
+| Esc menu → Missions → Mission 2, using Num 2 to move and Num 0 to press | Mission 2 briefing opened (it asks twice, as designed) |
+| Num 7 / Num 1 moved the sonar cursor; Num 0 marked; Num Enter made contact S-1 | All worked |
+| Listening sector without dragging: Start Sector at Cursor, move cursor, press again | "354° to 000° (6° wide)" |
+| Pointer on the LOFAR display, Num 0 | Frequency cursor "133.8 Hz" |
+| Left-hand set (W A R Q G T V, 7, Z) and right-hand set (I J Y U ; P /, 1) | Every key did its job |
+| Keyboard Shortcuts: Off, then S S | Engine order unchanged; Esc still opened the menu |
+| Tab to Ping, then Space | Space pressed Ping (normal web behaviour), it did not pause |
+
+No errors in the browser console. The game file grew by 21 KB (Lite 278 → 299 KB, Standard font 376 → 397 KB), mostly the new Manual text. The key handler only runs on a key press, so it adds nothing to the frame time.
+
+**Not checked by me:** Firefox (only Chromium is available here). In Firefox, check that **/** (right-hand Next Display Tab) changes tab instead of opening Firefox's quick-find bar, and that the number pad works with Num Lock on and off.
+
+**Check it yourself (in the game, not the suite):** press **Esc** and open **Controls: every key**. Put the mouse aside and play with only the number pad: Num − menu, Num / pointer, Num 0 clicks.
+
 ## What is simplified or scripted
 
 Nothing the sensors show is invented, but some of the physics underneath is simplified for this early stage. Each simplification below is deliberate, written down in the code, and could be made more realistic later.
@@ -533,7 +558,7 @@ In experiment 7 my sub, heading east, ended up 26.8 km east, past the 24 km edge
 
 ## Automated tests: what each one checks
 
-The game has **120 automated tests in 20 files**, and on 18 Dec 2026 (version 0.4.1) all 120 passed. They run with `npm test`, and the website only updates when every one passes. Numbers match the suite’s Tests tab; test names are as written in the code.
+The game has **129 automated tests in 21 files**, and on 18 Dec 2026 (version 0.4.2) all 129 passed. They run with `npm test`, and the website only updates when every one passes. Numbers match the suite’s Tests tab; test names are as written in the code.
 
 ### active-sonar (Mission 1 map)
 
@@ -600,160 +625,174 @@ The game has **120 automated tests in 20 files**, and on 18 Dec 2026 (version 0.
 | 34 | edge warnings: none in the middle, caution inside 2 km, warning inside 1 km | The edge warnings appear at the right distances and point the way back. |
 | 35 | the player’s sub is held on the map edge but can turn away | You can’t leave the map, and you can drive away from the edge (Problem 2). |
 
+### keymap (keyboard controls, v0.4.2)
+
+| # | Test | What it checks, in plain words |
+| --- | --- | --- |
+| 36 | every action has a key in the left-hand, right-hand and number-pad sets (or a stated reason) | Every action can be done with the left hand, the right hand or the number pad alone. |
+| 37 | only the stated rudder keys are missing from the number pad | The only gap in the number pad is hand rudder (course orders steer instead). |
+| 38 | left-hand keys sit on the left half, right-hand keys on the right half, number-pad keys on the pad | Each hand's keys really are under that hand. |
+| 39 | no key does two things | No key clash between the sets. |
+| 40 | no key the browser or assistive tools need is taken (Tab, Enter, modifiers, F keys, Num Lock) | Normal web keys and assistive tools keep working. |
+| 41 | every action is one single key (no chords): each key is one physical key code | Nothing needs two keys at once. |
+| 42 | every key has a readable name for players | Hover text and the Controls card show names like "Num 8", never code names. |
+| 43 | hover text adds the keys once, even if applied twice | Button hover text lists the keys correctly. |
+| 44 | the Manual's Keyboard table lists every action and every left- and right-hand key | The Manual can't drift out of step with the real keys. |
+
 ### manual (in-game Manual)
 
 | # | Test | What it checks, in plain words |
 | --- | --- | --- |
-| 36 | every ### heading in manual.md becomes one clickable topic | Every Manual topic can be opened. |
-| 37 | the Manual’s sections are How to play, Running a sub, The real science, then Sources | The Manual keeps its agreed order (How to play, then Running a sub, then the science). |
-| 38 | links are shown as text with the address, never as clickable links | The game stays offline: no clickable web links. |
-| 39 | bold, italic, code, lists and tables are converted | The Manual’s formatting shows correctly. |
-| 40 | the comment at the top of manual.md is not shown to players | Notes for developers stay hidden. |
+| 45 | every ### heading in manual.md becomes one clickable topic | Every Manual topic can be opened. |
+| 46 | the Manual’s sections are How to play, Running a sub, The real science, then Sources | The Manual keeps its agreed order (How to play, then Running a sub, then the science). |
+| 47 | links are shown as text with the address, never as clickable links | The game stays offline: no clickable web links. |
+| 48 | bold, italic, code, lists and tables are converted | The Manual’s formatting shows correctly. |
+| 49 | the comment at the top of manual.md is not shown to players | Notes for developers stay hidden. |
 
 ### narrowband (LOFAR and DEMON)
 
 | # | Test | What it checks, in plain words |
 | --- | --- | --- |
-| 41 | LOFAR shows the enemy’s 60 Hz generator and 210 Hz pump when trained on it | The enemy’s hums appear at their true pitches (proof 9); the pump’s exact pitch now varies a little from ship to ship. |
-| 42 | trained on an empty bearing, nothing stands out | No hums are invented where nothing is. |
-| 43 | DEMON: the merchant’s blade rate / shaft rate = 5 blades | The propeller beat reveals the true blade count (proof 10). |
-| 44 | Doppler: a closing contact’s hum reads higher than an opening one’s | Motion shifts pitch the right way (proof 11). |
+| 50 | LOFAR shows the enemy’s 60 Hz generator and 210 Hz pump when trained on it | The enemy’s hums appear at their true pitches (proof 9); the pump’s exact pitch now varies a little from ship to ship. |
+| 51 | trained on an empty bearing, nothing stands out | No hums are invented where nothing is. |
+| 52 | DEMON: the merchant’s blade rate / shaft rate = 5 blades | The propeller beat reveals the true blade count (proof 10). |
+| 53 | Doppler: a closing contact’s hum reads higher than an opening one’s | Motion shifts pitch the right way (proof 11). |
 
 ### no-personal-names (privacy)
 
 | # | Test | What it checks, in plain words |
 | --- | --- | --- |
-| 45 | no personal name appears in src, tests, docs, scripts or the README | No personal name is ever published with the game. |
+| 54 | no personal name appears in src, tests, docs, scripts or the README | No personal name is ever published with the game. |
 
 ### playthrough (Mission 2)
 
 | # | Test | What it checks, in plain words |
 | --- | --- | --- |
-| 46 | a player using only sonar and chart can find the circling sub | A robot player that sees only the sonar, chart and its own estimated position wins Mission 2. |
+| 55 | a player using only sonar and chart can find the circling sub | A robot player that sees only the sonar, chart and its own estimated position wins Mission 2. |
 
 ### proof-suite (the Tests tab’s list)
 
 | # | Test | What it checks, in plain words |
 | --- | --- | --- |
-| 47 | the Tests tab lists every test file, each with a description and at least one test | The suite’s test list is complete. |
-| 48 | a test run once per seed is listed once per seed (treasure hunt: seeds 1, 7, 42) | Repeated tests are counted the same way the test runner counts them. |
-| 49 | test names in single, double or back quotes are all found, and the description is joined into one line | No test is missed because of how its name is written. |
-| 50 | text from the test files is made safe before it goes into the page | Test text can’t break the suite page. |
+| 56 | the Tests tab lists every test file, each with a description and at least one test | The suite’s test list is complete. |
+| 57 | a test run once per seed is listed once per seed (treasure hunt: seeds 1, 7, 42) | Repeated tests are counted the same way the test runner counts them. |
+| 58 | test names in single, double or back quotes are all found, and the description is joined into one line | No test is missed because of how its name is written. |
+| 59 | text from the test files is made safe before it goes into the page | Test text can’t break the suite page. |
 
 ### propagation (bent sound paths, milestone 4)
 
 | # | Test | What it checks, in plain words |
 | --- | --- | --- |
-| 51 | in uniform deep water, sound spreads like the textbook: direct path plus its surface echo | With no layers, the tracer gives the textbook answer within 1 dB (proof 19). |
-| 52 | Snell’s law: along a bent path, cos(angle) / sound speed stays the same | Sound bends exactly as Snell’s law says. |
-| 53 | deep ocean (Munk profile): a shadow zone, then a convergence zone about 55-70 km out | The standard deep-ocean test gives the real shadow and convergence zones (proof 20). |
-| 54 | the surface duct: a shallow source is louder to a shallow listener than to a deep one | Sound trapped near the surface favours shallow listeners (proof 21). |
-| 55 | seafloor bounce loss follows the material: sand keeps sound below its critical angle, mud loses more | Each material reflects as Rayleigh’s formula says (proof 22). |
-| 56 | bottom bounce carries sound in shallow water, and a hard bottom carries more than mud | Bounces make shallow water louder than open-water spreading. |
-| 57 | surface bounce loss grows with sea state and pitch, and calm water loses nothing | Rough seas and high pitches lose more at the surface (proof 23). |
-| 58 | a ridge in the way: the straight line is blocked but some sound bends over the crest | A seamount costs over 10 dB but doesn’t make sound vanish (proof 24). |
-| 59 | water layers vary by place and time: deeper mixed layer offshore, deepening with wind, afternoon warming | The water changes across the map and through the day (proof 25). |
-| 60 | traced paths are kept, and re-traced only when an end moves or time passes | The game doesn’t waste time re-tracing paths that haven’t changed. |
-| 61 | reverberation: pings come back from sea life and waves, strongest close in | Pings show reverberation, brightest near the sub (proof 26). |
+| 60 | in uniform deep water, sound spreads like the textbook: direct path plus its surface echo | With no layers, the tracer gives the textbook answer within 1 dB (proof 19). |
+| 61 | Snell’s law: along a bent path, cos(angle) / sound speed stays the same | Sound bends exactly as Snell’s law says. |
+| 62 | deep ocean (Munk profile): a shadow zone, then a convergence zone about 55-70 km out | The standard deep-ocean test gives the real shadow and convergence zones (proof 20). |
+| 63 | the surface duct: a shallow source is louder to a shallow listener than to a deep one | Sound trapped near the surface favours shallow listeners (proof 21). |
+| 64 | seafloor bounce loss follows the material: sand keeps sound below its critical angle, mud loses more | Each material reflects as Rayleigh’s formula says (proof 22). |
+| 65 | bottom bounce carries sound in shallow water, and a hard bottom carries more than mud | Bounces make shallow water louder than open-water spreading. |
+| 66 | surface bounce loss grows with sea state and pitch, and calm water loses nothing | Rough seas and high pitches lose more at the surface (proof 23). |
+| 67 | a ridge in the way: the straight line is blocked but some sound bends over the crest | A seamount costs over 10 dB but doesn’t make sound vanish (proof 24). |
+| 68 | water layers vary by place and time: deeper mixed layer offshore, deepening with wind, afternoon warming | The water changes across the map and through the day (proof 25). |
+| 69 | traced paths are kept, and re-traced only when an end moves or time passes | The game doesn’t waste time re-tracing paths that haven’t changed. |
+| 70 | reverberation: pings come back from sea life and waves, strongest close in | Pings show reverberation, brightest near the sub (proof 26). |
 
 ### replay (the Debrief replay)
 
 | # | Test | What it checks, in plain words |
 | --- | --- | --- |
-| 62 | a recorded track gives in-between positions and headings, and nothing outside it | The Debrief replay puts each vessel at the right in-between spot and heading. |
-| 63 | the track so far stops exactly at the chosen moment | Dragging the replay timeline shows tracks only up to that moment. |
-| 64 | world history and the dead-reckoning track are both stamped every 10 s from the start | The true tracks and your estimated track line up in time, so the replay compares like with like. |
-| 65 | the Debrief names the vessel a contact really was, and nothing for an empty bearing | The Debrief’s “It really was” column picks the right vessel, and names none for a contact that pointed at nothing (proof 31). |
+| 71 | a recorded track gives in-between positions and headings, and nothing outside it | The Debrief replay puts each vessel at the right in-between spot and heading. |
+| 72 | the track so far stops exactly at the chosen moment | Dragging the replay timeline shows tracks only up to that moment. |
+| 73 | world history and the dead-reckoning track are both stamped every 10 s from the start | The true tracks and your estimated track line up in time, so the replay compares like with like. |
+| 74 | the Debrief names the vessel a contact really was, and nothing for an empty bearing | The Debrief’s “It really was” column picks the right vessel, and names none for a contact that pointed at nothing (proof 31). |
 
 ### sensors (passive sonar, navigation, mission rules)
 
 | # | Test | What it checks, in plain words |
 | --- | --- | --- |
-| 66 | decibels add by power: two equal sounds are 3 dB louder | Sounds combine by the real decibel rule. |
-| 67 | Thorp absorption at 1 kHz is about 0.07 dB per km | Seawater absorption matches Thorp’s published formula. |
-| 68 | a contact gets quieter with range: about 6 dB per doubling up close | Sound spreads out with distance; further out, bent paths and bounces take over. |
-| 69 | the layer hides a deep contact from a shallow listener (at range) | At 4 km the layer bends sound away, so a deep contact is quieter to a shallow listener. |
-| 70 | terrain between the subs cuts the signal | A ridge in the way blocks sound. |
-| 71 | going fast deafens your own sonar | Your own flow noise drowns out faint contacts. |
-| 72 | the sonar is nearly deaf directly behind (the baffles) | The hull and propeller blank out the arc behind you. |
-| 73 | the waterfall’s brightest slice points at the contact | The waterfall shows the contact at its true bearing. |
-| 74 | from the start position the enemy is faint, and only below the layer | Mission 2 is fair: you must dive to hear the enemy. |
-| 75 | dead reckoning drifts with the current it cannot sense | Your estimated position drifts away from the truth, as on a real sub. |
-| 76 | a report counts only if it’s close to where the enemy really is | A wrong guess doesn’t win; a close one does. |
-| 77 | giving up ends a running mission, and only a running one | Give up and debrief only works once a mission is under way, and ends it. |
+| 75 | decibels add by power: two equal sounds are 3 dB louder | Sounds combine by the real decibel rule. |
+| 76 | Thorp absorption at 1 kHz is about 0.07 dB per km | Seawater absorption matches Thorp’s published formula. |
+| 77 | a contact gets quieter with range: about 6 dB per doubling up close | Sound spreads out with distance; further out, bent paths and bounces take over. |
+| 78 | the layer hides a deep contact from a shallow listener (at range) | At 4 km the layer bends sound away, so a deep contact is quieter to a shallow listener. |
+| 79 | terrain between the subs cuts the signal | A ridge in the way blocks sound. |
+| 80 | going fast deafens your own sonar | Your own flow noise drowns out faint contacts. |
+| 81 | the sonar is nearly deaf directly behind (the baffles) | The hull and propeller blank out the arc behind you. |
+| 82 | the waterfall’s brightest slice points at the contact | The waterfall shows the contact at its true bearing. |
+| 83 | from the start position the enemy is faint, and only below the layer | Mission 2 is fair: you must dive to hear the enemy. |
+| 84 | dead reckoning drifts with the current it cannot sense | Your estimated position drifts away from the truth, as on a real sub. |
+| 85 | a report counts only if it’s close to where the enemy really is | A wrong guess doesn’t win; a close one does. |
+| 86 | giving up ends a running mission, and only a running one | Give up and debrief only works once a mission is under way, and ends it. |
 
 ### sonar-audio (what the headphones hear)
 
 | # | Test | What it checks, in plain words |
 | --- | --- | --- |
-| 78 | Doppler: closing raises pitch, opening lowers it, by speed / sound speed | The sound’s pitch shift matches the Doppler formula exactly. |
-| 79 | far sounds are duller: the absorption cutoff falls with range | Distance takes the treble out of a sound, as seawater does. |
-| 80 | off the listening beam a contact fades; all round has no beam boost | Pointing the beam matters for what you hear. |
-| 81 | the merchant is loudest when the beam points at it, and beats at its blade rate | The merchant pulses at 7.5 beats a second and carries its 60 Hz hum (proof 12). |
-| 82 | speeding up raises your own background hiss | You hear your own speed as rising hiss. |
-| 83 | echo trace: an echo from 1.5 km comes back 2 seconds after the ping | Echoes return at the real speed of sound (3 km round trip at 1,500 m/s). |
+| 87 | Doppler: closing raises pitch, opening lowers it, by speed / sound speed | The sound’s pitch shift matches the Doppler formula exactly. |
+| 88 | far sounds are duller: the absorption cutoff falls with range | Distance takes the treble out of a sound, as seawater does. |
+| 89 | off the listening beam a contact fades; all round has no beam boost | Pointing the beam matters for what you hear. |
+| 90 | the merchant is loudest when the beam points at it, and beats at its blade rate | The merchant pulses at 7.5 beats a second and carries its 60 Hz hum (proof 12). |
+| 91 | speeding up raises your own background hiss | You hear your own speed as rising hiss. |
+| 92 | echo trace: an echo from 1.5 km comes back 2 seconds after the ping | Echoes return at the real speed of sound (3 km round trip at 1,500 m/s). |
 
 ### traffic (civilian ships)
 
 | # | Test | What it checks, in plain words |
 | --- | --- | --- |
-| 84 | merchant ship holds a steady course along its lane and never dives | The merchant behaves like a ship in a shipping lane. |
-| 85 | merchant ship turns back at the end of the lane | It reverses at the lane’s end instead of leaving the map. |
-| 86 | fishing boats stay near their patch and change course | Fishing boats wander their fishing ground, as real ones do. |
-| 87 | ship noise matches the published levels used in hulls.ts | Each ship’s loudness matches the published measurements for its class (within 2.5 dB, since ships now vary). |
-| 88 | the merchant ship shows on the waterfall at its true bearing | Civilian ships are heard where they really are (proof 13). |
+| 93 | merchant ship holds a steady course along its lane and never dives | The merchant behaves like a ship in a shipping lane. |
+| 94 | merchant ship turns back at the end of the lane | It reverses at the lane’s end instead of leaving the map. |
+| 95 | fishing boats stay near their patch and change course | Fishing boats wander their fishing ground, as real ones do. |
+| 96 | ship noise matches the published levels used in hulls.ts | Each ship’s loudness matches the published measurements for its class (within 2.5 dB, since ships now vary). |
+| 97 | the merchant ship shows on the waterfall at its true bearing | Civilian ships are heard where they really are (proof 13). |
 
 ### treasure-hunt (Mission 1)
 
 | # | Test | What it checks, in plain words |
 | --- | --- | --- |
-| 89 | a player using only pings and the chart can find the wreck (seed 1) | A robot player wins Mission 1 using only what the player sees. |
-| 90 | a player using only pings and the chart can find the wreck (seed 7) | The same, with different random sonar noise, so a win isn’t luck. |
-| 91 | a player using only pings and the chart can find the wreck (seed 42) | The same, with a third set of random noise. |
+| 98 | a player using only pings and the chart can find the wreck (seed 1) | A robot player wins Mission 1 using only what the player sees. |
+| 99 | a player using only pings and the chart can find the wreck (seed 7) | The same, with different random sonar noise, so a win isn’t luck. |
+| 100 | a player using only pings and the chart can find the wreck (seed 42) | The same, with a third set of random noise. |
 
 ### vessel-classes (vessel classes, milestone 4)
 
 | # | Test | What it checks, in plain words |
 | --- | --- | --- |
-| 92 | every ship’s values sit inside its class ranges, for several seeds | Every ship’s own values (loudness, shaft speed, hums) stay inside its class’s published ranges (proof 27). |
-| 93 | the same seed gives the same ships; a different seed gives different ones | Ships vary from mission to mission seed, but the same seed always rebuilds the same ships. |
-| 94 | the twin-shaft ferry turns two shafts at slightly different, constant rates | The ferry’s two controllable-pitch propellers turn at a steady speed, 1 to 2 % apart. |
-| 95 | DEMON shows the ferry’s two shaft lines a little apart | A twin-shaft ship shows two sets of propeller lines on DEMON. |
-| 96 | the quiet state silences the enemy’s pump and lowers its machinery floor | Going quiet switches off the pump hum and lowers the machinery noise by 6 dB, leaving the generator (proof 28). |
-| 97 | every class cites at least one web source | Every vessel class says where its numbers come from. |
-| 98 | the contact database lists every class with its LOFAR lines | The in-game Database lists every class, what to expect on LOFAR and DEMON, and has no clickable links. |
+| 101 | every ship’s values sit inside its class ranges, for several seeds | Every ship’s own values (loudness, shaft speed, hums) stay inside its class’s published ranges (proof 27). |
+| 102 | the same seed gives the same ships; a different seed gives different ones | Ships vary from mission to mission seed, but the same seed always rebuilds the same ships. |
+| 103 | the twin-shaft ferry turns two shafts at slightly different, constant rates | The ferry’s two controllable-pitch propellers turn at a steady speed, 1 to 2 % apart. |
+| 104 | DEMON shows the ferry’s two shaft lines a little apart | A twin-shaft ship shows two sets of propeller lines on DEMON. |
+| 105 | the quiet state silences the enemy’s pump and lowers its machinery floor | Going quiet switches off the pump hum and lowers the machinery noise by 6 dB, leaving the generator (proof 28). |
+| 106 | every class cites at least one web source | Every vessel class says where its numbers come from. |
+| 107 | the contact database lists every class with its LOFAR lines | The in-game Database lists every class, what to expect on LOFAR and DEMON, and has no clickable links. |
 
 ### world (the hidden ocean)
 
 | # | Test | What it checks, in plain words |
 | --- | --- | --- |
-| 99 | sound speed matches Mackenzie’s published check value | Sound speed from temperature, saltiness and depth matches Mackenzie (1981). |
-| 100 | water pressure grows about 1 bar per 10 m of depth | Pressure rises with depth as in real seawater. |
-| 101 | water has a mixed layer, a thermocline, and sound speed peaks at the layer | The water column has the real layered shape. |
-| 102 | the same seed always builds the same seafloor | A map can be rebuilt exactly. |
-| 103 | a different seed changes the small bumps but keeps the big features | Random detail varies; the ridge, seamount and canyon stay put. |
-| 104 | seafloor features are where the scenario puts them | The map matches its description. |
-| 105 | a ridge or seamount blocks a straight line; open water does not | Line-of-sight through the seafloor works. |
-| 106 | the enemy sub keeps driving its circle for two hours | The enemy stays on its circle for a whole mission. |
-| 107 | a sub turns, changes depth and speed toward its orders at realistic rates | Subs can’t turn, dive or speed up instantly. |
-| 108 | a fixed rudder turns the sub at a rate set by rudder angle and speed | More rudder or more speed turns faster. |
-| 109 | left and right rudder turn equally fast | Turning is symmetrical. |
-| 110 | diving planes change depth both ways at a rate set by angle and speed | Planes work like the rudder, up and down. |
-| 111 | the rudder and planes swing to their orders at 2.5° per second, not instantly | The control surfaces take time to move. |
-| 112 | on autopilot the rudder and planes also lag, and a 90° turn still ends without overshoot | The autopilot steers smoothly with real lag. |
-| 113 | holding a steady course, the autopilot leaves the rudder still (no hunting) | No needless rudder swinging on a steady course. |
-| 114 | the current pushes a stopped sub along | Currents move everything in the water. |
-| 115 | driving into the seamount runs aground and logs it | The seafloor is solid. |
-| 116 | going faster is louder, and deep water delays cavitation | Speed makes noise, and depth pressure delays propeller cavitation, as on real subs. |
-| 117 | sound path reports bearing, range, layer and travel time | The sensors get complete sound-path answers. |
-| 118 | simulation runs identically regardless of how time is chopped up | Running at 1× or 300× gives the same result. |
-| 119 | a snapshot is plain data that survives a trip through JSON | The world can be saved and restored exactly (for replays later). |
+| 108 | sound speed matches Mackenzie’s published check value | Sound speed from temperature, saltiness and depth matches Mackenzie (1981). |
+| 109 | water pressure grows about 1 bar per 10 m of depth | Pressure rises with depth as in real seawater. |
+| 110 | water has a mixed layer, a thermocline, and sound speed peaks at the layer | The water column has the real layered shape. |
+| 111 | the same seed always builds the same seafloor | A map can be rebuilt exactly. |
+| 112 | a different seed changes the small bumps but keeps the big features | Random detail varies; the ridge, seamount and canyon stay put. |
+| 113 | seafloor features are where the scenario puts them | The map matches its description. |
+| 114 | a ridge or seamount blocks a straight line; open water does not | Line-of-sight through the seafloor works. |
+| 115 | the enemy sub keeps driving its circle for two hours | The enemy stays on its circle for a whole mission. |
+| 116 | a sub turns, changes depth and speed toward its orders at realistic rates | Subs can’t turn, dive or speed up instantly. |
+| 117 | a fixed rudder turns the sub at a rate set by rudder angle and speed | More rudder or more speed turns faster. |
+| 118 | left and right rudder turn equally fast | Turning is symmetrical. |
+| 119 | diving planes change depth both ways at a rate set by angle and speed | Planes work like the rudder, up and down. |
+| 120 | the rudder and planes swing to their orders at 2.5° per second, not instantly | The control surfaces take time to move. |
+| 121 | on autopilot the rudder and planes also lag, and a 90° turn still ends without overshoot | The autopilot steers smoothly with real lag. |
+| 122 | holding a steady course, the autopilot leaves the rudder still (no hunting) | No needless rudder swinging on a steady course. |
+| 123 | the current pushes a stopped sub along | Currents move everything in the water. |
+| 124 | driving into the seamount runs aground and logs it | The seafloor is solid. |
+| 125 | going faster is louder, and deep water delays cavitation | Speed makes noise, and depth pressure delays propeller cavitation, as on real subs. |
+| 126 | sound path reports bearing, range, layer and travel time | The sensors get complete sound-path answers. |
+| 127 | simulation runs identically regardless of how time is chopped up | Running at 1× or 300× gives the same result. |
+| 128 | a snapshot is plain data that survives a trip through JSON | The world can be saved and restored exactly (for replays later). |
 
 ### writes-nothing (privacy)
 
 | # | Test | What it checks, in plain words |
 | --- | --- | --- |
-| 120 | no page stores or exports anything (no browser storage, cookies, downloads or clipboard) | No page in the game or the suite stores anything on your computer or offers a save or export. |
+| 129 | no page stores or exports anything (no browser storage, cookies, downloads or clipboard) | No page in the game or the suite stores anything on your computer or offers a save or export. |
 
 ## Keeping this document up to date
 

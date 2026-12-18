@@ -476,7 +476,90 @@
         border-radius: 4px;
         padding: 0 5px;
       }
-      /* ---- The Manual (Manual button or H): a large window over the game. ----
+      /* ---- The Esc menu and the keyboard pointer (main.ts, keyboard.ts) ---- */
+      #game-menu {
+        z-index: 12;
+      }
+      .gm-row {
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 10px;
+      }
+      .gm-controls {
+        margin-top: 14px;
+      }
+      .gm-controls summary {
+        cursor: pointer;
+        font-weight: 600;
+      }
+      .gm-controls table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 13px;
+      }
+      .gm-controls th,
+      .gm-controls td {
+        text-align: left;
+        padding: 3px 6px;
+        border-bottom: 1px solid var(--line);
+      }
+      .visually-hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+      }
+      /* The keyboard pointer: a crosshair that never blocks the mouse (pointer-events: none). */
+      .kb-pointer {
+        position: fixed;
+        width: 0;
+        height: 0;
+        z-index: 50;
+        pointer-events: none;
+      }
+      .kb-pointer[hidden] {
+        display: none;
+      }
+      .kb-pointer::before,
+      .kb-pointer::after {
+        content: "";
+        position: absolute;
+        background: var(--lime);
+        box-shadow: 0 0 0 1px #000;
+      }
+      .kb-pointer::before {
+        left: -14px;
+        top: -1px;
+        width: 28px;
+        height: 2px;
+      }
+      .kb-pointer::after {
+        left: -1px;
+        top: -14px;
+        width: 2px;
+        height: 28px;
+      }
+      .kb-pointer span {
+        position: absolute;
+        left: 16px;
+        top: 6px;
+        white-space: nowrap;
+        font-size: 12px;
+        background: rgba(5, 12, 14, 0.9);
+        color: var(--lime);
+        padding: 1px 5px;
+        border-radius: 4px;
+      }
+      .kb-pointer span.flip {
+        left: auto;
+        right: 16px;
+      }
+      .kb-pointer span:empty {
+        display: none;
+      }
+      /* ---- The Manual (Manual button or the Esc menu): a large window over the game. ----
          Topics are <details> elements, so they open and close without code. */
       .overlay.manual {
         z-index: 20;
@@ -1008,6 +1091,11 @@
         gap: 8px;
         align-items: center;
       }
+      /* The contact's label is a button, so it can be picked from the keyboard too. */
+      .contact .c-pick {
+        font-weight: 600;
+        min-width: 3.2em;
+      }
       .contact select {
         font: inherit;
         color: var(--ink);
@@ -1491,7 +1579,7 @@
       </div>
       <div class="bar" role="group" aria-label="Time controls">
         <span class="clock" id="clock" title="Mission time">0:00:00</span>
-        <button type="button" id="pause">Pause</button>
+        <button type="button" id="pause" title="Pause the game, or carry on">Pause</button>
         <button type="button" data-time="1" title="Real time">1×</button>
         <button type="button" data-time="4">4×</button>
         <button type="button" data-time="8">8×</button>
@@ -1500,14 +1588,14 @@
         <button
           type="button"
           id="manual-button"
-          title="Open the Manual: how to play, the real science, and how to run a submarine (keyboard: H). The game pauses while it is open."
+          title="Open the Manual: how to play, the real science, and how to run a submarine. The game pauses while it is open."
         >
           Manual
         </button>
         <button
           type="button"
           id="database-button"
-          title="Open the contact database: every vessel class and the ranges its sounds fall in (keyboard: I). The game pauses while it is open."
+          title="Open the contact database: every vessel class and the ranges its sounds fall in. The game pauses while it is open."
         >
           Database
         </button>
@@ -1669,7 +1757,7 @@
                 type="button"
                 id="mark"
                 class="primary"
-                title="Draw a line on the chart from your position along the cursor bearing (keyboard: M)"
+                title="Draw a line on the chart from your position along the cursor bearing"
               >
                 Mark bearing
               </button>
@@ -1679,7 +1767,7 @@
               <button
                 type="button"
                 id="track-new"
-                title="Put a tracker on the cursor bearing as a new contact (S-1, S-2...): it follows the trace and records its bearings (keyboard: T)"
+                title="Put a tracker on the cursor bearing as a new contact (S-1, S-2...): it follows the trace and records its bearings"
               >
                 New contact
               </button>
@@ -1694,9 +1782,16 @@
             </div>
             <div class="row" style="margin-top: 6px">
               <span
-                title="Drag sideways across the waterfall to shade a sector. The narrowband displays and the sound then listen to that whole sector instead of the cursor bearing."
+                title="Drag sideways across the waterfall (or use Start Sector at Cursor) to shade a sector. The narrowband displays and the sound then listen to that whole sector instead of the cursor bearing."
                 >Listening sector: <b id="sector-text" class="sector-text">none (drag across the waterfall)</b></span
               >
+              <button
+                type="button"
+                id="sector-at-cursor"
+                title="Shade a sector without dragging: press with the cursor on one edge, move the cursor, press again on the other edge"
+              >
+                Start Sector at Cursor
+              </button>
               <button
                 type="button"
                 id="clear-sector"
@@ -1752,11 +1847,7 @@
               Compare the lines with the contact database (<b>Database</b>, or I).
             </p>
             <div class="row" style="margin-top: 0">
-              <button
-                type="button"
-                id="nb-track-new"
-                title="Put a tracker on the trained bearing as a new contact (keyboard: T on the waterfall cursor)"
-              >
+              <button type="button" id="nb-track-new" title="Put a tracker on the trained bearing as a new contact">
                 New contact on this bearing
               </button>
             </div>
@@ -1814,7 +1905,7 @@
                       type="button"
                       id="ping"
                       class="primary"
-                      title="Send one ping (keyboard: P). Anyone listening can hear it."
+                      title="Send one ping. Anyone listening can hear it."
                     >
                       Ping
                     </button>
@@ -2122,13 +2213,11 @@
                 </div>
                 <p class="sub ordact" id="rudder-readout" aria-live="off"></p>
                 <div class="grid5" role="group" aria-label="Rudder orders">
-                  <button type="button" data-rudder="-20" title="Left 20° rudder (keyboard: A steps left)">L 20</button>
+                  <button type="button" data-rudder="-20" title="Left 20° rudder">L 20</button>
                   <button type="button" data-rudder="-10">L 10</button>
                   <button type="button" data-rudder="0" title="Amidships: rudder straight">0</button>
                   <button type="button" data-rudder="10">R 10</button>
-                  <button type="button" data-rudder="20" title="Right 20° rudder (keyboard: D steps right)">
-                    R 20
-                  </button>
+                  <button type="button" data-rudder="20" title="Right 20° rudder">R 20</button>
                 </div>
               </div>
               <div class="helmcol">
@@ -2321,13 +2410,15 @@
           the angle ordered, the white needle or pointer shows where they actually are.
         </p>
         <p class="tips">
-          Keyboard: <kbd>←</kbd> <kbd>→</kbd> course 5°, <kbd>↑</kbd> <kbd>↓</kbd> engine order, <kbd>A</kbd>
-          <kbd>D</kbd> rudder 5° left/right, <kbd>M</kbd> mark, <kbd>P</kbd> ping, <kbd>Space</kbd> pause,
-          <kbd>H</kbd> Manual, <kbd>I</kbd> contact database.
+          <b>Keyboard.</b> Every action has a key for each hand, so you can keep one hand on the keys and the other on
+          the mouse, either way round: left hand on <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> (engine order
+          and course), right hand on <kbd>I</kbd> <kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd>, or the number pad alone with
+          no mouse at all. The arrow keys still change course and engine order. <kbd>Esc</kbd> opens the menu with the
+          full list of keys (Controls).
         </p>
         <p class="tips">
-          <b>Manual.</b> Press <b>Manual</b> (<kbd>H</kbd>) at any time for how to play, the real science behind the
-          sonar, and how real crews run a submarine. The game pauses while it is open.
+          <b>Manual.</b> Press <b>Manual</b>, or pick it from the <kbd>Esc</kbd> menu, at any time for how to play, the
+          real science behind the sonar, and how real crews run a submarine. The game pauses while it is open.
         </p>
         <!-- Feedback reminder, shown at the end of every briefing. Plain text on purpose: not a link
              and no form code, so the offline game files keep making zero network connections.
@@ -2355,7 +2446,7 @@
         <div class="m-head">
           <div class="row" style="margin-top: 0; justify-content: space-between">
             <h2 id="manual-title">Manual</h2>
-            <button type="button" id="manual-close" title="Close the Manual and carry on (keyboard: Esc or H)">
+            <button type="button" id="manual-close" title="Close the Manual and carry on (keys: Esc, Num −)">
               Close
             </button>
           </div>
@@ -2382,7 +2473,7 @@
         <div class="m-head">
           <div class="row" style="margin-top: 0; justify-content: space-between">
             <h2 id="database-title">Contact database</h2>
-            <button type="button" id="database-close" title="Close the database and carry on (keyboard: Esc or I)">
+            <button type="button" id="database-close" title="Close the database and carry on (keys: Esc, Num −)">
               Close
             </button>
           </div>
@@ -2490,6 +2581,88 @@
         </div>
       </div>
     </div>
+    <!-- The Esc menu (Esc or Num −, main.ts): windows, the keyboard pointer, time, keyboard switches
+         and the Controls card (every key, built from src/game/keymap.ts). The game pauses while it is open.
+         The switches last only for this visit: the game never saves anything. -->
+    <div class="overlay" id="game-menu" role="dialog" aria-modal="true" aria-labelledby="game-menu-title" hidden>
+      <div class="card">
+        <div class="row" style="margin-top: 0; justify-content: space-between">
+          <h2 id="game-menu-title">Menu</h2>
+          <button type="button" id="gm-carry-on" title="Close the menu and carry on (keys: Esc, Num −)">
+            Carry On
+          </button>
+        </div>
+        <p class="sub">
+          The game is paused. Direction keys move between buttons; <kbd>T</kbd>, <kbd>P</kbd>, <kbd>Num 0</kbd> or
+          <kbd>Enter</kbd> presses one.
+        </p>
+        <div class="row gm-row" role="group" aria-label="Windows">
+          <button type="button" id="gm-manual">Manual</button>
+          <button type="button" id="gm-database">Contact Database</button>
+          <button type="button" id="gm-briefing">Briefing</button>
+          <button type="button" id="gm-missions">Missions</button>
+        </div>
+        <div class="row gm-row" role="group" aria-label="Time">
+          <span class="sub">Time</span>
+          <button type="button" data-gm-time="pause">Pause</button>
+          <button type="button" data-gm-time="1">1×</button>
+          <button type="button" data-gm-time="4">4×</button>
+          <button type="button" data-gm-time="8">8×</button>
+          <button type="button" data-gm-time="16">16×</button>
+        </div>
+        <div class="row gm-row" role="group" aria-label="Side panel">
+          <span class="sub">Side panel</span>
+          <button type="button" data-gm-side="chart">Chart</button>
+          <button type="button" data-gm-side="contacts">Contacts</button>
+        </div>
+        <div class="row gm-row" role="group" aria-label="Keyboard">
+          <button
+            type="button"
+            id="gm-pointer"
+            title="A crosshair moved with the direction keys that clicks with T, P or Num 0: for placing chart marks, picking echoes and pressing any button without a mouse (keys: X, comma, Num /)"
+          >
+            Keyboard Pointer
+          </button>
+          <button
+            type="button"
+            id="gm-shortcuts"
+            aria-pressed="true"
+            title="Turn every game key off except Esc, e.g. if speech-control software types letters by accident"
+          >
+            Keyboard Shortcuts: On
+          </button>
+          <button
+            type="button"
+            id="gm-repeats"
+            aria-pressed="false"
+            title="Ignore the repeats a held-down key sends: each press counts once (helps with tremors)"
+          >
+            Ignore Held Keys: Off
+          </button>
+        </div>
+        <details class="gm-controls">
+          <summary>Controls: every key</summary>
+          <p class="sub">
+            All sets work at once. Keys go by where they sit, so on other keyboard layouts press the keys in the same
+            places (US letters shown). With the keyboard pointer on, the direction keys move it and Mark clicks.
+          </p>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Action</th>
+                <th scope="col">Left hand</th>
+                <th scope="col">Right hand</th>
+                <th scope="col">Number pad</th>
+                <th scope="col">Also</th>
+              </tr>
+            </thead>
+            <tbody id="gm-controls-body"></tbody>
+          </table>
+        </details>
+      </div>
+    </div>
+    <!-- Messages from the keyboard controls, read out by screen readers (visually hidden). -->
+    <p id="kb-status" class="visually-hidden" role="status" aria-live="polite"></p>
     <!-- APP_SCRIPT -->
   </body>
 </html>

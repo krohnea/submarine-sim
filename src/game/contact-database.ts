@@ -17,7 +17,7 @@
  *
  *   `describeClass` builds the rows as plain text (tested without a
  *   browser); `DatabaseView` shows them in a window opened with the
- *   Database button or the D key. The game pauses while it is open, like
+ *   Database button or the Esc menu. The game pauses while it is open, like
  *   the Manual. Source addresses are shown as text, never as clickable
  *   links, so the offline game never connects to the internet.
  */

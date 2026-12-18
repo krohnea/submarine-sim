@@ -110,12 +110,7 @@ export class WaterfallView {
     });
     const release = (e: PointerEvent) => {
       if (pressColumn === null) return;
-      if (!dragging) {
-        // The cursor is always kept as a TRUE bearing, whichever way it's shown.
-        this.cursorBearing = this.trueBearingOfColumn(this.columnAt(e.offsetX));
-        this.onCursor(this.cursorBearing);
-        this.draw();
-      }
+      if (!dragging) this.pressAt(e.offsetX);
       pressColumn = null;
       dragging = false;
     };
@@ -124,6 +119,21 @@ export class WaterfallView {
       pressColumn = null;
       dragging = false;
     });
+  }
+  /**
+   * A click (no drag) at a point across the waterfall (canvas pixels) moves
+   * the cursor there. Mouse and keyboard pointer (keyboard.ts) both use it.
+   * The cursor is always kept as a TRUE bearing, whichever way it's shown.
+   */
+  pressAt(x: number): void {
+    this.setCursor(this.trueBearingOfColumn(this.columnAt(x)));
+  }
+
+  /** Put the cursor on a true bearing (whole degrees) and tell the game. Used by the sonar cursor keys too. */
+  setCursor(bearingDeg: number): void {
+    this.cursorBearing = ((Math.round(bearingDeg) % 360) + 360) % 360;
+    this.onCursor(this.cursorBearing);
+    this.draw();
   }
 
   /** Display column (0-359) under a horizontal pixel position. */

@@ -35,7 +35,7 @@ You command a submarine you can never see from outside. Everything you know come
 
 - Pick a mission from the **Missions** menu. Its briefing tells you the goal, the area and any special advice.
 - Press **Take command** to start. You can reread the briefing any time with **Briefing**.
-- Open this **Manual** any time with the Manual button or the **H** key. The game pauses while it's open and carries on when you close it.
+- Open this **Manual** any time with the Manual button or from the **Esc** menu. The game pauses while it's open and carries on when you close it.
 - Opening **Missions** mid-mission is safe: **Back to your mission** (or Esc, or a click outside the menu) returns you to it. Picking a mission while one is under way asks you to click it twice, because it throws away the mission you're in.
 - To stop and see what was really there, open **Briefing** and press **Give up and debrief** (twice, to be sure).
 
@@ -64,15 +64,15 @@ Warnings appear at the end of the strip: **AGROUND**, and map-edge warnings 2 km
 
 ### Helm: course and rudder
 
-- **Order a course** with the buttons (−10°, −1°, +1°, +10°) or the left and right arrow keys (5° a press). The autopilot steers to it and holds it.
-- **Take the rudder yourself** by clicking or dragging the rudder dial, or with L 20, L 10, 0, R 10, R 20, or the A and D keys (5° a press). The ship then turns until you order something else.
+- **Order a course** with the buttons (−10°, −1°, +1°, +10°) or the keys A and D, J and L, Num 4 and Num 6, or the left and right arrows (5° a press). The autopilot steers to it and holds it.
+- **Take the rudder yourself** by clicking or dragging the rudder dial, or with L 20, L 10, 0, R 10, R 20, or the keys Z and C, or M and . (5° a press). The ship then turns until you order something else.
 - **Hold current course** hands steering back to the autopilot on the heading you're on now.
 - The rudder takes time to swing: 2.5° a second, so from 30° one side to 30° the other takes about 24 s. The lime mark is the order; the white needle is where the rudder really is.
 - The rudder only works while you're moving. The faster you go, the harder it bites.
 
 ### Helm: speed, depth and planes
 
-- **Engine order:** Stop, ⅓ (4 kn), ⅔ (8 kn), Std (12 kn), Full (18 kn), Flank (25 kn). Up and down arrow keys step through them. The ship takes time to speed up and slow down.
+- **Engine order:** Stop, ⅓ (4 kn), ⅔ (8 kn), Std (12 kn), Full (18 kn), Flank (25 kn). The keys W and S, I and K, Num 8 and Num 2, or the up and down arrows step through them. The ship takes time to speed up and slow down.
 - **Order a depth** (50, 100, 150, 250 m, or ±10 m) and the autopilot works the planes to reach and hold it. **Hold current depth** keeps the depth you're at.
 - **Work the planes yourself** with the planes lever: up to rise, down to dive. They swing at 2.5° a second, like the rudder.
 - Planes need speed to work. At a stop, only slow ballast changes move you up or down.
@@ -88,10 +88,10 @@ Warnings appear at the end of the strip: **AGROUND**, and map-edge warnings 2 km
 
 ### Passive sonar: cursor, marks and listening sector
 
-- **Click a streak** to put the cursor on it. The cursor bearing shows below the waterfall.
-- **Mark bearing** (or M) draws a line on the chart from your estimated position along the cursor bearing. **Undo mark** removes the last one.
-- **New contact** (or T) puts a tracker on the cursor bearing and logs it as a new contact (S-1, S-2...). See _Contacts: your contact log_.
-- **Drag sideways** across the waterfall to shade a listening sector (up to 120°). The sound and the narrowband displays then listen to that whole sector. A wider sector hears more contacts but each one stands out less. **Clear sector** goes back to the cursor.
+- **Click a streak** to put the cursor on it, or move the cursor 1° at a time with Q and E, U and O, or Num 7 and Num 1. The cursor bearing shows below the waterfall.
+- **Mark bearing** (or T, P, Num 0) draws a line on the chart from your estimated position along the cursor bearing. **Undo mark** removes the last one.
+- **New contact** (or B, N, Num Enter) puts a tracker on the cursor bearing and logs it as a new contact (S-1, S-2...). See _Contacts: your contact log_.
+- **Drag sideways** across the waterfall to shade a listening sector (up to 120°). The sound and the narrowband displays then listen to that whole sector. A wider sector hears more contacts but each one stands out less. **Clear sector** goes back to the cursor. Without dragging: put the cursor on one edge, press **Start Sector at Cursor**, move the cursor to the other edge and press it again.
 
 ### Active sonar: the scope
 
@@ -195,23 +195,42 @@ When you find the target, or give up from the **Briefing**, the Debrief shows wh
 
 ### Time controls
 
-- **Pause** (or Space) freezes the game. The clock shows mission time: note it whenever you change course or speed, or mark a bearing, because dead reckoning and range-finding both depend on knowing when things happened.
+- **Pause** (or Space, Num .) freezes the game. The clock shows mission time: note it whenever you change course or speed, or mark a bearing, because dead reckoning and range-finding both depend on knowing when things happened.
 - **1×, 4×, 8×, 16×** speed up time for long transits. Slow down again when something interesting appears: at 16× a contact can cross the waterfall before you notice it.
 
 ### Keyboard
 
-| Key   | Action                                      |
-| ----- | ------------------------------------------- |
-| ← →   | Course 5° left or right                     |
-| ↑ ↓   | Engine order up or down                     |
-| A, D  | Rudder 5° left or right                     |
-| M     | Mark bearing                                |
-| P     | Ping                                        |
-| Space | Pause                                       |
-| T     | New contact on the cursor bearing           |
-| H     | Open or close the Manual                    |
-| I     | Open or close the Database                  |
-| Esc   | Close the Manual, Database or Missions menu |
+**Every action has a key for each hand and on the number pad; Esc opens the menu.**
+
+All the key sets work at once, so there's nothing to set up. Keep your left hand on W A S D and the mouse in your right, or your right hand on I J K L and the mouse in your left, or play from the number pad alone. Keys go by where they sit on the keyboard: on a French, German or other layout, press the keys in the same places (US letters shown). **Esc** opens a menu with this same list (Controls).
+
+| Action                              | Left hand | Right hand | Number pad | Also           |
+| ----------------------------------- | --------- | ---------- | ---------- | -------------- |
+| Engine Order Up / Down              | W / S     | I / K      | Num 8 / 2  | ↑ / ↓          |
+| Course 5° Left / Right              | A / D     | J / L      | Num 4 / 6  | ← / →          |
+| Depth Order 10 m Shallower / Deeper | R / F     | Y / H      | Num 9 / 3  | Page Up / Down |
+| Sonar Cursor 1° Left / Right        | Q / E     | U / O      | Num 7 / 1  |                |
+| Rudder 5° Left / Right              | Z / C     | M / .      |            |                |
+| Keyboard Pointer On/Off             | X         | ,          | Num /      |                |
+| Ping                                | G         | ;          | Num 5      |                |
+| Mark Bearing                        | T         | P          | Num 0      |                |
+| New Contact on the Sonar Cursor     | B         | N          | Num Enter  |                |
+| Next Display Tab                    | V         | /          | Num +      |                |
+| Display Tabs 1 to 7                 |           |            |            | 1 to 7         |
+| Pause / Carry On                    |           |            | Num .      | Space          |
+| Menu / Close a Window               |           |            | Num −      | Esc            |
+
+### One-handed and keyboard-only play
+
+**The whole game works from the keyboard alone, with one hand.**
+
+- **No mouse needed.** In a window (Briefing, Missions, Manual, Database, the Esc menu, Debrief), the direction keys move between its buttons and **T**, **P** or **Num 0** presses the one picked. Tab and Enter work as on any web page.
+- **The keyboard pointer** (X, comma or Num /) is a crosshair for everything a mouse click does: place chart marks and the report pin, pick an echo on the scope, set the narrowband frequency cursor, press any button. The direction keys move it (hold for faster), **T**, **P** or **Num 0** clicks, **Esc** puts it away.
+- **Nothing needs two keys at once, a key held down, or quick timing.** Holding a key only repeats a step you could press again. Pause, or slow time down, whenever you need to.
+- **Keyboard Shortcuts: Off** (Esc menu) turns every game key off except Esc, for speech-control software that might "type" letters by accident.
+- **Ignore Held Keys: On** (Esc menu) counts each press once however long it's held, which helps with tremors.
+- These switches last until you close the tab: the game saves nothing on your computer.
+- Number pad keys work with Num Lock on or off. On a laptop without one, use the left- or right-hand set.
 
 ### The operating area
 

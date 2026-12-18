@@ -50,15 +50,18 @@ export class ScopeView {
     this.imageCtx = this.image.getContext("2d")!;
     this.pixels = this.imageCtx.createImageData(IMAGE_SIZE, IMAGE_SIZE);
     this.surface = trackCanvasSize(canvas, () => this.draw());
-    canvas.addEventListener("pointerdown", (e) => {
-      const { cx, cy, radius } = this.geometry();
-      const dx = e.offsetX - cx;
-      const dy = cy - e.offsetY;
-      const range = (Math.hypot(dx, dy) / radius) * this.displayRange();
-      if (range > this.displayRange()) return;
-      this.cursor = { bearingDeg: normalizeHeading((Math.atan2(dx, dy) * 180) / Math.PI), rangeMetres: range };
-      this.onCursor(this.cursor);
-    });
+    canvas.addEventListener("pointerdown", (e) => this.pressAt(e.offsetX, e.offsetY));
+  }
+
+  /** A click at a point on the scope (canvas pixels) puts the cursor there. Mouse and keyboard pointer both use it. */
+  pressAt(x: number, y: number): void {
+    const { cx, cy, radius } = this.geometry();
+    const dx = x - cx;
+    const dy = cy - y;
+    const range = (Math.hypot(dx, dy) / radius) * this.displayRange();
+    if (range > this.displayRange()) return;
+    this.cursor = { bearingDeg: normalizeHeading((Math.atan2(dx, dy) * 180) / Math.PI), rangeMetres: range };
+    this.onCursor(this.cursor);
   }
 
   /** Forget the old picture (new game). */
