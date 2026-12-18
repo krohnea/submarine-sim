@@ -6,7 +6,8 @@
  *   chart: colour by depth (pale = shallow, dark = deep), gentle hill shading
  *   so slopes are readable, and contour lines every 100 m (darker every
  *   500 m). Used by the developer debug map and by the player's chart.
- *   The picture is drawn once and reused, because the seafloor never moves.
+ *   The picture is drawn once and reused, because the seafloor never moves
+ *   (and redrawn when the player switches between dark and light mode).
  */
 
 import type { Terrain } from "../world/index.ts";
@@ -19,6 +20,8 @@ export interface BathymetryOptions {
   showBottomType?: boolean;
   /** 1 = full colour; lower values dim the chart so overlays stand out. */
   brightness?: number;
+  /** Depth colours to use (default: DEPTH_STOPS in palette.ts). Light mode passes paper-chart colours. */
+  depthStops?: Parameters<typeof depthColor>[2];
 }
 
 export function renderBathymetry(canvas: HTMLCanvasElement, terrain: Terrain, options: BathymetryOptions): void {
@@ -40,7 +43,7 @@ export function renderBathymetry(canvas: HTMLCanvasElement, terrain: Terrain, op
     for (let px = 0; px < n; px++) {
       const i = py * n + px;
       const depth = depths[i];
-      let [r, g, b] = depthColor(depth, terrain.maxDepth);
+      let [r, g, b] = depthColor(depth, terrain.maxDepth, options.depthStops);
       if (options.showBottomType) {
         const [br, bg, bb] = BOTTOM_COLORS[terrain.bottomTypeAt(worldX(px), worldY(py))];
         const shade = 1 - (depth / terrain.maxDepth) * 0.55;

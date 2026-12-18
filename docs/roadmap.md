@@ -116,6 +116,16 @@ Inside every milestone, items are sorted into three groups (decided 2026-12-15):
 
 - Later patch: player remapping of keys, for one visit, with a controls code to type back in next time (nothing saved to the browser).
 
+## Between M4 and M5: Dark and light mode (v0.4.3, released)
+
+**Gameplay updates**
+
+- Light mode: "Start in Light Mode" under Take command in the briefing (switchable mid-mission from Briefing). Panels, buttons, charts, Plot and Debrief turn light with a paper-chart look; sonar screens and instrument faces stay dark, as on real consoles. Every visit starts dark and nothing is saved. Colours checked against WCAG 2.2 AA contrast.
+
+**Patches**
+
+- To discuss: in dark mode, chart lines are hard to see over the palest shallow water (below the 3:1 contrast guideline; true before light mode too).
+
 ## M5 Ocean environment
 
 **Gameplay updates**

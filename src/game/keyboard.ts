@@ -120,7 +120,8 @@ export class KeyboardControls {
   constructor(hooks: KeyboardHooks) {
     this.hooks = hooks;
     this.crosshair = document.createElement("div");
-    this.crosshair.className = "kb-pointer";
+    // "console": keeps its bright lime and dark label in light mode too, so it shows over every screen.
+    this.crosshair.className = "kb-pointer console";
     this.crosshair.hidden = true;
     this.crosshair.setAttribute("aria-hidden", "true");
     this.label = document.createElement("span");

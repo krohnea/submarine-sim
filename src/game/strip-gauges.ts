@@ -27,6 +27,10 @@ import { normalizeHeading } from "../world/index.ts";
 export const UNDER_KEEL_CAUTION_M = 50;
 export const UNDER_KEEL_DANGER_M = 20;
 /**
+ * The bars and the mini-dial are instrument faces: they keep their dark
+ * colours in light mode too (class "console" in index.html, COLORS-style
+ * fixed colours on the canvas), like real gauges.
+ *
  * Own-noise scale ends (dB re 1 µPa at 1 m, broadband) and colour change
  * points, fitted to our sub (vessel.ts): about 100 dB stopped, 107 at 4 kn,
  * 122 at 8 kn, 131 at 12 kn deep, 151-167 when cavitating. If the noise
@@ -101,11 +105,11 @@ export function setWaterColumnBar(
 
 /** Colour for the under-keel bar. */
 export const underKeelColour = (metres: number) =>
-  metres < UNDER_KEEL_DANGER_M ? "var(--coral)" : metres < UNDER_KEEL_CAUTION_M ? "#ffc457" : "var(--teal)";
+  metres < UNDER_KEEL_DANGER_M ? "var(--coral)" : metres < UNDER_KEEL_CAUTION_M ? "var(--amber)" : "var(--teal)";
 
 /** Colour for the own-noise bar. */
 export const noiseColour = (db: number) =>
-  db >= NOISE_SCALE.dangerDb ? "var(--coral)" : db >= NOISE_SCALE.cautionDb ? "#ffc457" : "var(--teal)";
+  db >= NOISE_SCALE.dangerDb ? "var(--coral)" : db >= NOISE_SCALE.cautionDb ? "var(--amber)" : "var(--teal)";
 /** How full the own-noise bar is (0-1). */
 export const noiseFraction = (db: number) => (db - NOISE_SCALE.quietDb) / (NOISE_SCALE.loudDb - NOISE_SCALE.quietDb);
 

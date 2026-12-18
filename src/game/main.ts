@@ -34,6 +34,10 @@
  *      Briefing button shows the current mission's briefing again. The
  *      contact database (contact-database.ts): Database button or the Esc
  *      menu; it pauses the game too.
+ *   8. Dark and light mode (src/ui/theme.ts): every visit starts dark. The
+ *      Briefing has a "Start in Light Mode" box under Take command (it reads
+ *      "Light Mode" once the mission is under way); ticking it switches at
+ *      once. The choice lasts until the tab is closed and is never saved.
  *   Warnings on the panel: running aground, and nearing the edge of the
  *   operating area (see map-edge.ts).
  *
@@ -61,6 +65,7 @@ import {
   tideHeight,
   tideTrend,
 } from "../world/index.ts";
+import { currentTheme, setTheme } from "../ui/theme.ts";
 import { ChartView } from "./chart-view.ts";
 import { CompassView } from "./compass-view.ts";
 import { FathometerView } from "./fathometer-view.ts";
@@ -202,6 +207,8 @@ function startMission(definition: MissionDefinition): void {
 function showBriefing(): void {
   const running = game.mission.state === "running";
   byId("start").textContent = running ? "Carry on" : "Take command";
+  setText("light-mode-label", running ? "Light Mode" : "Start in Light Mode");
+  byId<HTMLInputElement>("light-mode").checked = currentTheme() === "light";
   const giveUp = byId<HTMLButtonElement>("give-up");
   giveUp.hidden = !running;
   giveUp.textContent = "Give up and debrief";
@@ -277,6 +284,10 @@ byId("start").addEventListener("click", () => {
   showOverlay(null);
 });
 byId("help").addEventListener("click", () => showBriefing());
+// Dark/light mode: switches the moment the box is ticked or cleared, so the Briefing itself previews it.
+byId<HTMLInputElement>("light-mode").addEventListener("change", (e) =>
+  setTheme((e.target as HTMLInputElement).checked ? "light" : "dark"),
+);
 // The Manual (same in every mission); the game pauses while it is open.
 const manual = new ManualView();
 // The contact database (Database button, or the Esc menu); the game pauses while it is open too.
