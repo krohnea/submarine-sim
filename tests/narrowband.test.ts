@@ -39,8 +39,13 @@ test("LOFAR shows the enemy's 60 Hz generator and 210 Hz pump when trained on it
   const line = game.narrowband.sample(bearing);
   const [hz60, db60] = peak(line.lofar, NARROWBAND.lofarBinHz, 55, 65);
   const [hz210, db210] = peak(line.lofar, NARROWBAND.lofarBinHz, 200, 220);
+  // This particular enemy's pump pitch was picked from its class range (204-216 Hz).
+  const pumpHz = game.world.getVessel("enemy").noise.machineryTonals.find((t) => t.label === "coolant pump")!.hz;
   assert.ok(Math.abs(hz60 - 60) <= 0.5 && db60 > 6, `60 Hz line: ${hz60} Hz, ${db60.toFixed(1)} dB`);
-  assert.ok(Math.abs(hz210 - 210) <= 1 && db210 > 3, `210 Hz line: ${hz210} Hz, ${db210.toFixed(1)} dB`);
+  assert.ok(
+    Math.abs(hz210 - pumpHz) <= 1 && db210 > 3,
+    `pump line: ${hz210} Hz (ship's pump ${pumpHz} Hz), ${db210.toFixed(1)} dB`,
+  );
 });
 
 test("trained on an empty bearing, nothing stands out", () => {

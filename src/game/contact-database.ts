@@ -1,0 +1,160 @@
+/**
+ * contact-database.ts — the in-game contact database: a reference book of
+ * vessel classes and the ranges their sounds fall in.
+ *
+ * Plain-language summary:
+ *   Real sonar crews identify a contact by comparing what they measure
+ *   with a reference library of known ship types. This window does the
+ *   same with the game's vessel classes (src/world/vessel-classes.ts). For
+ *   each class it lists RANGES, not single numbers, because every ship in a
+ *   class is a little different:
+ *     - LOFAR lines: machinery hums (generators, pumps, engines), in hertz
+ *     - DEMON: shaft rate and blade rate at the class's usual speeds, and
+ *       the blade count (blade rate / shaft rate)
+ *     - whether the class has one shaft or two, and fixed or variable pitch
+ *     - whether it can run quiet (some lines can disappear)
+ *   The player checks which class all their measurements fit.
+ *
+ *   `describeClass` builds the rows as plain text (tested without a
+ *   browser); `DatabaseView` shows them in a window opened with the
+ *   Database button or the D key. The game pauses while it is open, like
+ *   the Manual. Source addresses are shown as text, never as clickable
+ *   links, so the offline game never connects to the internet.
+ */
+
+import { VESSEL_CLASSES, type Range, type VesselClass } from "../world/index.ts";
+
+/** One line of the database card: a label and its value, as text. */
+export interface DatabaseRow {
+  label: string;
+  value: string;
+}
+
+/** Format a range: "60 Hz" if fixed, "204-216 Hz" otherwise. */
+function rangeText(r: Range, digits: number, unit: string): string {
+  const a = r.min.toFixed(digits);
+  const b = r.max.toFixed(digits);
+  return a === b ? `${a} ${unit}` : `${a}-${b} ${unit}`;
+}
+
+/** Shaft turns per second over the class's usual speeds (with the second shaft's offset). */
+export function shaftRateRangeHz(cls: VesselClass): Range {
+  const s = cls.shaftSpeed;
+  const base =
+    s.kind === "constant"
+      ? { min: s.rpm.min / 60, max: s.rpm.max / 60 }
+      : {
+          min: (s.rpmPerKnot.min * cls.typicalSpeedKnots.min) / 60,
+          max: (s.rpmPerKnot.max * cls.typicalSpeedKnots.max) / 60,
+        };
+  const extra = cls.shafts === 2 ? (cls.secondShaftOffset?.max ?? 0) : 0;
+  return { min: base.min, max: base.max * (1 + extra) };
+}
+
+/** The database rows for one class, in the order shown. */
+export function describeClass(cls: VesselClass): DatabaseRow[] {
+  const shaft = shaftRateRangeHz(cls);
+  const blade = { min: shaft.min * cls.propellerBlades, max: shaft.max * cls.propellerBlades };
+  const rows: DatabaseRow[] = [
+    { label: "Usual speed", value: rangeText(cls.typicalSpeedKnots, 0, "kn") },
+    {
+      label: "Propellers",
+      value:
+        (cls.shafts === 2 ? "Two shafts" : "One shaft") +
+        `, ${cls.propellerBlades} blades, ` +
+        (cls.shaftSpeed.kind === "constant"
+          ? "variable pitch at a constant shaft rate (shaft line does not move with speed)"
+          : "fixed pitch (shaft line moves with speed)"),
+    },
+    {
+      label: "DEMON shaft rate",
+      value:
+        rangeText(shaft, 2, "Hz") +
+        (cls.shafts === 2 ? " (two close lines; the gap is easiest to see at twice the blade rate)" : ""),
+    },
+    { label: "DEMON blade rate", value: rangeText(blade, 1, "Hz") },
+  ];
+  if (cls.directDriveCylinders) {
+    const n = cls.directDriveCylinders;
+    rows.push({
+      label: "Engine firing",
+      value: `${rangeText({ min: shaft.min * n, max: shaft.max * n }, 1, "Hz")} (diesel bolted to the shaft: ${n} x shaft rate)`,
+    });
+  }
+  for (const t of cls.machineryTonals) {
+    rows.push({
+      label: "LOFAR line",
+      value: `${rangeText(t.hz, 1, "Hz")}: ${t.label}${t.securable ? " (stops when running quiet)" : ""}`,
+    });
+  }
+  rows.push({
+    label: "Quiet state",
+    value:
+      cls.quietFloorReductionDb > 0
+        ? `Yes: secures machinery, hiss about ${cls.quietFloorReductionDb} dB lower when slow`
+        : "No",
+  });
+  rows.push({ label: "Sources", value: cls.sources.map((s) => `${s.label} (${s.url})`).join("; ") });
+  return rows;
+}
+
+/** Escape text for HTML. */
+function esc(text: string): string {
+  return text.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+}
+
+/** The whole database as HTML: one card per class. */
+export function databaseHtml(classes: readonly VesselClass[] = VESSEL_CLASSES): string {
+  return classes
+    .map(
+      (cls) =>
+        `<section class="db-class" data-class="${esc(cls.id)}"><h3>${esc(cls.name)}</h3>` +
+        `<p class="sub">${esc(cls.description)}</p><table><tbody>` +
+        describeClass(cls)
+          .map((r) => `<tr><th scope="row">${esc(r.label)}</th><td>${esc(r.value)}</td></tr>`)
+          .join("") +
+        `</tbody></table></section>`,
+    )
+    .join("");
+}
+
+/** The database window: open, close, and fill it once. */
+export class DatabaseView {
+  private readonly overlay: HTMLElement;
+  private returnFocus: HTMLElement | null = null;
+
+  constructor(root: Document = document) {
+    const byId = (id: string) => {
+      const el = root.getElementById(id);
+      if (!el) throw new Error(`Database: missing #${id}`);
+      return el;
+    };
+    this.overlay = byId("database");
+    byId("database-body").innerHTML = databaseHtml();
+    byId("database-button").addEventListener("click", () => this.open());
+    byId("database-close").addEventListener("click", () => this.close());
+    this.overlay.addEventListener("click", (e) => {
+      if (e.target === this.overlay) this.close();
+    });
+  }
+
+  isOpen(): boolean {
+    return !this.overlay.hidden;
+  }
+
+  open(): void {
+    this.returnFocus = document.activeElement as HTMLElement | null;
+    this.overlay.hidden = false;
+    (this.overlay.querySelector("#database-close") as HTMLElement | null)?.focus();
+  }
+
+  close(): void {
+    this.overlay.hidden = true;
+    this.returnFocus?.focus();
+  }
+
+  toggle(): void {
+    if (this.isOpen()) this.close();
+    else this.open();
+  }
+}

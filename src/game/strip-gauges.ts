@@ -10,8 +10,12 @@
  *       lime tick = angle ordered).
  *     - Speed: a bar from stop to flank (white = actual, lime tick = ordered).
  *     - Planes: a short upright bar from level, up = rise, down = dive.
- *     - Under keel: a bar of water under you, turning amber then coral as it
- *       gets shallow (empty when the fathometer is off).
+ *     - Depth box: a bar for the whole water column, surface (left) to the
+ *       seafloor the fathometer measures (right). White = your depth (hull
+ *       centre); the coloured part at the right end = water under the keel,
+ *       teal, then amber, then coral as it gets shallow; the small dark gap
+ *       between is the lower half of your hull. Empty while the fathometer
+ *       is off, because then the seafloor depth isn't known.
  *     - Own noise: a bar from quiet to loud, teal, then amber, then coral.
  *   The bars are plain page elements (styled in index.html, class "mini");
  *   only the compass dial is drawn on a canvas.
@@ -22,8 +26,6 @@ import { normalizeHeading } from "../world/index.ts";
 /** Under-keel depths (m) where the bar turns amber and then coral. */
 export const UNDER_KEEL_CAUTION_M = 50;
 export const UNDER_KEEL_DANGER_M = 20;
-/** The under-keel bar is full at this much water (m). */
-const UNDER_KEEL_FULL_M = 200;
 /**
  * Own-noise scale ends (dB re 1 µPa at 1 m, broadband) and colour change
  * points, fitted to our sub (vessel.ts): about 100 dB stopped, 107 at 4 kn,
@@ -73,11 +75,33 @@ function setTick(bar: HTMLElement, at: number | null): void {
   else tick.style.left = percent(at);
 }
 
+/**
+ * The Depth box's water-column bar (see the summary at the top). `underKeel`
+ * is null while the fathometer is off: the bar is then left empty.
+ */
+export function setWaterColumnBar(
+  bar: HTMLElement,
+  hullDepth: number,
+  keelDepth: number,
+  underKeel: number | null,
+): void {
+  const fill = bar.querySelector<HTMLElement>(".fill")!;
+  const water = bar.querySelector<HTMLElement>(".underkeel-fill")!;
+  if (underKeel === null) {
+    fill.style.width = "0";
+    water.style.width = "0";
+    return;
+  }
+  const bottom = Math.max(1, keelDepth + underKeel);
+  fill.style.left = "0";
+  fill.style.width = percent(hullDepth / bottom);
+  water.style.width = percent(underKeel / bottom);
+  water.style.background = underKeelColour(underKeel);
+}
+
 /** Colour for the under-keel bar. */
 export const underKeelColour = (metres: number) =>
   metres < UNDER_KEEL_DANGER_M ? "var(--coral)" : metres < UNDER_KEEL_CAUTION_M ? "#ffc457" : "var(--teal)";
-/** How full the under-keel bar is (0-1). */
-export const underKeelFraction = (metres: number) => metres / UNDER_KEEL_FULL_M;
 
 /** Colour for the own-noise bar. */
 export const noiseColour = (db: number) =>

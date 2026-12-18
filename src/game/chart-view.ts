@@ -12,19 +12,29 @@
  *     - the cursor bearing as a faint dashed line from your current estimate
  *     - your report pin, and earlier reports that didn't find anything
  *     - the mission's search area, if it has one (dashed box)
- *   Clicking the chart moves the report pin.
+ *     - your contacts (S-1, S-2...): the latest bearing line from the
+ *       contact log, and, once you have a solution, where that solution
+ *       puts the contact now, with a short line for its course and speed
+ *       (dotted while the solution is weak, solid once it is good)
+ *     - your hand-plotted marks and search areas (plot-marks.ts)
+ *   Clicking the chart does what the chosen chart tool says: move the
+ *   report pin (the default), plot a mark, add a search-area corner, move
+ *   or erase a mark.
  *
  *   The page has two charts on the same data: a small one always in view,
  *   and a detailed one on the Chart tab (finer grid, labelled bearing
- *   lines, sharper depth shading). They share the pin and the cursor line
- *   (ChartMarks), so a pin dropped on either shows on both.
+ *   lines, sharper depth shading). They share the pin, the cursor line and
+ *   the hand-plotted marks (ChartMarks), so anything put on either shows on
+ *   both.
  */
 
 import { degToRad } from "../world/index.ts";
 import { renderBathymetry } from "../ui/bathymetry.ts";
 import { trackCanvasSize, type SizedCanvas } from "../ui/canvas.ts";
 import { COLORS } from "../ui/palette.ts";
+import { fitScore, legCount, ownAt, solutionPosition, type Contact } from "./contacts.ts";
 import type { Game } from "./game.ts";
+import { applyTool, drawPlotMarks, emptyPlotState, type PlotState } from "./plot-marks.ts";
 
 const LINE_LENGTH_METRES = 40_000;
 
@@ -34,6 +44,18 @@ export interface ChartMarks {
   pin: { x: number; y: number } | null;
   /** Bearing cursor from the waterfall, drawn as a preview line. */
   cursorBearing: number | null;
+  /** Hand-plotted marks, search areas and the chosen chart tool. */
+  plot: PlotState;
+  /** The contact picked in the contact log (drawn brighter), by label. */
+  selectedContact: string | null;
+}
+
+/** A solution counts as good (drawn solid) when it fits within this many degrees, over two or more legs. */
+export const GOOD_FIT_DEG = 1.5;
+
+/** Is this contact's solution good enough to draw solid? */
+export function solutionIsGood(c: Contact): boolean {
+  return c.solution !== null && fitScore(c, c.solution) <= GOOD_FIT_DEG && legCount(c) >= 2;
 }
 
 export class ChartView {
@@ -41,6 +63,8 @@ export class ChartView {
   readonly marks: ChartMarks;
   /** Called after the player clicks to move the pin. */
   onPin: () => void = () => {};
+  /** Called after a click changed the hand-plotted marks. */
+  onPlot: () => void = () => {};
   private readonly detailed: boolean;
   private readonly surface: SizedCanvas;
   private readonly chart = document.createElement("canvas");
@@ -52,13 +76,21 @@ export class ChartView {
   constructor(canvas: HTMLCanvasElement, game: Game, options: { detailed?: boolean; marks?: ChartMarks } = {}) {
     this.game = game;
     this.detailed = options.detailed ?? false;
-    this.marks = options.marks ?? { pin: null, cursorBearing: null };
+    this.marks = options.marks ?? { pin: null, cursorBearing: null, plot: emptyPlotState(), selectedContact: null };
     this.renderChart();
     this.surface = trackCanvasSize(canvas, () => this.draw());
     canvas.addEventListener("pointerdown", (e) => {
       const size = this.game.world.terrain.sizeMetres;
-      this.marks.pin = { x: (e.offsetX / this.surface.width) * size, y: (1 - e.offsetY / this.surface.height) * size };
-      this.onPin();
+      const x = (e.offsetX / this.surface.width) * size;
+      const y = (1 - e.offsetY / this.surface.height) * size;
+      // Marks within 12 screen pixels of the click can be picked up or erased.
+      const pickMetres = (12 / this.surface.width) * size;
+      if (applyTool(this.marks.plot, x, y, this.game.world.timeSeconds, pickMetres)) {
+        this.onPlot();
+      } else {
+        this.marks.pin = { x, y };
+        this.onPin();
+      }
       this.draw();
     });
   }
@@ -81,6 +113,10 @@ export class ChartView {
     this.game = game;
     this.marks.pin = null;
     this.marks.cursorBearing = null;
+    // A new mission starts with a clean plot (keep the chosen tool).
+    const tool = this.marks.plot.tool;
+    this.marks.plot = { ...emptyPlotState(), tool };
+    this.marks.selectedContact = null;
     this.renderChart();
     this.draw();
   }
@@ -179,6 +215,12 @@ export class ChartView {
       }
     });
 
+    // Hand-plotted marks and search areas.
+    drawPlotMarks(ctx, this.marks.plot, (x, y) => this.toScreen(x, y), this.detailed);
+
+    // Contacts from the contact log.
+    for (const c of this.game.contacts.contacts) this.drawContact(c);
+
     // Cursor preview line.
     if (this.cursorBearing !== null) {
       ctx.strokeStyle = "rgba(200, 230, 111, 0.4)";
@@ -240,5 +282,53 @@ export class ChartView {
       ctx.stroke();
       ctx.lineWidth = 1;
     }
+  }
+
+  /**
+   * One contact: its latest bearing line (from where you thought you were
+   * when you heard it), its label, and its solution if it has one.
+   */
+  private drawContact(c: Contact): void {
+    const last = c.bearings.at(-1);
+    if (!last) return;
+    const { ctx } = this.surface;
+    const selected = this.marks.selectedContact === c.label;
+    const colour = selected ? "rgba(111, 211, 193, 1)" : "rgba(111, 211, 193, 0.6)";
+    ctx.save();
+    ctx.strokeStyle = colour;
+    ctx.fillStyle = colour;
+    ctx.lineWidth = selected ? 2 : 1.2;
+    ctx.setLineDash(c.tracking ? [] : [2, 4]);
+    this.line(last.ownX, last.ownY, last.bearingDeg);
+    ctx.setLineDash([]);
+    ctx.font = `${selected ? "bold " : ""}11px 'IBM Plex Sans', system-ui, sans-serif`;
+    // Label the line 2 km out (or at its solution position, below).
+    const b = degToRad(last.bearingDeg);
+    let [lx, ly] = this.toScreen(last.ownX + Math.sin(b) * 2_000, last.ownY + Math.cos(b) * 2_000);
+    if (c.solution) {
+      const now = this.game.world.timeSeconds;
+      const p = solutionPosition(c.solution, ownAt(c, c.solution.timeSeconds), now);
+      const [sx, sy] = this.toScreen(p.x, p.y);
+      const good = solutionIsGood(c);
+      ctx.setLineDash(good ? [] : [2, 3]);
+      ctx.beginPath();
+      ctx.arc(sx, sy, 6, 0, Math.PI * 2);
+      ctx.stroke();
+      // Course and speed: where it will be in 6 minutes.
+      const ahead = solutionPosition(c.solution, ownAt(c, c.solution.timeSeconds), now + 360);
+      const [ax, ay] = this.toScreen(ahead.x, ahead.y);
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(ax, ay);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      [lx, ly] = [sx, sy];
+    }
+    // Keep the label on the chart.
+    const { width, height } = this.surface;
+    lx = Math.min(width - 30, Math.max(4, lx + 8));
+    ly = Math.min(height - 4, Math.max(12, ly - 6));
+    ctx.fillText(c.label, lx, ly);
+    ctx.restore();
   }
 }

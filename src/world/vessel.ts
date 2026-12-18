@@ -81,8 +81,11 @@ export interface NoiseProfile {
   /** Propeller blade count and shaft turns per minute per knot of speed. */
   propellerBlades: number;
   shaftRpmPerKnot: number;
-  /** Fixed-pitch machinery hums (pumps, generators). */
-  machineryTonals: { hz: number; levelDb: number; label: string }[];
+  /**
+   * Fixed-pitch machinery hums (pumps, generators). `securable` ones are
+   * switched off when the vessel runs quiet (see Vessel.quiet).
+   */
+  machineryTonals: { hz: number; levelDb: number; label: string; securable?: boolean }[];
   /**
    * For a diesel engine bolted straight to the propeller shaft (as on most
    * big merchant ships), the engine's firing hum is locked to shaft speed:
@@ -90,6 +93,20 @@ export interface NoiseProfile {
    * Leave out for engines that run at a fixed speed.
    */
   directDriveCylinders?: number;
+  /**
+   * One entry per propeller shaft: how fast each turns compared with the
+   * first (twin-shaft ships: e.g. [1, 1.012]). Leave out for one shaft.
+   */
+  shaftRpmRatios?: number[];
+  /**
+   * Controllable-pitch propellers often turn at one constant shaft speed
+   * whatever the ship's speed (the blades twist instead). If set, the shaft
+   * turns at this many rpm whenever the vessel is moving, and
+   * `shaftRpmPerKnot` is ignored.
+   */
+  constantShaftRpm?: number;
+  /** How far the machinery floor drops when the vessel runs quiet, dB (0 or missing = cannot). */
+  quietFloorReductionDb?: number;
 }
 
 /** One steady hum in a sub's noise. */
@@ -163,6 +180,14 @@ export class Vessel implements Position {
   readonly side: VesselSide;
   readonly performance: HullPerformance;
   readonly noise: NoiseProfile;
+  /** Vessel class id (see vessel-classes.ts), if it was built from one. */
+  readonly classId: string | undefined;
+  /**
+   * Quiet state: nonessential machinery secured. Securable hums stop and the
+   * machinery floor drops by `noise.quietFloorReductionDb`. Set by the
+   * scenario or the vessel's controller.
+   */
+  quiet = false;
 
   // True state (the hidden truth; players only ever learn it through sensors).
   x: number;
@@ -195,6 +220,7 @@ export class Vessel implements Position {
     side: VesselSide;
     performance: HullPerformance;
     noise: NoiseProfile;
+    classId?: string;
     start: Position & { headingDeg: number; speedKnots: number };
   }) {
     this.id = options.id;
@@ -202,6 +228,7 @@ export class Vessel implements Position {
     this.side = options.side;
     this.performance = options.performance;
     this.noise = options.noise;
+    this.classId = options.classId;
     this.x = options.start.x;
     this.y = options.start.y;
     this.depth = options.start.depth;
@@ -311,7 +338,20 @@ export class Vessel implements Position {
     return this.noise.cavitationOnsetSurfaceKnots * Math.sqrt(water.pressureAt(this.depth) / surfacePressure);
   }
 
-  /** The sound this sub is putting into the water right now. */
+  /**
+   * How fast each propeller shaft is turning, turns per second (one entry
+   * per shaft). All zero when stopped.
+   */
+  shaftRatesHz(): number[] {
+    const n = this.noise;
+    const knots = this.speedKnots;
+    const ratios = n.shaftRpmRatios ?? [1];
+    if (knots <= 0.5) return ratios.map(() => 0);
+    const rpm = n.constantShaftRpm ?? knots * n.shaftRpmPerKnot;
+    return ratios.map((r) => (rpm * r) / 60);
+  }
+
+  /** The sound this vessel is putting into the water right now. */
   noiseSignature(water: WaterColumn): NoiseSignature {
     const n = this.noise;
     const knots = this.speedKnots;
@@ -319,25 +359,33 @@ export class Vessel implements Position {
     const flowDb = knots > 0.1 ? n.broadbandAt5KnotsDb + 50 * Math.log10(knots / 5) : -Infinity;
     const onset = this.cavitationOnsetKnots(water);
     const cavitating = knots > onset;
-    const broadbandDb = Math.max(n.machineryFloorDb, flowDb) + (cavitating ? n.cavitationExtraDb : 0);
+    const floorDb = n.machineryFloorDb - (this.quiet ? (n.quietFloorReductionDb ?? 0) : 0);
+    const broadbandDb = Math.max(floorDb, flowDb) + (cavitating ? n.cavitationExtraDb : 0);
 
-    const tonals: Tonal[] = n.machineryTonals.map((t) => ({ ...t }));
-    if (knots > 0.5) {
+    const running =
+      this.quiet && (n.quietFloorReductionDb ?? 0) > 0
+        ? n.machineryTonals.filter((t) => !t.securable)
+        : n.machineryTonals;
+    const tonals: Tonal[] = running.map((t) => ({ hz: t.hz, levelDb: t.levelDb, label: t.label }));
+    const shafts = this.shaftRatesHz();
+    shafts.forEach((shaftHz, i) => {
+      if (shaftHz <= 0) return;
+      const which = shafts.length > 1 ? (i === 0 ? ", shaft 1" : ", shaft 2") : "";
       // Blade rate: how many times per second a propeller blade passes a point.
-      const shaftHz = (knots * n.shaftRpmPerKnot) / 60;
+      // Two shafts share the flow noise, so each blade line is 3 dB weaker.
       tonals.push({
         hz: shaftHz * n.propellerBlades,
-        levelDb: flowDb - 6,
-        label: `blade rate (${n.propellerBlades} blades)`,
+        levelDb: flowDb - 6 - 10 * Math.log10(shafts.length),
+        label: `blade rate (${n.propellerBlades} blades${which})`,
       });
       if (n.directDriveCylinders) {
         tonals.push({
           hz: shaftHz * n.directDriveCylinders,
           levelDb: flowDb - 10,
-          label: `engine firing rate (${n.directDriveCylinders} cylinders)`,
+          label: `engine firing rate (${n.directDriveCylinders} cylinders${which})`,
         });
       }
-    }
+    });
     return { broadbandDb, cavitating, cavitationOnsetKnots: onset, tonals };
   }
 }

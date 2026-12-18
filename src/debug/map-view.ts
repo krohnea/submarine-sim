@@ -11,6 +11,9 @@
  *   depth, what the player's chart says plus the tide, and the bottom type
  *   under the mouse; clicking steers your sub toward that spot.
  *
+ *   The rocks, wrecks, vessel arrows and scale bar come from
+ *   src/ui/map-layers.ts, which the player's Debrief shares.
+ *
  *   The seafloor picture is drawn once into a hidden image and reused every
  *   frame, because the seafloor never changes. Only the moving parts are
  *   redrawn each frame.
@@ -20,6 +23,7 @@ import { BOTTOM_TYPES, CircleController, bearingTo, type Position, type Vessel, 
 import { trackCanvasSize, type SizedCanvas } from "../ui/canvas.ts";
 import { renderBathymetry } from "../ui/bathymetry.ts";
 import { COLORS, sideColor } from "../ui/palette.ts";
+import { drawScaleAndNorth, drawUnchartedRocks, drawVesselMarker, drawWrecks } from "../ui/map-layers.ts";
 
 /** Pixel resolution of the cached seafloor image (independent of screen size). */
 const CHART_RESOLUTION = 600;
@@ -81,12 +85,13 @@ export class MapView {
     ctx.drawImage(this.chart, 0, 0, width, height);
     this.drawGrid(size);
     this.drawEnemyPlan();
-    this.drawUnchartedRocks();
-    this.drawWrecks();
+    const toScreen = (p: { x: number; y: number }) => this.toScreen(p);
+    drawUnchartedRocks(this.surface.ctx, this.world, toScreen, this.surface.width / size);
+    drawWrecks(this.surface.ctx, this.world, toScreen);
     for (const vessel of this.world.vessels) this.drawTrail(vessel);
     this.drawSoundLine();
     for (const vessel of this.world.vessels) this.drawVessel(vessel);
-    this.drawScaleAndNorth();
+    drawScaleAndNorth(this.surface.ctx, width, size);
     if (this.hover) this.drawCursor(this.hover);
   }
 
@@ -134,55 +139,6 @@ export class MapView {
       ctx.stroke();
       ctx.fillText(`${km}`, x + 3, this.surface.height - 4);
       ctx.fillText(`${km}`, 3, y - 3);
-    }
-  }
-
-  /**
-   * Rocky outcrops that are missing from the player's chart (Mission 1's
-   * decoy rocks): a dashed ring around each, so you can find them and
-   * compare true depth with chart depth by hovering.
-   */
-  private drawUnchartedRocks(): void {
-    const { ctx } = this.surface;
-    const scale = this.surface.width / this.world.terrain.sizeMetres;
-    ctx.setLineDash([2, 3]);
-    ctx.strokeStyle = "rgba(255, 209, 102, 0.8)";
-    ctx.fillStyle = "rgba(255, 209, 102, 0.8)";
-    ctx.font = "11px system-ui, sans-serif";
-    ctx.lineWidth = 1;
-    for (const rock of this.world.scenario.outcrops ?? []) {
-      if (rock.charted) continue;
-      const [x, y] = this.toScreen(rock);
-      ctx.beginPath();
-      ctx.arc(x, y, Math.max(rock.radius * scale, 5), 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.fillText("uncharted rock", x + 8, y - 6);
-    }
-    ctx.setLineDash([]);
-  }
-
-  /** Sunken ships, drawn to scale (enlarged if too small to see) with a label. */
-  private drawWrecks(): void {
-    const { ctx } = this.surface;
-    for (const wreck of this.world.wrecks) {
-      const [cx, cy] = this.toScreen(wreck);
-      const corners = wreck.corners().map((c) => this.toScreen(c));
-      ctx.fillStyle = "#ffd166";
-      ctx.strokeStyle = "rgba(4, 14, 20, 0.9)";
-      ctx.beginPath();
-      corners.forEach(([x, y], i) => {
-        // Enlarge 3x around the centre so a 110 m hull is visible on a 24 km map.
-        const ex = cx + (x - cx) * 3;
-        const ey = cy + (y - cy) * 3;
-        if (i === 0) ctx.moveTo(ex, ey);
-        else ctx.lineTo(ex, ey);
-      });
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.font = "600 12px system-ui, sans-serif";
-      ctx.fillStyle = "#ffd166";
-      ctx.fillText(`${wreck.spec.name} · ${wreck.bottomDepth.toFixed(0)} m`, cx + 10, cy + 16);
     }
   }
 
@@ -246,59 +202,9 @@ export class MapView {
   }
 
   private drawVessel(vessel: Vessel): void {
-    const { ctx } = this.surface;
     const [x, y] = this.toScreen(vessel);
-    const color = sideColor(vessel.side);
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate((vessel.headingDeg * Math.PI) / 180);
-    ctx.fillStyle = color;
-    ctx.strokeStyle = "rgba(4, 14, 20, 0.9)";
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(0, -11);
-    ctx.lineTo(6, 7);
-    ctx.lineTo(0, 3);
-    ctx.lineTo(-6, 7);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.restore();
-
     const label = `${vessel.name} · ${vessel.depth.toFixed(0)} m${vessel.grounded ? " · AGROUND" : ""}`;
-    ctx.font = "600 12px system-ui, sans-serif";
-    const w = ctx.measureText(label).width;
-    // Keep the label on screen: put it on the left if it would run off the right edge.
-    const lx = x + 12 + w > this.surface.width ? x - 12 - w : x + 12;
-    ctx.fillStyle = "rgba(4, 14, 20, 0.72)";
-    ctx.fillRect(lx - 4, y - 21, w + 8, 18);
-    ctx.fillStyle = color;
-    ctx.fillText(label, lx, y - 8);
-  }
-
-  private drawScaleAndNorth(): void {
-    const { ctx, width } = this.surface;
-    const pxPerKm = (1000 / this.world.terrain.sizeMetres) * width;
-    const x = width - 18 - pxPerKm * 2;
-    const y = 22;
-    ctx.strokeStyle = COLORS.ink;
-    ctx.fillStyle = COLORS.ink;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(x + pxPerKm * 2, y);
-    ctx.stroke();
-    ctx.font = "11px system-ui, sans-serif";
-    ctx.fillText("2 km", x, y + 14);
-    // North arrow
-    ctx.beginPath();
-    ctx.moveTo(18, 14);
-    ctx.lineTo(24, 30);
-    ctx.lineTo(18, 26);
-    ctx.lineTo(12, 30);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillText("N", 14, 44);
+    drawVesselMarker(this.surface.ctx, x, y, vessel.headingDeg, sideColor(vessel.side), label, this.surface.width);
   }
 
   private drawCursor(p: { x: number; y: number }): void {

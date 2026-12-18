@@ -8,21 +8,22 @@
     Edit this file to change the Manual; nothing else needs changing.
 
   Rules for this file:
-    - "## " starts a section (A, B, C, Sources). "### " starts a topic that
-      opens and closes with a click. Write the topic's text under it.
+    - "## " starts a section (A, B, C, Sources); the Manual shows one section
+      at a time, as tabs, in this order. "### " starts a topic that opens and
+      closes with a click. Write the topic's text under it.
     - Allowed inside topics: paragraphs, "- " bullet lists, "1. " numbered
       lists, tables (| a | b |), **bold**, *italic*, `code`, [text](url).
       Links are shown as text plus the address, never as clickable links,
       so the offline game never connects to the internet.
     - Mark features the game doesn't have yet with **(not in the game yet)**.
     - Every science claim needs a source in the Sources section.
-    - The working copy is the Claude Doc
+    - The working copy, which is the one reviewed, is the Claude Doc
       "Submarine Manual (in-game text)". Keep the two in step by hand.
 -->
 
 # Submarine Manual
 
-This Manual is the same in every mission. Each mission's own instructions are in its briefing (the **Briefing** button). Click a topic to open or close it, or type in the search box to find one.
+This Manual is the same in every mission. Each mission's own instructions are in its briefing (the **Briefing** button). Pick a section with the tabs at the top, click a topic to open or close it, or type in the search box to search every section.
 
 Topics tagged **(not in the game yet)** describe real equipment or science the game will add later. Every science claim is backed by a source listed at the end.
 
@@ -35,29 +36,29 @@ You command a submarine you can never see from outside. Everything you know come
 - Pick a mission from the **Missions** menu. Its briefing tells you the goal, the area and any special advice.
 - Press **Take command** to start. You can reread the briefing any time with **Briefing**.
 - Open this **Manual** any time with the Manual button or the **H** key. The game pauses while it's open and carries on when you close it.
-- Changing mission with **Missions** throws away the mission you're in.
+- Opening **Missions** mid-mission is safe: **Back to your mission** (or Esc, or a click outside the menu) returns you to it. Picking a mission while one is under way asks you to click it twice, because it throws away the mission you're in.
+- To stop and see what was really there, open **Briefing** and press **Give up and debrief** (twice, to be sure).
 
 ### The screen at a glance
 
-- **Top bar:** mission name, sound controls, the mission clock, pause and time speed, Briefing, Manual and Missions.
+- **Top bar:** mission name, sound controls, the mission clock, pause and time speed, Briefing, Manual, Database and Missions.
 - **Ship's condition strip:** always in view, whatever tab is open. It shows how your ship is moving right now.
-- **Tabs:** Passive sonar, Active sonar, Narrowband, Fathometer, Chart and Helm. Only one is open at a time.
-- **Small chart (right side):** always in view, so you can drive and plot at the same time.
+- **Tabs:** Passive sonar, Active sonar, Narrowband, Fathometer, Chart, Plot and Helm. Only one is open at a time.
+- **Side panel (right side):** always in view. Switch it between **Chart** (a small chart, so you can drive and plot at the same time) and **Contacts** (your contact log).
 - **On a phone:** the strip shrinks to heading, speed, depth and under keel, and the panels stack.
 
 ### The ship's condition strip
 
-| Gauge                | What it shows                                                                                                                  |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| Heading              | Your compass heading, with a small dial, and whether the autopilot or you are steering.                                        |
-| Rudder               | Actual rudder angle (bar) and the angle ordered (lime mark).                                                                   |
-| Speed                | Speed through the water, and the engine order.                                                                                 |
-| Depth                | Depth of the middle of the hull, from the pressure gauge, and the depth ordered.                                               |
-| Planes               | Actual diving-plane angle and the angle ordered.                                                                               |
-| Under keel           | Water under your keel, from the fathometer. Turns amber under 50 m and coral under 20 m.                                       |
-| Own noise            | How loud your own ship is. Amber from 115 dB, coral from 135 dB. The cavitation lamp lights when your propeller is cavitating. |
-| Sonar deafened by    | How much your own noise is drowning your sonar.                                                                                |
-| Position (estimated) | Where dead reckoning thinks you are, and the sea pressure outside.                                                             |
+| Gauge                | What it shows                                                                                                                                                                                                                                                                                                                                                                                 |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Heading              | Your compass heading, with a small dial, and whether the autopilot or you are steering.                                                                                                                                                                                                                                                                                                       |
+| Rudder               | Actual rudder angle (bar) and the angle ordered (lime mark).                                                                                                                                                                                                                                                                                                                                  |
+| Speed                | Speed through the water, and the engine order.                                                                                                                                                                                                                                                                                                                                                |
+| Depth                | Depth of the middle of the hull, from the pressure gauge, and the depth ordered. Below it, smaller: **under keel**, the water under your keel from the fathometer. The bar is the whole water column, surface to seafloor: white is your depth, the coloured right end is the water under your keel (teal, amber under 50 m, coral under 20 m). Empty, and "off", until the fathometer is on. |
+| Planes               | Actual diving-plane angle and the angle ordered.                                                                                                                                                                                                                                                                                                                                              |
+| Own noise            | How loud your own ship is. Amber from 115 dB, coral from 135 dB. The cavitation lamp lights when your propeller is cavitating.                                                                                                                                                                                                                                                                |
+| Sonar deafened by    | How much your own noise is drowning your sonar.                                                                                                                                                                                                                                                                                                                                               |
+| Position (estimated) | Where dead reckoning thinks you are, and the sea pressure outside.                                                                                                                                                                                                                                                                                                                            |
 
 Warnings appear at the end of the strip: **AGROUND**, and map-edge warnings 2 km and 1 km before the edge of the operating area.
 
@@ -82,13 +83,14 @@ Warnings appear at the end of the strip: **AGROUND**, and map-edge warnings 2 km
 - **Across:** true bearing (0° = north), with the bearing you choose in the middle. **Down:** time, newest at the top. **Brightness:** loudness.
 - Random speckle is sea noise. A steady bright streak is something making noise on that bearing.
 - The **coral strip** is your baffles: the area behind you where your own sonar can't hear.
-- **Centre on** sets which bearing sits in the middle: type one, pick 000, 090, 180 or 270, the cursor, or your heading.
+- **Centre on** sets which bearing sits in the middle (000, north, at the start): type one, pick 000, 090, 180 or 270, the cursor, or your heading.
 - **Relative bearing** puts your bow in the middle instead, so the picture shifts as you turn. True bearing is the default.
 
 ### Passive sonar: cursor, marks and listening sector
 
 - **Click a streak** to put the cursor on it. The cursor bearing shows below the waterfall.
 - **Mark bearing** (or M) draws a line on the chart from your estimated position along the cursor bearing. **Undo mark** removes the last one.
+- **New contact** (or T) puts a tracker on the cursor bearing and logs it as a new contact (S-1, S-2...). See _Contacts: your contact log_.
 - **Drag sideways** across the waterfall to shade a listening sector (up to 120°). The sound and the narrowband displays then listen to that whole sector. A wider sector hears more contacts but each one stands out less. **Clear sector** goes back to the cursor.
 
 ### Active sonar: the scope
@@ -116,10 +118,13 @@ Warnings appear at the end of the strip: **AGROUND**, and map-edge warnings 2 km
 - **DEMON (0-30 Hz)** shows how fast the noise pulses with the propeller. The strongest line is the blade rate; a weaker line to its left is the shaft rate. Blade rate ÷ shaft rate = number of blades.
 - Click a line to read its pitch.
 - Lines slide right while a contact closes on you and left as it moves away (Doppler).
+- **New contact on this bearing** starts tracking what you're listening to.
+- Compare what you see with the **Database** (or I): it lists the tones and propeller ranges of each class of vessel.
 
 ### Fathometer and depth
 
 - **Turn fathometer on** to ping straight down every 2 s. It's quiet, but someone close could hear it.
+- Its ping spreads in a **30° cone**, so it hears a circle of seafloor about half as wide as the water under you (100 m of water: a circle about 54 m across). It shows the **nearest** echo in that circle, like a real echo sounder: on a slope it reads the shallow side, and a rock or wreck just off to one side shows up before you're over it.
 - The trace shows the seafloor under you over the last 5 minutes, with your keel as a dashed line.
 - **Water depth (measured)** = keel depth + water under the keel.
 - **Chart depth here** is what the chart says at your estimated position, measured from low water. **Chart + tide** should match the measured depth. If it doesn't, you're not where you think you are, or the chart is wrong.
@@ -130,6 +135,55 @@ Warnings appear at the end of the strip: **AGROUND**, and map-edge warnings 2 km
 - The **Chart** tab has a bigger chart with a 1 km grid, and labels each bearing line with its bearing and time.
 - **Click the chart** to place the report pin (or pin an echo from the scope). **Report contact at pin** sends your report. **Clear pin** removes it.
 - A report close enough to the target wins the mission. The briefing says how close.
+- Your contacts show on both charts: the latest bearing line (dashed once the tracker has lost it), and, once you've worked one out on the Plot tab, the contact's position and a short line along its course.
+
+### The chart: plotting marks and a search area
+
+The tool buttons on the Chart tab decide what a click on the big chart does. Each mark is labelled with the mission time in four digits, as real navigators do.
+
+| Tool        | What a click does                                                                           |
+| ----------- | ------------------------------------------------------------------------------------------- |
+| Pin         | Places the report pin (the normal click).                                                   |
+| Fix ◯       | A circle: a position you're sure of, for example from a depth that matched the chart.       |
+| DR ◠        | A half circle: a dead-reckoning position. **Plot DR now** puts one where you think you are. |
+| EP ▢        | A square: an estimated position, DR corrected by what else you know.                        |
+| Object ✕    | A cross for a suspected object, with the words in **Object note** beside it.                |
+| Search area | Adds a corner. After three or more, **Finish area** closes it.                              |
+| Move        | Click a mark to pick it up, then click where it should go.                                  |
+| Erase       | Removes the mark or search-area corner you click.                                           |
+
+Marks show on the small chart too. They last until you change mission or close the page: nothing is saved.
+
+### Contacts: your contact log
+
+- Start a contact with **New contact** (or T) on the waterfall, or **New contact on this bearing** on the narrowband tab. It gets the next name: S-1, S-2 and so on.
+- A tracker then follows the trace on its own and records a bearing every sweep. If the trace fades for a minute, the contact is marked **lost**.
+- Open the log with **Contacts** at the top of the side panel. For each contact you can:
+  - pick its **classification** (Merchant, Container ship, Ferry, Fishing, Submarine, Biologic, False contact or Unknown);
+  - **Plot** it on the Plot tab;
+  - **Stop** tracking it, or **Remove** it;
+  - after it's lost, click its trace on the waterfall and press **Track picked contact here** to pick it up again.
+- Click a row to pick the contact. It's drawn brighter on the charts.
+
+### Plot: finding range, course and speed
+
+The Plot tab helps you do target motion analysis (see _Finding range by listening_ in part B).
+
+- Pick a contact. The plot shows its bearings over time: dots are what you heard, newest at the top.
+- Set a **solution**: the range now, and the contact's course and speed. The line shows the bearings that solution would give. **From newest bearing** starts again from the latest bearing.
+- **Fit** tells you how far, on average, your line misses the dots. Move the sliders until the line runs through the dots.
+- **Legs** counts how many steady courses you've held while tracking. With one leg, many different solutions fit equally well, so range can't be known. Turn at least 20° and hold the new course for a few minutes.
+- **Use this solution** draws the contact on the charts. It's drawn solid once the fit is within 1.5° over two or more legs, dotted before that.
+
+### The Debrief
+
+When you find the target, or give up from the **Briefing**, the Debrief shows what really happened.
+
+- **True map** shows the real seafloor, rocks missing from your chart, wrecks, and every vessel's real track. Tick **Bottom types** to colour the seafloor mud, sand or rock. Your own plot is drawn faintly on top, so you can see how far off it was. Ships beyond the operating area are shown at its edge.
+- **Your chart** shows only what you had: the chart, where you thought you were, your bearing lines, contacts, marks and reports.
+- **Your contacts** lists each contact, what you called it, and which vessel it really was.
+- The **timeline** replays the mission: drag it, or press **Play** (30×, 60× or 120× speed).
+- Nothing is saved. **Play again** starts the same mission with the same conditions.
 
 ### Sound
 
@@ -146,16 +200,18 @@ Warnings appear at the end of the strip: **AGROUND**, and map-edge warnings 2 km
 
 ### Keyboard
 
-| Key   | Action                   |
-| ----- | ------------------------ |
-| ← →   | Course 5° left or right  |
-| ↑ ↓   | Engine order up or down  |
-| A, D  | Rudder 5° left or right  |
-| M     | Mark bearing             |
-| P     | Ping                     |
-| Space | Pause                    |
-| H     | Open or close the Manual |
-| Esc   | Close the Manual         |
+| Key   | Action                                      |
+| ----- | ------------------------------------------- |
+| ← →   | Course 5° left or right                     |
+| ↑ ↓   | Engine order up or down                     |
+| A, D  | Rudder 5° left or right                     |
+| M     | Mark bearing                                |
+| P     | Ping                                        |
+| Space | Pause                                       |
+| T     | New contact on the cursor bearing           |
+| H     | Open or close the Manual                    |
+| I     | Open or close the Database                  |
+| Esc   | Close the Manual, Database or Missions menu |
 
 ### The operating area
 
@@ -163,7 +219,147 @@ Warnings appear at the end of the strip: **AGROUND**, and map-edge warnings 2 km
 - You're warned 2 km and 1 km before the edge, and you can't cross it. Other ships can.
 - If you run aground, order a shallower depth to float free.
 
-## B. The real science
+## B. Running a sub and a mission
+
+These are the habits real submarine crews build. The game rewards them for the same reasons the sea does.
+
+### Build a picture, then check it
+
+- You never see the truth. You build a best guess from many sources and keep testing it.
+- Cross-check every clue: a bearing on the waterfall, a set of tones on narrowband, an echo on the scope, a depth on the fathometer, a line on the chart.
+- When two sources disagree, one of your assumptions is wrong. Find out which before acting.
+- Write things down: marks on the chart, the time of each change. A picture you can't remember is no picture.
+
+### Dead reckoning
+
+1. Start from a known point.
+2. Each time you change course or speed, note the time, heading and speed.
+3. Distance = speed × time. Plot each leg from where the last one ended.
+4. Expect drift. Currents push you off your plotted track, and the error grows the longer you go without a check.
+
+The game keeps the dead-reckoning plot for you: it's your estimated position on the chart. It can't sense the current, so it drifts from the truth just as a real one does.
+
+### Checking your position
+
+- **Compare depths.** Measured water depth should match chart depth plus tide. Crossing a ridge, canyon or slope gives a depth pattern you can match to the chart.
+- **Ping a charted feature.** The bearing and range of a seamount or ridge should match the chart from where you think you are.
+- **Trust measurements over the chart.** Charts come from old surveys and miss things. The fathometer measures what is really under you.
+- **Satellite fix:** at periscope depth, raising a mast gives an exact position, at the risk of being seen. **(not in the game yet)**
+
+### Staying quiet
+
+Other ships hear you the same way you hear them.
+
+- **Go slow.** Noise rises with speed, and fast water over your sonar deafens you too.
+- **Avoid cavitation.** Watch the cavitation lamp. Go deeper if you need to go faster quietly.
+- **Avoid sudden noises.** Hard rudder, sudden speed changes and pings are short, loud sounds that are easy to notice.
+- **Use the layer.** Below it you're much harder to hear from above it.
+- **Use terrain.** A ridge between you and a listener blocks your sound, and theirs. Some sound still bends over the crest, so a ridge level with you hides less than one towering above you.
+
+### Using the layer
+
+- Above the layer you hear surface ships and shallow contacts well.
+- Below it you're harder to hear from above, and you may hear deep contacts better.
+- **When a contact fades, first ask: did I change depth?** Crossing the layer changes what you can hear more than almost anything else.
+- A surface ship is always above the layer. If one fades while you stay on the same side, something else changed: its range, terrain in the way, or its own speed.
+
+### Searching
+
+- **Listen first.** Passive sonar costs nothing and gives nothing away.
+- **Clear your baffles.** You're deaf behind you, so turn now and then to listen there. A turn of 30-60° for a few minutes is enough.
+- **Sprint and drift.** To cover distance, go fast for a while, then slow right down to listen. Searching while fast mostly hears your own noise.
+- **Try both sides of the layer.** If the waterfall is empty, the contact may be on the other side. Change depth and listen again.
+- **Search where targets are likely:** shipping lanes, near features, along the bottom of a channel.
+
+### Reading the waterfall
+
+The waterfall shows _where_ a sound comes from. Time runs down the screen, so each contact draws a line.
+
+- **A straight up-and-down line** is a contact holding the same bearing. It may be heading straight toward or away from you, or be far away.
+- **A line that leans sideways** is a contact whose bearing is changing. The more it leans, the faster the bearing is changing, which usually means it's close or crossing fast.
+- **A line that fades** may mean a longer range, a quieter target, terrain in the way, or the layer between you.
+- **A brief bright smear across many bearings** is a short loud sound: a ping, cavitation starting, or a transient such as a hatch or a dropped tool.
+
+### Reading the narrowband display
+
+Narrowband tells you _what_ is making a sound.
+
+- Thin, steady lines are machinery tones, like a fingerprint. Compare the set with what you know about each kind of vessel.
+- Two contacts on the same bearing can be told apart by their different sets of tones.
+- Tones drifting up mean the contact is closing on you faster; drifting down, it's closing more slowly or opening.
+- A quick drop in all of a contact's tones means it has just passed its closest point to you.
+- On DEMON, the shaft rate and blade count, together with what you know about the vessel's propeller, give an estimated speed.
+
+### Handling a contact
+
+Crews work every contact through the same steps:
+
+1. **Detect:** something on the waterfall. Note the bearing and time.
+2. **Classify:** what is it? Use narrowband tones, propeller beat and how it moves. Merchant, fishing boat, submarine, sea life or nothing?
+3. **Localize:** where is it? Work out range from bearings over time, or ping if you can afford to.
+4. **Track:** keep updating course, speed and range, and notice when it changes.
+
+Real crews give every contact a name (in many navies, "Sierra" plus a number for a sonar contact) and keep a log. The game names contacts S-1, S-2 and so on, in the **Contacts** log.
+
+### Finding range by listening (TMA)
+
+Passive sonar gives a direction, not a distance. Target motion analysis (TMA) works out range, course and speed from bearings taken over time.
+
+1. **Hold a steady leg.** Keep course and speed steady for a few minutes and mark the bearing regularly.
+2. **Turn.** Start a second leg on a different course and keep marking. Without a change in your own motion, range can't be solved.
+3. **Add sound clues.** Doppler hints whether it's closing or opening. DEMON gives a speed estimate from the shaft rate.
+4. **Fit a track.** Find the straight-line track whose bearings would match every mark at the time it was taken.
+5. **Keep checking.** If new bearings stop fitting, the contact has probably turned. Start again.
+
+Bearing lines from a moving contact don't cross at one point. Crossing lines only work well for a slow or nearly stationary contact. Use the **Plot** tab to fit a track to a tracked contact's bearings.
+
+### When to ping
+
+- A ping gives range and bearing at once, and finds silent objects like wrecks.
+- But anyone listening hears it, usually from farther away than you can get an echo back. It tells them you're there and roughly where.
+- **Ping when** the target is silent, when nobody is listening, or when you need a range right now and being heard no longer matters.
+- **Keep it short:** a narrow beam aimed at the bearing you care about, the lowest power that does the job.
+
+### Searching with active sonar
+
+- **Sweep, then sharpen.** Cover a wide area with the low pitch first, then switch to the high pitch to see the shape of anything interesting.
+- **Compare echoes with the chart.** Something sharp where the chart shows flat seafloor is uncharted. It may be a rock, or it may be what you're hunting.
+- **Look again from another side.** A rock looks about the same from every direction; a ship's hull flashes brightest when you see its side square-on.
+
+### Keeping the ship safe
+
+- **Watch the water under your keel**, especially on unfamiliar ground. Uncharted rocks show up on the fathometer before they hit you.
+- **Keep a margin.** Your keel is 6 m below the depth gauge's reading.
+- **Slow down near the seafloor.** Planes and rudder take time to swing; a fast ship covers a lot of ground while they move.
+- **Know your area.** Stay clear of the operating area's edge.
+
+### Running a mission
+
+1. **Plan.** Read the briefing. Look at the chart: where's the target likely to be, where are the hazards, where's the layer?
+2. **Transit.** Move toward the area at a sensible speed, clearing baffles and checking position as you go.
+3. **Search.** Slow down. Listen, then ping only if the job needs it.
+4. **Close in.** Build the picture: classify, localize, track.
+5. **Report** when you're confident. A report too far from the truth doesn't count.
+
+### Quick hints
+
+Short reminders worth keeping in mind.
+
+- Doppler doesn't tell you a contact's speed. It hints whether it's closing or opening.
+- A quick drop in a contact's tones means it just passed its closest point to you.
+- Bearing lines from a moving contact don't cross at one point. Find the track that fits them all.
+- One leg is never enough. Turn to find range.
+- A fading contact may mean _you_ changed depth.
+- The layer bends sound; it isn't a wall. Some sound always leaks through.
+- Cavitation bubbles are water boiling from low pressure. Go deeper to go faster quietly.
+- Every ping is heard farther away than its echo comes back.
+- Silent things like wrecks need active sonar. Noisy things are found by listening.
+- Charts can be wrong. Trust your fathometer, then check.
+- Clear your baffles: turn now and then to listen behind you.
+- Heard on the towed array but not the bow? The contact may be far away: the towed array hears low pitches better and trails away from your own noise. **(not in the game yet)**
+- The towed array can't tell left from right until you turn. **(not in the game yet)**
+
+## C. The real science
 
 The game simulates real ocean physics, simplified and sped up for play. This section explains the science so you know _why_ the displays look the way they do. Where the game simplifies something, the topic says so.
 
@@ -323,146 +519,6 @@ Whether you hear something comes down to one sum:
 - Ice keels (ridges of piled ice) can hang down tens of metres. Submarines watch them with upward-looking sonar.
 - Moving ice cracks and grinds loudly, especially near ridges and the ice edge. That noise can hide contacts, and it can hide you too.
 - Surfacing needs thin ice or open water. Find those spots on the upward-looking sonar before you need them. There are no satellite fixes under the ice, so careful dead reckoning matters even more.
-
-## C. Running a sub and a mission
-
-These are the habits real submarine crews build. The game rewards them for the same reasons the sea does.
-
-### Build a picture, then check it
-
-- You never see the truth. You build a best guess from many sources and keep testing it.
-- Cross-check every clue: a bearing on the waterfall, a set of tones on narrowband, an echo on the scope, a depth on the fathometer, a line on the chart.
-- When two sources disagree, one of your assumptions is wrong. Find out which before acting.
-- Write things down: marks on the chart, the time of each change. A picture you can't remember is no picture.
-
-### Dead reckoning
-
-1. Start from a known point.
-2. Each time you change course or speed, note the time, heading and speed.
-3. Distance = speed × time. Plot each leg from where the last one ended.
-4. Expect drift. Currents push you off your plotted track, and the error grows the longer you go without a check.
-
-The game keeps the dead-reckoning plot for you: it's your estimated position on the chart. It can't sense the current, so it drifts from the truth just as a real one does.
-
-### Checking your position
-
-- **Compare depths.** Measured water depth should match chart depth plus tide. Crossing a ridge, canyon or slope gives a depth pattern you can match to the chart.
-- **Ping a charted feature.** The bearing and range of a seamount or ridge should match the chart from where you think you are.
-- **Trust measurements over the chart.** Charts come from old surveys and miss things. The fathometer measures what is really under you.
-- **Satellite fix:** at periscope depth, raising a mast gives an exact position, at the risk of being seen. **(not in the game yet)**
-
-### Staying quiet
-
-Other ships hear you the same way you hear them.
-
-- **Go slow.** Noise rises with speed, and fast water over your sonar deafens you too.
-- **Avoid cavitation.** Watch the cavitation lamp. Go deeper if you need to go faster quietly.
-- **Avoid sudden noises.** Hard rudder, sudden speed changes and pings are short, loud sounds that are easy to notice.
-- **Use the layer.** Below it you're much harder to hear from above it.
-- **Use terrain.** A ridge between you and a listener blocks your sound, and theirs. Some sound still bends over the crest, so a ridge level with you hides less than one towering above you.
-
-### Using the layer
-
-- Above the layer you hear surface ships and shallow contacts well.
-- Below it you're harder to hear from above, and you may hear deep contacts better.
-- **When a contact fades, first ask: did I change depth?** Crossing the layer changes what you can hear more than almost anything else.
-- A surface ship is always above the layer. If one fades while you stay on the same side, something else changed: its range, terrain in the way, or its own speed.
-
-### Searching
-
-- **Listen first.** Passive sonar costs nothing and gives nothing away.
-- **Clear your baffles.** You're deaf behind you, so turn now and then to listen there. A turn of 30-60° for a few minutes is enough.
-- **Sprint and drift.** To cover distance, go fast for a while, then slow right down to listen. Searching while fast mostly hears your own noise.
-- **Try both sides of the layer.** If the waterfall is empty, the contact may be on the other side. Change depth and listen again.
-- **Search where targets are likely:** shipping lanes, near features, along the bottom of a channel.
-
-### Reading the waterfall
-
-The waterfall shows _where_ a sound comes from. Time runs down the screen, so each contact draws a line.
-
-- **A straight up-and-down line** is a contact holding the same bearing. It may be heading straight toward or away from you, or be far away.
-- **A line that leans sideways** is a contact whose bearing is changing. The more it leans, the faster the bearing is changing, which usually means it's close or crossing fast.
-- **A line that fades** may mean a longer range, a quieter target, terrain in the way, or the layer between you.
-- **A brief bright smear across many bearings** is a short loud sound: a ping, cavitation starting, or a transient such as a hatch or a dropped tool.
-
-### Reading the narrowband display
-
-Narrowband tells you _what_ is making a sound.
-
-- Thin, steady lines are machinery tones, like a fingerprint. Compare the set with what you know about each kind of vessel.
-- Two contacts on the same bearing can be told apart by their different sets of tones.
-- Tones drifting up mean the contact is closing on you faster; drifting down, it's closing more slowly or opening.
-- A quick drop in all of a contact's tones means it has just passed its closest point to you.
-- On DEMON, the shaft rate and blade count, together with what you know about the vessel's propeller, give an estimated speed.
-
-### Handling a contact
-
-Crews work every contact through the same steps:
-
-1. **Detect:** something on the waterfall. Note the bearing and time.
-2. **Classify:** what is it? Use narrowband tones, propeller beat and how it moves. Merchant, fishing boat, submarine, sea life or nothing?
-3. **Localize:** where is it? Work out range from bearings over time, or ping if you can afford to.
-4. **Track:** keep updating course, speed and range, and notice when it changes.
-
-Real crews give every contact a name (in many navies, "Sierra" plus a number for a sonar contact) and keep a log. **A contact log is not in the game yet.**
-
-### Finding range by listening (TMA)
-
-Passive sonar gives a direction, not a distance. Target motion analysis (TMA) works out range, course and speed from bearings taken over time.
-
-1. **Hold a steady leg.** Keep course and speed steady for a few minutes and mark the bearing regularly.
-2. **Turn.** Start a second leg on a different course and keep marking. Without a change in your own motion, range can't be solved.
-3. **Add sound clues.** Doppler hints whether it's closing or opening. DEMON gives a speed estimate from the shaft rate.
-4. **Fit a track.** Find the straight-line track whose bearings would match every mark at the time it was taken.
-5. **Keep checking.** If new bearings stop fitting, the contact has probably turned. Start again.
-
-Bearing lines from a moving contact don't cross at one point. Crossing lines only work well for a slow or nearly stationary contact. A TMA plotting tool is not in the game yet; for now, use bearing marks on the chart.
-
-### When to ping
-
-- A ping gives range and bearing at once, and finds silent objects like wrecks.
-- But anyone listening hears it, usually from farther away than you can get an echo back. It tells them you're there and roughly where.
-- **Ping when** the target is silent, when nobody is listening, or when you need a range right now and being heard no longer matters.
-- **Keep it short:** a narrow beam aimed at the bearing you care about, the lowest power that does the job.
-
-### Searching with active sonar
-
-- **Sweep, then sharpen.** Cover a wide area with the low pitch first, then switch to the high pitch to see the shape of anything interesting.
-- **Compare echoes with the chart.** Something sharp where the chart shows flat seafloor is uncharted. It may be a rock, or it may be what you're hunting.
-- **Look again from another side.** A rock looks about the same from every direction; a ship's hull flashes brightest when you see its side square-on.
-
-### Keeping the ship safe
-
-- **Watch the water under your keel**, especially on unfamiliar ground. Uncharted rocks show up on the fathometer before they hit you.
-- **Keep a margin.** Your keel is 6 m below the depth gauge's reading.
-- **Slow down near the seafloor.** Planes and rudder take time to swing; a fast ship covers a lot of ground while they move.
-- **Know your area.** Stay clear of the operating area's edge.
-
-### Running a mission
-
-1. **Plan.** Read the briefing. Look at the chart: where's the target likely to be, where are the hazards, where's the layer?
-2. **Transit.** Move toward the area at a sensible speed, clearing baffles and checking position as you go.
-3. **Search.** Slow down. Listen, then ping only if the job needs it.
-4. **Close in.** Build the picture: classify, localize, track.
-5. **Report** when you're confident. A report too far from the truth doesn't count.
-
-### Quick hints
-
-Short reminders worth keeping in mind.
-
-- Doppler doesn't tell you a contact's speed. It hints whether it's closing or opening.
-- A quick drop in a contact's tones means it just passed its closest point to you.
-- Bearing lines from a moving contact don't cross at one point. Find the track that fits them all.
-- One leg is never enough. Turn to find range.
-- A fading contact may mean _you_ changed depth.
-- The layer bends sound; it isn't a wall. Some sound always leaks through.
-- Cavitation bubbles are water boiling from low pressure. Go deeper to go faster quietly.
-- Every ping is heard farther away than its echo comes back.
-- Silent things like wrecks need active sonar. Noisy things are found by listening.
-- Charts can be wrong. Trust your fathometer, then check.
-- Clear your baffles: turn now and then to listen behind you.
-- Heard on the towed array but not the bow? The contact may be far away: the towed array hears low pitches better and trails away from your own noise. **(not in the game yet)**
-- The towed array can't tell left from right until you turn. **(not in the game yet)**
 
 ## Sources
 

@@ -1,0 +1,175 @@
+<!doctype html>
+<!--
+  index.html — page layout for the "Fathometer" tool of the Proofing and
+  testing suite.
+
+  Plain-language summary:
+    Shows the echo sounder's 30 degree beam at a chosen spot on a mission
+    map: a top-down view of the seafloor under the beam (with its footprint
+    circle) and a side view through the nearest echo, plus the numbers:
+    depth straight down, what the sounder reads, and where the echo came
+    from. Presets put the sub beside the wreck, on the flank of an uncharted
+    rock, or on a slope. This file only describes WHERE things go and how they look;
+    behaviour is in main.ts next to it. The build pastes the code in at
+    APP_SCRIPT.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fathometer</title>
+    <!-- FONT_FACE: the build puts nothing here (lite). No web fonts are fetched. -->
+    <style>
+      /*
+  VOICE: a calm engineering instrument; exact numbers, little decoration.
+  IDEA: a survey sheet: the beam drawn over the true seafloor.
+  COLOUR: depth shades of blue-grey; teal = beam; lime = nearest echo; coral = wreck.
+  LAYOUT: controls on top, two drawings side by side (stacked when narrow), numbers below.
+*/
+      :root {
+        color-scheme: dark;
+        --bg: #0b1a1e;
+        --panel: #10252b;
+        --line: rgba(230, 238, 240, 0.12);
+        --ink: #e6eef0;
+        --muted: #8fa6ad;
+        --teal: #5fd4c4;
+        --lime: #c8e66f;
+        --coral: #ff8a7a;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          14px/1.45 "IBM Plex Sans",
+          system-ui,
+          "Segoe UI",
+          Roboto,
+          "Helvetica Neue",
+          Arial,
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: end;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 17px;
+        margin: 0 12px 0 0;
+      }
+      label {
+        display: flex;
+        flex-direction: column;
+        font-size: 12px;
+        color: var(--muted);
+        gap: 2px;
+      }
+      select,
+      input {
+        font: inherit;
+        color: var(--ink);
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        min-height: 34px;
+        padding: 0 8px;
+      }
+      .views {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        gap: 12px;
+        padding: 0 12px 12px;
+      }
+      .views figure {
+        margin: 0;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 8px;
+      }
+      .views figcaption {
+        color: var(--muted);
+        font-size: 12px;
+        margin-bottom: 4px;
+      }
+      canvas {
+        width: 100%;
+        aspect-ratio: 1;
+        display: block;
+      }
+      table {
+        border-collapse: collapse;
+        margin: 0 12px 12px;
+        font-size: 13px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 2px 12px 2px 0;
+      }
+      th {
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .note {
+        padding: 0 12px 8px;
+        color: var(--muted);
+        font-size: 12px;
+        margin: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Fathometer</h1>
+      <label
+        >Map
+        <select id="map">
+          <option value="treasure">Mission 1: treasure hunt</option>
+          <option value="circling">Mission 2: circling sub</option>
+        </select>
+      </label>
+      <label
+        >Put the sub
+        <select id="preset">
+          <option value="wreck">beside the wreck (not over it)</option>
+          <option value="rock">on the flank of an uncharted rock</option>
+          <option value="slope">on the steepest slope</option>
+          <option value="flat">on the flattest bottom</option>
+        </select>
+      </label>
+      <label>East (m) <input id="x" type="number" step="5" style="width: 100px" /></label>
+      <label>North (m) <input id="y" type="number" step="5" style="width: 100px" /></label>
+      <label>Keel depth (m) <input id="keel" type="number" step="5" min="0" style="width: 90px" /></label>
+    </header>
+    <p class="note">
+      The sounder pings down in a 30&deg; cone and shows the distance to the nearest echo anywhere inside it
+      (src/sensors/fathometer.ts), as real single-beam sounders do. Click the top-down drawing to move the sub there.
+    </p>
+    <div class="views">
+      <figure>
+        <figcaption>
+          From above: true seafloor (lighter = shallower), footprint circle, nearest echo (lime dot)
+        </figcaption>
+        <canvas id="plan" width="560" height="560"></canvas>
+      </figure>
+      <figure>
+        <figcaption>Side view through the nearest echo: seafloor, the cone, the echo path (lime)</figcaption>
+        <canvas id="side" width="560" height="560"></canvas>
+      </figure>
+    </div>
+    <table>
+      <tbody id="numbers"></tbody>
+    </table>
+    <!-- APP_SCRIPT -->
+  </body>
+</html>

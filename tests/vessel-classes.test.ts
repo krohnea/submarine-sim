@@ -1,0 +1,144 @@
+/**
+ * vessel-classes.test.ts — checks vessel classes, per-ship variation, twin
+ * shafts, the quiet state and the contact database.
+ *
+ * Plain-language summary:
+ *   - Every ship in both missions, with several seeds, picks every value
+ *     from inside its class's ranges.
+ *   - The same seed always gives the same ships; another seed gives
+ *     different ones (variation is real but repeatable).
+ *   - A twin-shaft ferry turns its two shafts at slightly different rates,
+ *     and its constant-rate shafts don't speed up when the ferry does.
+ *   - On DEMON, the ferry's two shafts make two lines a little apart (clearest
+ *     at twice the blade rate).
+ *   - The quiet state silences the enemy's securable pump and lowers its
+ *     machinery floor; its 60 Hz generator keeps running.
+ *   - Every class cites at least one web source.
+ *   - The contact database lists every class with its LOFAR lines.
+ *   Run with:  npm test
+ */
+
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { describeClass, databaseHtml } from "../src/game/contact-database.ts";
+import { Game } from "../src/game/game.ts";
+import { MISSIONS } from "../src/game/missions.ts";
+import { NARROWBAND } from "../src/sensors/narrowband.ts";
+import {
+  CIRCLING_SUB_SCENARIO,
+  TREASURE_HUNT_SCENARIO,
+  VESSEL_CLASSES,
+  World,
+  vesselClassById,
+  type Range,
+} from "../src/world/index.ts";
+
+const inside = (v: number, r: Range) => v >= r.min - 1e-9 && v <= r.max + 1e-9;
+
+test("every ship's values sit inside its class ranges, for several seeds", () => {
+  for (const base of [CIRCLING_SUB_SCENARIO, TREASURE_HUNT_SCENARIO]) {
+    for (const seed of [base.seed, 1, 42, 987654321]) {
+      const world = new World({ ...base, seed });
+      for (const v of world.vessels) {
+        assert.ok(v.classId, `${v.id} has a class`);
+        const cls = vesselClassById(v.classId!);
+        const n = v.noise;
+        const where = `${base.name} seed ${seed} ${v.id}`;
+        assert.ok(
+          inside(n.broadbandAt5KnotsDb, cls.broadbandAt5KnotsDb),
+          `${where} broadband ${n.broadbandAt5KnotsDb}`,
+        );
+        assert.ok(inside(n.cavitationOnsetSurfaceKnots, cls.cavitationOnsetSurfaceKnots), `${where} cavitation`);
+        assert.equal(n.propellerBlades, cls.propellerBlades);
+        if (cls.shaftSpeed.kind === "per-knot") assert.ok(inside(n.shaftRpmPerKnot, cls.shaftSpeed.rpmPerKnot), where);
+        else assert.ok(inside(n.constantShaftRpm!, cls.shaftSpeed.rpm), where);
+        cls.machineryTonals.forEach((t, i) => {
+          assert.ok(inside(n.machineryTonals[i].hz, t.hz), `${where} ${t.label} ${n.machineryTonals[i].hz} Hz`);
+          assert.ok(inside(n.machineryTonals[i].levelDb, t.levelDb), `${where} ${t.label} level`);
+        });
+      }
+    }
+  }
+});
+
+test("the same seed gives the same ships; a different seed gives different ones", () => {
+  const a = new World(CIRCLING_SUB_SCENARIO);
+  const b = new World(CIRCLING_SUB_SCENARIO);
+  const c = new World({ ...CIRCLING_SUB_SCENARIO, seed: 12345 });
+  for (const v of a.vessels) assert.deepEqual(v.noise, b.getVessel(v.id).noise, `${v.id} repeatable`);
+  const changed = a.vessels.filter((v) => JSON.stringify(v.noise) !== JSON.stringify(c.getVessel(v.id).noise));
+  // Your own boat has no variation; every other ship should change.
+  assert.ok(changed.length >= a.vessels.length - 1, `only ${changed.length} ships changed`);
+  // Two ships of the same class in one mission differ from each other.
+  assert.notDeepEqual(a.getVessel("fishing-1").noise, a.getVessel("fishing-2").noise);
+});
+
+test("the twin-shaft ferry turns two shafts at slightly different, constant rates", () => {
+  const world = new World(CIRCLING_SUB_SCENARIO);
+  const ferry = world.getVessel("ferry");
+  const at18 = ferry.shaftRatesHz();
+  assert.equal(at18.length, 2);
+  const offset = at18[1] / at18[0] - 1;
+  assert.ok(offset >= 0.01 && offset <= 0.02, `second shaft ${(offset * 100).toFixed(2)} % faster`);
+  ferry.speedMps = (10 * 1852) / 3600;
+  assert.deepEqual(ferry.shaftRatesHz(), at18, "variable-pitch shafts keep the same rate at 10 kn");
+  // Each shaft makes its own blade-rate line.
+  const blades = ferry.noiseSignature(world.water).tonals.filter((t) => t.label.startsWith("blade rate"));
+  assert.equal(blades.length, 2);
+});
+
+test("DEMON shows the ferry's two shaft lines a little apart", () => {
+  const game = new Game(MISSIONS.circling, () => 0.5);
+  const ferry = game.world.getVessel("ferry");
+  // Put the ferry 3 km west of you, so it is loud and alone on its bearing.
+  ferry.x = game.own.x - 3_000;
+  ferry.y = game.own.y;
+  const bearing = game.world.soundPath(game.own, ferry).bearingDeg;
+  const line = game.narrowband.sample(bearing);
+  const [s1, s2] = ferry.shaftRatesHz();
+  const bin = (hz: number) => Math.round(hz / NARROWBAND.demonBinHz);
+  // The shafts differ by about 1 %, so the gap grows with each multiple of the
+  // shaft rate: at twice the blade rate (8 x shaft rate) the two lines fall
+  // in different 0.1 Hz bins.
+  const b1 = bin(s1 * 8);
+  const b2 = bin(s2 * 8);
+  assert.ok(b2 > b1, `lines ${s1 * 8} and ${s2 * 8} Hz share a bin`);
+  const floor = line.demon[bin(25)];
+  assert.ok(line.demon[b1] > floor + 3 && line.demon[b2] > floor + 3, "both lines stand out");
+});
+
+test("the quiet state silences the enemy's pump and lowers its machinery floor", () => {
+  const world = new World(CIRCLING_SUB_SCENARIO);
+  const enemy = world.getVessel("enemy");
+  enemy.speedMps = 0.3; // nearly stopped, so the machinery floor sets the hiss
+  const loud = enemy.noiseSignature(world.water);
+  enemy.quiet = true;
+  const quiet = enemy.noiseSignature(world.water);
+  assert.ok(loud.tonals.some((t) => t.label === "coolant pump"));
+  assert.ok(!quiet.tonals.some((t) => t.label === "coolant pump"), "pump secured");
+  assert.ok(
+    quiet.tonals.some((t) => t.label.startsWith("generator")),
+    "generator still running",
+  );
+  assert.ok(Math.abs(loud.broadbandDb - quiet.broadbandDb - 6) < 0.01, `${loud.broadbandDb} -> ${quiet.broadbandDb}`);
+});
+
+test("every class cites at least one web source", () => {
+  for (const cls of VESSEL_CLASSES) {
+    assert.ok(cls.sources.length > 0, cls.id);
+    for (const s of cls.sources) assert.match(s.url, /^https:\/\//, `${cls.id}: ${s.label}`);
+  }
+});
+
+test("the contact database lists every class with its LOFAR lines", () => {
+  const html = databaseHtml();
+  for (const cls of VESSEL_CLASSES) {
+    assert.ok(html.includes(cls.name.replace(/&/g, "&amp;")), cls.name);
+    const lofar = describeClass(cls).filter((r) => r.label === "LOFAR line");
+    assert.equal(lofar.length, cls.machineryTonals.length, cls.id);
+  }
+  // The ferry's card says it has two shafts.
+  assert.ok(describeClass(vesselClassById("ropax-ferry")).some((r) => r.value.startsWith("Two shafts")));
+  // Sources are plain text, never clickable links (the offline game never connects).
+  assert.ok(!html.includes("<a "), "no links in the database");
+});

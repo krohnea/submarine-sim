@@ -73,7 +73,7 @@ Terms: "waterfall" means the broadband bearing-time display; "narrowband display
 | Passive bow array and broadband bearing-time display (BTR) | Waterfall with direction across and time scrolling down. Shows where sound comes from and how that changes. | [JHU APL](https://secwww.jhuapl.edu/techdigest/Content/techdigest/pdf/V16-N03/16-03-Allensworth.pdf) |
 | Baffles: the blind arc behind your own sub | The bow array can't hear directly astern; you turn to clear it. | General knowledge |
 | Active sonar and the circular display (PPI) | Ping, then time the echo. Controls for pitch, power, rate and beam width. Echoes show at their direction and distance on a 360° scope. | General knowledge |
-| Fathometer (echo sounder) | Readout of water depth under the keel. | General knowledge |
+| Fathometer (echo sounder) | Single-beam echo sounder at 12 kHz with a 30° cone (real navigation sounders: 6° to 35°; a 0.25 m transducer at 12 kHz gives about 30° by beam width ≈ 60 × wavelength ÷ diameter). The footprint is 2 × depth × tan 15°, about 0.54 × the water under the keel. It shows the nearest echo anywhere in the footprint, so slopes read shallow and a rock or wreck slightly to the side shows up early. Reads the true seafloor, never the chart. | [Furuno FE-700 manual](https://www.instructionsmanuals.com/sites/default/files/2019-06/Furuno-FE700-en.pdf) (35° at 50 kHz, 6° at 200 kHz); [IHO C-13 Manual on Hydrography, ch. 3](https://iho.int/uploads/user/pubs/cb/c-13/english/C_13_Chapter_3_December2010.pdf) (sections 4.2, 4.5) |
 | Counter-detection | Others hear your ping farther away than you get echoes back. Simple range rule. | General knowledge |
 | Narrowband display (LOFAR) | Locks on one bearing and shows pitch across, time down. Machinery tones appear as steady lines that identify subs, ships and sea life. Core display for most missions. A few tones per vessel type. | [LOFAR](https://en.wikipedia.org/wiki/Low_Frequency_Analyzer_and_Recorder) |
 | DEMON processing | Pulls out the propeller's beat to show shaft count, shaft rate and blade rate. A class database turns that into an estimated speed, with error. | [LOFAR and DEMON](https://yaoqs.github.io/20240410/lofar-and-demon-analysis-technical-description) |
@@ -168,6 +168,20 @@ Decided 2026-12-15. Real ships of the same class are never quite identical, so t
 - **Per-ship variation.** Each ship picks its exact values at random from inside its class ranges. A mission seed makes the picks repeatable: the same seed always gives the same ships, so replays and bug reports match.
 - **Contact database.** The in-game database lists each class's ranges, not single numbers. The player identifies a contact by checking that what they measure fits inside a class's range, as real crews do.
 - **Offline.** Class data is built into the game file.
+
+Built in M4 (src/world/vessel-classes.ts). Each ship’s values are picked from these ranges using the mission seed and the ship’s name. Levels are in the game’s 300–3,000 Hz passive band, at 5 knots.
+
+| Class (fictional name, real type) | Shafts and blades | Shaft rate | Engine and generator lines | Hiss at 5 kn | Sources |
+| --- | --- | --- | --- | --- | --- |
+| Bulk carrier, about 190 m | 1 shaft, 5 blades, fixed pitch | 80–100 rpm at 12 kn | 6-cylinder two-stroke bolted to shaft (firing = 6 × shaft rate); 60 Hz | 140–144 dB | [NRC 2003](https://nap.nationalacademies.org/catalog/10564/ocean-noise-and-marine-mammals), [McKenna 2012](https://www.cetus.ucsd.edu/docs/publications/McKennaJASA2012.pdf), [MAN engine programme](https://man-es.com/docs/default-source/document-sync-archive/marine-engine-programme-eng.pdf) |
+| Container ship, about 250 m | 1 shaft, 5 blades, fixed pitch | 85–108 rpm at 21 kn | 7-cylinder two-stroke bolted to shaft; 60 Hz | 128–132 dB | [McKenna 2012](https://www.cetus.ucsd.edu/docs/publications/McKennaJASA2012.pdf), [MAN 2,200–3,000 TEU study](https://man-es.com/docs/default-source/document-sync/propulsion-of-2-200---3-000-teu-container-vessels-eng.pdf) |
+| Ro-pax ferry, about 200 m | 2 shafts, 4 blades, variable pitch | constant 110–120 rpm; second shaft 1–2 % faster (assumed) | geared medium-speed diesel, firing about 38 Hz; 50 Hz | 128–132 dB | [Finnstar propulsion study](https://hrcak.srce.hr/file/381875), [McKenna 2012](https://www.cetus.ucsd.edu/docs/publications/McKennaJASA2012.pdf) |
+| Fishing boat, about 25 m | 1 shaft, 4 blades, geared | 32–38 rpm per knot | diesel firing 70–80 Hz; 50 Hz | 129–133 dB | [NRC 2003](https://nap.nationalacademies.org/catalog/10564/ocean-noise-and-marine-mammals) |
+| Type A attack submarine (older) | 1 shaft, 5 blades | 8.6–9.4 rpm per knot | 60 Hz generator; 204–216 Hz coolant pump (securable) | 134–136 dB | [Silent running](<https://en.wikipedia.org/wiki/Silent_running_(submarine)>) |
+
+**Quiet state.** Real submarines cut noise by shutting down nonessential machinery ([silent running](<https://en.wikipedia.org/wiki/Silent_running_(submarine)>)). A class marks which machinery lines are securable. In the quiet state those lines stop and the machinery floor drops; for the Type A submarine the drop is 6 dB, an assumed figure. The broadband hiss only falls when the boat is slow enough for machinery, not flow, to set it.
+
+**Ship-to-ship spread.** Levels vary about ±2 dB within a type, the spread McKenna et al. measured. The submarine’s ranges are kept narrow (±1 dB) so the missions keep the difficulty they were balanced for.
 
 ## Weapons
 
