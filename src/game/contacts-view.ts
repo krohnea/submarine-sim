@@ -96,7 +96,7 @@ export class ContactsView {
       const focusAction = focused?.dataset.action;
       this.list.innerHTML = contacts.length
         ? contacts.map((c) => this.rowHtml(c)).join("")
-        : `<p class="sub">No contacts yet. Click a trace on the waterfall (or train the narrowband on one) and press <b>New contact</b> (keys: ${keysText("newContact")}): a tracker follows it and records its bearings.</p>`;
+        : `<p class="sub">No contacts yet. Click a trace on the waterfall (or train the narrowband on one) and press <b>New Contact</b> (keys: ${keysText("newContact")}): a tracker follows it and records its bearings.</p>`;
       if (focusRow && focusAction) {
         this.list.querySelector<HTMLElement>(`[data-contact="${focusRow}"] [data-action="${focusAction}"]`)?.focus();
       }

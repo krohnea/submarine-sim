@@ -9,10 +9,15 @@
  *     - the search box: hides topics that don't contain the words typed,
  *       opens the ones that do, and highlights the matches
  *     - Expand all / Collapse all
- *     - the section tabs (A, B, C, Sources): one section shows at a time;
+ *     - the section tabs (How to Play, Running a Sub and a Mission, The Real
+ *       Science, Sources): one section shows at a time;
  *       while searching, matches from every section show together
+ *     - pictures: when a topic opens, its live pictures are drawn
+ *       (manual-figures.ts), once each
  *   main.ts asks isOpen() to pause the game while the Manual is open.
  */
+
+import { renderFigures } from "./manual-figures.ts";
 
 /** The Manual window and its controls. */
 export class ManualView {
@@ -23,7 +28,7 @@ export class ManualView {
   private readonly topics: HTMLDetailsElement[];
   private readonly sections: HTMLElement[];
   private readonly tabs: HTMLButtonElement[];
-  /** The section tab picked (its element id, e.g. "m-a-how-to-play"). */
+  /** The section tab picked (its element id, e.g. "m-how-to-play"). */
   private currentSection = "";
   /** Each topic's original HTML, so search highlights can be removed again. */
   private readonly originalHtml = new Map<HTMLDetailsElement, string>();
@@ -41,7 +46,13 @@ export class ManualView {
     this.search = byId("manual-search") as HTMLInputElement;
     this.status = byId("manual-status");
     this.topics = [...this.scroll.querySelectorAll<HTMLDetailsElement>("details.m-topic")];
-    for (const t of this.topics) this.originalHtml.set(t, t.innerHTML);
+    for (const t of this.topics) {
+      this.originalHtml.set(t, t.innerHTML);
+      // Draw a topic's pictures the first time it opens (and after a search rebuilt it).
+      t.addEventListener("toggle", () => {
+        if (t.open) renderFigures(t);
+      });
+    }
     this.sections = [...this.scroll.querySelectorAll<HTMLElement>(".m-section")];
     this.tabs = [...this.overlay.querySelectorAll<HTMLButtonElement>("[data-manual-section]")];
 
@@ -128,6 +139,8 @@ export class ManualView {
         t.open = false;
       }
     }
+    // A search rebuilds each topic, emptying its pictures: draw them again in open topics.
+    for (const t of this.topics) if (t.open) renderFigures(t);
     // While searching, every section shows its matches; with no search, only the picked tab.
     for (const s of this.sections) s.classList.toggle("m-off", words.length === 0 && s.id !== this.currentSection);
     // Hide section headings whose topics are all hidden.

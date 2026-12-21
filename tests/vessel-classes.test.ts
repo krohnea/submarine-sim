@@ -134,7 +134,7 @@ test("the contact database lists every class with its LOFAR lines", () => {
   const html = databaseHtml();
   for (const cls of VESSEL_CLASSES) {
     assert.ok(html.includes(cls.name.replace(/&/g, "&amp;")), cls.name);
-    const lofar = describeClass(cls).filter((r) => r.label === "LOFAR line");
+    const lofar = describeClass(cls).filter((r) => r.label === "LOFAR Line");
     assert.equal(lofar.length, cls.machineryTonals.length, cls.id);
   }
   // The ferry's card says it has two shafts.

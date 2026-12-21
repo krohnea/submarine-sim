@@ -35,7 +35,7 @@
  *      contact database (contact-database.ts): Database button or the Esc
  *      menu; it pauses the game too.
  *   8. Dark and light mode (src/ui/theme.ts): every visit starts dark. The
- *      Briefing has a "Start in Light Mode" box under Take command (it reads
+ *      Briefing has a "Start in Light Mode" box under Take Command (it reads
  *      "Light Mode" once the mission is under way); ticking it switches at
  *      once. The choice lasts until the tab is closed and is never saved.
  *   Warnings on the panel: running aground, and nearing the edge of the
@@ -191,7 +191,7 @@ function startMission(definition: MissionDefinition): void {
   byId<HTMLButtonElement>("pin-echo").disabled = true;
   setText("report-result", "");
   setText("mission-title", `Mission ${definition.number}: ${definition.title}`);
-  document.title = `${definition.title} · Submarine sonar missions v__GAME_VERSION__`; // version filled in by the build
+  document.title = `${definition.title} · Submarine Sonar Missions v__GAME_VERSION__`; // version filled in by the build
   for (const el of document.querySelectorAll<HTMLElement>("#briefing [data-mission]")) {
     el.hidden = el.dataset.mission !== definition.id;
   }
@@ -201,17 +201,17 @@ function startMission(definition: MissionDefinition): void {
 }
 
 /**
- * The briefing: at the start "Take command" begins the mission; reopened
- * mid-mission it says "Carry on" and offers "Give up and debrief".
+ * The briefing: at the start "Take Command" begins the mission; reopened
+ * mid-mission it says "Carry on" and offers "Give Up and Debrief".
  */
 function showBriefing(): void {
   const running = game.mission.state === "running";
-  byId("start").textContent = running ? "Carry on" : "Take command";
+  byId("start").textContent = running ? "Carry on" : "Take Command";
   setText("light-mode-label", running ? "Light Mode" : "Start in Light Mode");
   byId<HTMLInputElement>("light-mode").checked = currentTheme() === "light";
   const giveUp = byId<HTMLButtonElement>("give-up");
   giveUp.hidden = !running;
-  giveUp.textContent = "Give up and debrief";
+  giveUp.textContent = "Give Up and Debrief";
   delete giveUp.dataset.armed;
   showOverlay("briefing");
 }
@@ -229,7 +229,7 @@ byId("give-up").addEventListener("click", () => {
 });
 
 // ---- the Missions menu ----
-// Opened mid-mission it must not trap you: "Back to your mission" (or Esc,
+// Opened mid-mission it must not trap you: "Back to Your Mission" (or Esc,
 // or a click on the dark background) returns to where you were, and picking
 // a mission while one is under way asks twice, because it starts over.
 
@@ -243,7 +243,7 @@ function showMenu(): void {
   back.hidden = !missionChosen;
   back.textContent =
     state === "running"
-      ? "Back to your mission"
+      ? "Back to Your Mission"
       : state === "briefing"
         ? "Back to the briefing"
         : "Back to the Debrief";
@@ -314,7 +314,7 @@ function showDebrief(): void {
     setText(
       "debrief-text",
       `You ended the mission after ${clock(game.world.timeSeconds)}. ${d.targetName[0].toUpperCase()}${d.targetName.slice(1)} was at ` +
-        `${(target.x / 1000).toFixed(1)} km E, ${(target.y / 1000).toFixed(1)} km N: see it on the True map. ` +
+        `${(target.x / 1000).toFixed(1)} km E, ${(target.y / 1000).toFixed(1)} km N: see it on the True Map. ` +
         (nearest === null
           ? "You made no reports. "
           : `Your closest report was ${nearest.toFixed(0)} m away (within ${d.successRadiusMetres} m counts). `) +
@@ -325,7 +325,7 @@ function showDebrief(): void {
     debrief.show(game, chart.marks.plot);
     return;
   }
-  setText("debrief-title", "Contact found");
+  setText("debrief-title", "Contact Found");
   const found = m.reports.at(-1)!;
   const effort =
     d.target.kind === "wreck"
@@ -602,7 +602,7 @@ contactsView.onSelect = (label) => {
   if (plotView.selected !== label) plotView.select(label);
   const button = byId<HTMLButtonElement>("track-picked");
   button.disabled = label === null;
-  button.textContent = label ? `Track ${label} here` : "Track picked contact here";
+  button.textContent = label ? `Track ${label} here` : "Track Picked Contact Here";
 };
 contactsView.onPlot = (label) => {
   pickContact(label);
@@ -713,7 +713,7 @@ function refreshPingControls(): void {
   pressed("[data-beam]", "data-beam", s.beam);
   pressed("[data-range]", "data-range", String(s.rangeMetres));
   pressed("[data-interval]", "data-interval", String(game.autoPingIntervalSeconds));
-  showToggle("auto-ping", "auto-ping-state", game.autoPing, "Auto ping", "Start auto ping", "Stop auto ping");
+  showToggle("auto-ping", "auto-ping-state", game.autoPing, "Auto ping", "Start Auto Ping", "Stop Auto Ping");
   byId<HTMLButtonElement>("aim").disabled = s.beam !== "narrow";
 }
 const wireSetting = (attr: string, apply: (value: string) => void) => {
@@ -775,7 +775,7 @@ let listenMode: "beam" | "all" = "beam";
 let lastPingHeard = -Infinity;
 
 function refreshSoundControls(): void {
-  showToggle("sound-toggle", "sound-state", audio.enabled, "Sound", "Turn sound on", "Turn sound off");
+  showToggle("sound-toggle", "sound-state", audio.enabled, "Sound", "Turn Sound On", "Turn Sound Off");
   byId("listen-beam").setAttribute("aria-pressed", String(listenMode === "beam"));
   byId("listen-all").setAttribute("aria-pressed", String(listenMode === "all"));
 }
@@ -900,7 +900,7 @@ function onEscape(): void {
   if (manual.isOpen()) return manual.close();
   if (database.isOpen()) return database.close();
   if (gameMenuOpen()) return closeGameMenu();
-  // Esc on the Missions menu goes back to the mission (same as "Back to your mission").
+  // Esc on the Missions menu goes back to the mission (same as "Back to Your Mission").
   if (!byId("menu").hidden) return leaveMenu();
   // A briefing reopened mid-mission: Esc carries on, like its "Carry on" button.
   if (!byId("briefing").hidden && game.mission.state === "running") return showOverlay(null);
@@ -1190,8 +1190,8 @@ function updateInstruments(): void {
     "fatho-state",
     game.fathometerOn,
     "Fathometer",
-    "Turn fathometer on",
-    "Turn fathometer off",
+    "Turn Fathometer On",
+    "Turn Fathometer Off",
   );
   const ps = game.pingSettings;
   setText(

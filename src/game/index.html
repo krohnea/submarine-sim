@@ -29,7 +29,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Submarine sonar missions v__GAME_VERSION__</title>
+    <title>Submarine Sonar Missions v__GAME_VERSION__</title>
     <meta
       name="claude:search"
       content="A playable submarine sonar simulator. You command a submarine using only instruments: a passive sonar waterfall, an active sonar scope, a fathometer, a navigation chart, compass, depth and speed gauges. Mission 1: ping to find an uncharted sunken ship among uncharted rocks. Mission 2: listen for a hidden enemy submarine and triangulate it."
@@ -757,6 +757,35 @@
       }
       .m-body li {
         margin: 3px 0;
+      }
+      /* A topic's one-line takeaway (a whole-bold line in manual.md). */
+      .m-body p.m-takeaway {
+        border-left: 3px solid var(--teal);
+        padding: 2px 0 2px 10px;
+        margin: 4px 0 10px;
+      }
+      /* A live picture (drawn by manual-figures.ts when the topic opens). */
+      .m-body figure.m-fig {
+        margin: 10px 0 12px;
+        max-width: 640px;
+      }
+      .m-body .m-fig-art {
+        min-height: 40px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .m-body .m-fig-art canvas {
+        display: block;
+        width: 100%;
+        border-radius: 4px;
+        background: #0c1d22;
+        /* Just a picture: the display code's click and drag handlers stay off. */
+        pointer-events: none;
+      }
+      .m-body figcaption {
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 4px;
       }
       .m-body table {
         border-collapse: collapse;
@@ -1620,7 +1649,7 @@
   </head>
   <body>
     <header>
-      <h1 id="mission-title">Submarine sonar missions</h1>
+      <h1 id="mission-title">Submarine Sonar Missions</h1>
       <div class="bar" role="group" aria-label="Sound">
         <span class="state" id="sound-state" role="status"><i class="light"></i><b>Sound OFF</b></span>
         <button
@@ -1629,7 +1658,7 @@
           class="toggle"
           title="Hear the sonar: hiss, machinery hums, propeller beat and pings, made live from the simulation. Headphones recommended."
         >
-          Turn sound on
+          Turn Sound On
         </button>
         <label class="check" title="Sound volume"
           >Vol <input type="range" id="volume" min="0" max="100" value="70" style="width: 64px"
@@ -1643,7 +1672,7 @@
           Beam
         </button>
         <button type="button" id="listen-all" aria-pressed="false" title="Listen in every direction at once">
-          All round
+          All Round
         </button>
         <span class="sub" id="listen-status" style="margin: 0">sound is off</span>
       </div>
@@ -1746,7 +1775,7 @@
     <main class="tabbed">
       <div class="col workcol">
         <section aria-labelledby="h-sonar">
-          <h2 id="h-sonar" class="sr">Sensors and helm</h2>
+          <h2 id="h-sonar" class="sr">Sensors and Helm</h2>
           <div class="tabs" role="tablist" aria-label="Sonar screens">
             <button
               type="button"
@@ -1755,7 +1784,7 @@
               aria-controls="panel-passive"
               title="Passive sonar: listen silently for sounds from every direction"
             >
-              Passive sonar<span class="tabhint"> (listen)</span>
+              Passive Sonar<span class="tabhint"> (Listen)</span>
             </button>
             <button
               type="button"
@@ -1764,7 +1793,7 @@
               aria-controls="panel-active"
               title="Active sonar: send a ping and see the echoes"
             >
-              Active sonar<span class="tabhint"> (ping)</span>
+              Active Sonar<span class="tabhint"> (Ping)</span>
             </button>
             <button
               type="button"
@@ -1773,7 +1802,7 @@
               aria-controls="panel-narrowband"
               title="Narrowband: split the sound on one bearing into its pitches, to tell what is making it"
             >
-              Narrowband<span class="tabhint"> (identify)</span>
+              Narrowband<span class="tabhint"> (Identify)</span>
             </button>
             <button
               type="button"
@@ -1809,7 +1838,7 @@
 
           <div id="panel-passive" role="tabpanel" aria-labelledby="tab-passive">
             <details class="howto">
-              <summary>How to read the waterfall</summary>
+              <summary>How to Read the Waterfall</summary>
               <p class="sub" id="wf-help">
                 Across: true bearing, with the bearing you choose below in the middle. Down: time, newest at top. Bright
                 = loud. Coral strip = your baffles (deaf zone). Click to put the cursor on a streak; drag sideways to
@@ -1831,17 +1860,17 @@
                 class="primary"
                 title="Draw a line on the chart from your position along the cursor bearing"
               >
-                Mark bearing
+                Mark Bearing
               </button>
               <button type="button" id="undo-mark" title="Remove the last bearing line from the chart">
-                Undo mark
+                Undo Mark
               </button>
               <button
                 type="button"
                 id="track-new"
                 title="Put a tracker on the cursor bearing as a new contact (S-1, S-2...): it follows the trace and records its bearings"
               >
-                New contact
+                New Contact
               </button>
               <button
                 type="button"
@@ -1849,7 +1878,7 @@
                 disabled
                 title="Put the picked contact's tracker on the cursor bearing (after it was lost, or if it jumped to another trace)"
               >
-                Track picked contact here
+                Track Picked Contact Here
               </button>
             </div>
             <div class="row" style="margin-top: 6px">
@@ -1870,7 +1899,7 @@
                 disabled
                 title="Remove the shaded sector: listen on the cursor bearing again"
               >
-                Clear sector
+                Clear Sector
               </button>
             </div>
             <div class="row" style="margin-top: 6px" role="group" aria-label="Waterfall centre bearing">
@@ -1920,7 +1949,7 @@
             </p>
             <div class="row" style="margin-top: 0">
               <button type="button" id="nb-track-new" title="Put a tracker on the trained bearing as a new contact">
-                New contact on this bearing
+                New Contact on This Bearing
               </button>
             </div>
             <p class="sub" style="margin: 4px 0 2px">
@@ -1951,7 +1980,7 @@
 
           <div id="panel-active" role="tabpanel" aria-labelledby="tab-active" hidden>
             <details class="howto">
-              <summary>How to read the scope</summary>
+              <summary>How to Read the Scope</summary>
               <p class="sub">
                 You at the centre, north up. Echoes paint in as they come back: far ones arrive later. Bright = strong
                 echo; dark streak behind a bright spot = its shadow. Click an echo to put the cursor on it.
@@ -1987,7 +2016,7 @@
                       class="toggle"
                       title="Ping again automatically, every ping interval (set below)"
                     >
-                      Start auto ping
+                      Start Auto Ping
                     </button>
                     <span class="state" id="auto-ping-state" role="status"
                       ><i class="light"></i><b>Auto ping OFF</b></span
@@ -2002,7 +2031,7 @@
                     <span>Auto ping every</span>
                     <div class="seg" role="group" aria-label="Auto ping interval">
                       <button type="button" data-interval="0" title="As soon as the echoes from the last ping are back">
-                        Echo time
+                        Echo Time
                       </button>
                       <button type="button" data-interval="15">15 s</button>
                       <button type="button" data-interval="30" title="The default">30 s</button>
@@ -2056,7 +2085,7 @@
                         id="aim"
                         title="Point the narrow beam at the scope cursor (or at the waterfall cursor if the scope has none)"
                       >
-                        Aim at cursor
+                        Aim at Cursor
                       </button>
                     </div>
                     <span>Range</span>
@@ -2079,7 +2108,7 @@
                       disabled
                       title="Put the chart's report pin at the cursor's bearing and range from your estimated position"
                     >
-                      Pin here on chart
+                      Pin Here on Chart
                     </button>
                   </div>
                 </div>
@@ -2089,7 +2118,7 @@
 
           <div id="panel-fathometer" role="tabpanel" aria-labelledby="tab-fathometer" hidden>
             <details class="howto">
-              <summary>How to use the fathometer</summary>
+              <summary>How to Use the Fathometer</summary>
               <p class="sub">
                 The fathometer pings straight down and measures the water under your keel. Add your keel depth and you
                 have the real water depth here; compare it with the chart (plus the tide) to check your position.
@@ -2104,7 +2133,7 @@
                 class="toggle"
                 title="Pings straight down every 2 s to measure the water under your keel. Quiet, but someone close could hear it."
               >
-                Turn fathometer on
+                Turn Fathometer On
               </button>
             </div>
             <div class="fig fatho console">
@@ -2134,7 +2163,7 @@
 
           <div id="panel-chart" role="tabpanel" aria-labelledby="tab-chart" hidden>
             <details class="howto">
-              <summary>How to read the chart</summary>
+              <summary>How to Read the Chart</summary>
               <p class="sub">
                 Detailed chart: 1 km grid, bearing lines labelled with bearing and time. Pick what a click does below:
                 place the report pin, plot a fix (circle), dead-reckoning position (half circle), estimated position
@@ -2163,9 +2192,9 @@
                 type="button"
                 data-tool="area"
                 aria-pressed="false"
-                title="Click the corners of your own search area, then Finish area"
+                title="Click the corners of your own search area, then Finish Area"
               >
-                Search area
+                Search Area
               </button>
               <button
                 type="button"
@@ -2189,14 +2218,14 @@
                 >Object note <input type="text" id="object-note" maxlength="30" placeholder="e.g. strong echo"
               /></label>
               <button type="button" id="finish-area" disabled title="Close the search area you are drawing">
-                Finish area
+                Finish Area
               </button>
               <button
                 type="button"
                 id="plot-dr-now"
                 title="Plot a DR position where you think you are now, with the time"
               >
-                Plot DR now
+                Plot DR Now
               </button>
             </div>
             <div class="fitbox">
@@ -2206,7 +2235,7 @@
 
           <div id="panel-plot" role="tabpanel" aria-labelledby="tab-plot" hidden>
             <details class="howto">
-              <summary>How to work out range, course and speed</summary>
+              <summary>How to Work Out Range, Course and Speed</summary>
               <p class="sub">
                 Bearings alone don't give range. Hold a steady course for a few minutes, then turn at least 20° and hold
                 again: seeing the contact from two legs is what makes range solvable. Then set a solution (the contact's
@@ -2243,7 +2272,7 @@
             <div class="row">
               <span>Fit: <b id="plot-fit">pick a contact</b></span>
               <button type="button" id="plot-latest" title="Start the solution again from the newest bearing">
-                From newest bearing
+                From Newest Bearing
               </button>
               <button
                 type="button"
@@ -2251,9 +2280,9 @@
                 class="primary"
                 title="Store this solution on the contact: the chart draws where it should be now"
               >
-                Use this solution
+                Use This Solution
               </button>
-              <button type="button" id="plot-clear" title="Remove the stored solution">Clear solution</button>
+              <button type="button" id="plot-clear" title="Remove the stored solution">Clear Solution</button>
             </div>
           </div>
 
@@ -2270,7 +2299,7 @@
                   <button type="button" data-course-step="10">+10°</button>
                 </div>
                 <div class="row" style="margin-top: 6px">
-                  <button type="button" id="hold-course">Hold current course</button>
+                  <button type="button" id="hold-course">Hold Current Course</button>
                 </div>
               </div>
               <div class="helmcol">
@@ -2293,9 +2322,9 @@
                 </div>
               </div>
               <div class="helmcol">
-                <h3>Speed, depth and planes</h3>
-                <p class="sub" style="margin: 8px 0 4px">Engine order</p>
-                <div class="grid3" role="group" aria-label="Engine order">
+                <h3>Speed, Depth and Planes</h3>
+                <p class="sub" style="margin: 8px 0 4px">Engine Order</p>
+                <div class="grid3" role="group" aria-label="Engine Order">
                   <button type="button" data-knots="0">Stop</button>
                   <button type="button" data-knots="4">⅓</button>
                   <button type="button" data-knots="8">⅔</button>
@@ -2328,7 +2357,7 @@
                     <span style="color: var(--ink)">Planes</span>
                   </div>
                   <div>
-                    <p class="sub" style="margin: 0 0 4px">Depth order (automatic)</p>
+                    <p class="sub" style="margin: 0 0 4px">Depth Order (Automatic)</p>
                     <div class="grid3" role="group" aria-label="Depth order">
                       <button type="button" data-depth="50">50</button>
                       <button type="button" data-depth="100">100</button>
@@ -2338,7 +2367,7 @@
                       <button type="button" data-depth-step="10">+10</button>
                     </div>
                     <div class="row" style="margin-top: 6px">
-                      <button type="button" id="hold-depth">Hold current depth</button>
+                      <button type="button" id="hold-depth">Hold Current Depth</button>
                     </div>
                   </div>
                 </div>
@@ -2356,7 +2385,7 @@
            contact. -->
       <div class="col chartcol">
         <section aria-labelledby="h-side">
-          <h2 id="h-side" class="sr">Side panel</h2>
+          <h2 id="h-side" class="sr">Side Panel</h2>
           <div class="row seg sideswitch" role="group" aria-label="Side panel shows">
             <button type="button" id="side-chart" aria-pressed="true" title="Show the small chart">Chart</button>
             <button type="button" id="side-contacts" aria-pressed="false" title="Show the contact log">
@@ -2378,8 +2407,8 @@
           </div>
           <p class="sub" style="margin-top: 6px">Pin: <span id="pin-position">none</span></p>
           <div class="row">
-            <button type="button" id="report" class="primary" disabled>Report contact at pin</button>
-            <button type="button" id="clear-pin" disabled>Clear pin</button>
+            <button type="button" id="report" class="primary" disabled>Report Contact at Pin</button>
+            <button type="button" id="clear-pin" disabled>Clear Pin</button>
           </div>
           <p class="msg" id="report-result" role="status"></p>
         </section>
@@ -2389,7 +2418,7 @@
     <div class="overlay" id="briefing" role="dialog" aria-modal="true" aria-labelledby="brief-title">
       <div class="card">
         <div data-mission="treasure">
-          <h2 id="brief-title">Mission 1: sunken ship treasure hunt</h2>
+          <h2 id="brief-title">Mission 1: Sunken Ship Treasure Hunt</h2>
           <p>
             A cargo ship sank somewhere inside the dashed search box on your chart, about 5 km north of you. The chart
             is old: it doesn't show the wreck, and it misses some rocky outcrops too. Find the wreck with active sonar
@@ -2407,12 +2436,12 @@
               again from another direction: a rock looks about the same, a ship changes.
             </li>
             <li>
-              <b>Report.</b> Click the echo on the scope, press <b>Pin here on chart</b>, then
-              <b>Report contact at pin</b>.
+              <b>Report.</b> Click the echo on the scope, press <b>Pin Here on Chart</b>, then
+              <b>Report Contact at Pin</b>.
             </li>
           </ol>
           <p class="tips">
-            <b>Real-world tips.</b> A narrow beam is 6 dB stronger: point it with <b>Aim at cursor</b>. The dark shadow
+            <b>Real-world tips.</b> A narrow beam is 6 dB stronger: point it with <b>Aim at Cursor</b>. The dark shadow
             behind an echo tells you something stands up off the bottom. Switch the fathometer on: it shows the water
             under your keel, and uncharted rocks show up there first. Every ping can be heard by anyone listening.
             Nobody is listening here, but remember that for later missions. A fishing boat works the search area (fish
@@ -2420,7 +2449,7 @@
           </p>
         </div>
         <div data-mission="circling">
-          <h2>Mission 2: find the circling sub</h2>
+          <h2>Mission 2: Find the Circling Sub</h2>
           <p>
             An enemy submarine is patrolling somewhere in this 24 km area, driving a slow circle and making steady
             noise. You can't see it. Find it by listening, then report its position within 1 km.
@@ -2431,14 +2460,14 @@
               makes a steady bright streak at its bearing.
             </li>
             <li>
-              <b>Mark.</b> Click the streak to put the cursor on it, then press <b>Mark bearing</b> (<kbd>M</kbd>). A
+              <b>Mark.</b> Click the streak to put the cursor on it, then press <b>Mark Bearing</b> (<kbd>M</kbd>). A
               line appears on the chart: the enemy is somewhere along it.
             </li>
             <li>
               <b>Move and mark again.</b> Drive a few kilometres across the line and mark again. Where the lines cross
               is your estimate.
             </li>
-            <li><b>Report.</b> Click that spot on the chart and press <b>Report contact at pin</b>.</li>
+            <li><b>Report.</b> Click that spot on the chart and press <b>Report Contact at Pin</b>.</li>
           </ol>
           <p class="tips">
             <b>Real-world tips.</b> Going fast makes you loud and deafens your sonar; cavitation (shallow and fast) is
@@ -2461,9 +2490,9 @@
           go past it.
         </p>
         <p class="tips">
-          <b>Sound (headphones recommended).</b> Press <b>Turn sound on</b> (the lamp beside it lights when sound is
+          <b>Sound (headphones recommended).</b> Press <b>Turn Sound On</b> (the lamp beside it lights when sound is
           on). You hear the water on the waterfall cursor bearing, or on a listening sector you drag across the
-          waterfall (<b>Beam</b>), or everything at once (<b>All round</b>), made live from the simulation: hiss,
+          waterfall (<b>Beam</b>), or everything at once (<b>All Round</b>), made live from the simulation: hiss,
           machinery hums (played two octaves higher so speakers can reproduce them), the beat of propeller blades, and
           pings with their echoes at the real travel time. Hums rise in pitch while a contact closes and drop as it
           passes. Speed up and your own noise drowns everything.
@@ -2498,14 +2527,14 @@
         <p class="tips">
           <b>Feedback.</b> The game itself never goes online, so feedback is sent from the game's website, not from
           here. To find it, type <b>krohnea.github.io/submarine-sim</b> into your browser's address bar (or go back to
-          the page you started the game from) and use <b>Send feedback</b> at the bottom. It's anonymous: no account or
+          the page you started the game from) and use <b>Send Feedback</b> at the bottom. It's anonymous: no account or
           sign-in needed.
         </p>
         <div class="row" style="margin-top: 14px">
-          <button type="button" id="start" class="primary">Take command</button>
+          <button type="button" id="start" class="primary">Take Command</button>
           <!-- Shown only once the mission is under way (main.ts). Asks twice, because it ends the mission. -->
           <button type="button" id="give-up" hidden title="End this mission and see the Debrief: what was really there">
-            Give up and debrief
+            Give Up and Debrief
           </button>
         </div>
         <!-- Dark/light mode (main.ts, src/ui/theme.ts). Every visit starts dark; the choice is never saved.
@@ -2535,8 +2564,8 @@
           </div>
           <div class="row">
             <input type="search" id="manual-search" placeholder="Search the Manual" aria-label="Search the Manual" />
-            <button type="button" id="manual-expand" title="Open every topic">Expand all</button>
-            <button type="button" id="manual-collapse" title="Close every topic">Collapse all</button>
+            <button type="button" id="manual-expand" title="Open every topic">Expand All</button>
+            <button type="button" id="manual-collapse" title="Close every topic">Collapse All</button>
           </div>
           <p class="sub" id="manual-status" role="status" style="margin: 6px 0 0"></p>
         </div>
@@ -2552,7 +2581,7 @@
       <div class="card">
         <div class="m-head">
           <div class="row" style="margin-top: 0; justify-content: space-between">
-            <h2 id="database-title">Contact database</h2>
+            <h2 id="database-title">Contact Database</h2>
             <button type="button" id="database-close" title="Close the database and carry on (keys: Esc, Num −)">
               Close
             </button>
@@ -2569,7 +2598,7 @@
     <!-- Debrief after a mission: your chart vs the true map, with a timeline replay (src/game/debrief-view.ts). -->
     <div class="overlay debrief" id="debrief" role="dialog" aria-modal="true" aria-labelledby="debrief-title" hidden>
       <div class="card">
-        <h2 id="debrief-title">Contact found</h2>
+        <h2 id="debrief-title">Contact Found</h2>
         <p id="debrief-text"></p>
         <div class="debrief-body">
           <div>
@@ -2580,10 +2609,10 @@
                 aria-pressed="false"
                 title="What you had: your chart and your plot"
               >
-                Your chart
+                Your Chart
               </button>
               <button type="button" id="debrief-truth" aria-pressed="true" title="What was really there">
-                True map
+                True Map
               </button>
               <label class="check" id="debrief-bottom-label"
                 ><input type="checkbox" id="debrief-bottom" /> Bottom types</label
@@ -2610,14 +2639,14 @@
           </div>
           <div>
             <p class="tips" id="debrief-map-help"></p>
-            <h3 class="debrief-h">Your contacts</h3>
+            <h3 class="debrief-h">Your Contacts</h3>
             <div id="debrief-contacts"></div>
             <p class="sub">
-              Nothing here is saved. To play the same conditions again, use Play again (the same mission seed).
+              Nothing here is saved. To play the same conditions again, use Play Again (the same mission seed).
             </p>
             <div class="row">
-              <button type="button" id="again" class="primary">Play again</button>
-              <button type="button" id="debrief-menu">Mission menu</button>
+              <button type="button" id="again" class="primary">Play Again</button>
+              <button type="button" id="debrief-menu">Mission Menu</button>
             </div>
           </div>
         </div>
@@ -2625,7 +2654,7 @@
     </div>
     <div class="overlay" id="menu" role="dialog" aria-modal="true" aria-labelledby="menu-title">
       <div class="card">
-        <h2 id="menu-title">Choose a mission</h2>
+        <h2 id="menu-title">Choose a Mission</h2>
         <p>
           You command a submarine from inside: no windows, only instruments. Everything you know comes from sonar,
           gauges and your chart, as on a real boat.
@@ -2645,18 +2674,18 @@
         </p>
         <div class="missions">
           <button type="button" data-start="treasure">
-            <b>Mission 1: Sunken ship treasure hunt</b>
+            <b>Mission 1: Sunken Ship Treasure Hunt</b>
             <span>Active sonar. Ping to find an uncharted wreck among uncharted rocks. Start here.</span>
           </button>
           <button type="button" data-start="circling">
-            <b>Mission 2: Find the circling sub</b>
+            <b>Mission 2: Find the Circling Sub</b>
             <span>Passive sonar. Listen for a hidden enemy submarine, take bearings and triangulate it.</span>
           </button>
         </div>
         <!-- Shown only once a mission has been picked (main.ts): returns to it without restarting.
              Esc or a click on the dark background does the same. -->
         <div class="row" style="margin-top: 14px">
-          <button type="button" id="menu-back" hidden>Back to your mission</button>
+          <button type="button" id="menu-back" hidden>Back to Your Mission</button>
           <span id="menu-warning" style="color: var(--coral)" role="status"></span>
         </div>
       </div>
@@ -2690,8 +2719,8 @@
           <button type="button" data-gm-time="8">8×</button>
           <button type="button" data-gm-time="16">16×</button>
         </div>
-        <div class="row gm-row" role="group" aria-label="Side panel">
-          <span class="sub">Side panel</span>
+        <div class="row gm-row" role="group" aria-label="Side Panel">
+          <span class="sub">Side Panel</span>
           <button type="button" data-gm-side="chart">Chart</button>
           <button type="button" data-gm-side="contacts">Contacts</button>
         </div>
@@ -2721,7 +2750,7 @@
           </button>
         </div>
         <details class="gm-controls">
-          <summary>Controls: every key</summary>
+          <summary>Controls: Every Key</summary>
           <p class="sub">
             All sets work at once. Keys go by where they sit, so on other keyboard layouts press the keys in the same
             places (US letters shown). With the keyboard pointer on, the direction keys move it and Mark clicks.
@@ -2730,9 +2759,9 @@
             <thead>
               <tr>
                 <th scope="col">Action</th>
-                <th scope="col">Left hand</th>
-                <th scope="col">Right hand</th>
-                <th scope="col">Number pad</th>
+                <th scope="col">Left Hand</th>
+                <th scope="col">Right Hand</th>
+                <th scope="col">Number Pad</th>
                 <th scope="col">Also</th>
               </tr>
             </thead>

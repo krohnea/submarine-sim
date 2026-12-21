@@ -30,7 +30,7 @@ test("the Manual's sections are How to play, Running a sub, The real science, th
   const { sections } = manualToHtml(text);
   assert.deepEqual(
     sections.map((s) => s.title),
-    ["A. How to play", "B. Running a sub and a mission", "C. The real science", "Sources"],
+    ["How to Play", "Running a Sub and a Mission", "The Real Science", "Sources"],
   );
 });
 
@@ -57,4 +57,77 @@ test("bold, italic, code, lists and tables are converted", () => {
 test("the comment at the top of manual.md is not shown to players", () => {
   const { html } = manualToHtml(text);
   assert.ok(!html.includes("Rules for this file"));
+});
+
+test("a list indented under an item becomes a list inside that item", () => {
+  assert.equal(
+    blocksToHtml(["- one", "  - inner a", "  - inner b", "- two"]),
+    "<ul><li>one<ul><li>inner a</li><li>inner b</li></ul></li><li>two</li></ul>",
+  );
+});
+
+test("every topic starts with a one-line takeaway", () => {
+  const body = text.replace(/<!--[\s\S]*?-->/g, "");
+  for (const m of body.matchAll(/^### (.+)\n\n(.+)$/gm)) {
+    assert.match(m[2], /^\*\*[^*]+\*\*$/, `topic "${m[1]}" has no takeaway line`);
+  }
+  assert.ok(manualToHtml(text).html.includes('class="m-takeaway"'));
+});
+
+test("a [[figure: id | caption]] line becomes an empty picture box with its caption", () => {
+  const html = blocksToHtml(["[[figure: waterfall | A **passing** ship.]]"]);
+  assert.equal(
+    html,
+    '<figure class="m-fig" data-fig="waterfall"><div class="m-fig-art"></div><figcaption>A <b>passing</b> ship.</figcaption></figure>',
+  );
+});
+
+test("every picture the Manual asks for exists, and every picture is used", async () => {
+  const { FIGURE_IDS } = await import("../src/game/manual-figures.ts");
+  const used = [...text.matchAll(/^\[\[figure:\s*([a-z0-9-]+)\s*\|/gm)].map((m) => m[1]);
+  for (const id of used) assert.ok(FIGURE_IDS.includes(id), `manual.md asks for unknown picture "${id}"`);
+  for (const id of FIGURE_IDS) assert.ok(used.includes(id), `picture "${id}" is never used in manual.md`);
+});
+
+test("section and topic headings use Title Case, with no A/B/C letters", () => {
+  const small = new Set([
+    "a",
+    "an",
+    "the",
+    "and",
+    "but",
+    "or",
+    "nor",
+    "for",
+    "of",
+    "in",
+    "on",
+    "at",
+    "by",
+    "to",
+    "per",
+    "with",
+    "from",
+    "into",
+    "off",
+    "up",
+    "vs",
+    "via",
+    "as",
+  ]);
+  const headings = text.replace(/<!--[\s\S]*?-->/g, "").match(/^#{2,3} .+$/gm)!;
+  for (const line of headings) {
+    const title = line.replace(/^#+ /, "").replace(/\s*\(not in the game yet\)$/, "");
+    assert.ok(!/^[A-D]\. /.test(title), `no section letter: ${line}`);
+    title.split(" ").forEach((word, i, words) => {
+      const first = i === 0 || words[i - 1].endsWith(":");
+      const letters = word.replace(/[^A-Za-z]/g, "");
+      if (!letters) return;
+      if (!first && i < words.length - 1 && small.has(letters.toLowerCase())) {
+        assert.equal(letters, letters.toLowerCase(), `"${word}" should be lower case in: ${line}`);
+      } else {
+        assert.ok(/^[A-Z]/.test(letters), `"${word}" should start with a capital in: ${line}`);
+      }
+    });
+  }
 });

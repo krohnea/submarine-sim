@@ -16,7 +16,7 @@
  *   equally well, which is why real crews turn to a second leg. The answer
  *   is a fitted track, never certain (contacts.ts explains the maths).
  *
- *   "Use this solution" stores it on the contact, so the chart draws where
+ *   "Use This Solution" stores it on the contact, so the chart draws where
  *   the contact should be now and which way it is heading.
  */
 

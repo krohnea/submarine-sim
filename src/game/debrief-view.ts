@@ -4,7 +4,7 @@
  *
  * Plain-language summary:
  *   When a mission ends, the Debrief shows what really happened. One map,
- *   two ways to look at it (switch with "Your chart" / "True map"):
+ *   two ways to look at it (switch with "Your Chart" / "True Map"):
  *     - Your chart: what you had to work with. The charted seafloor (with its
  *       gaps), where you THOUGHT you were (dead reckoning), your bearing
  *       lines, your contacts' bearings and solutions, your plotting marks,

@@ -404,7 +404,7 @@ export const CIRCLING_SUB_SCENARIO: Scenario = {
  */
 export const TREASURE_HUNT_SCENARIO: Scenario = {
   ...CIRCLING_SUB_SCENARIO,
-  name: "Mission 1: sunken ship treasure hunt",
+  name: "Mission 1: Sunken Ship Treasure Hunt",
   terrainCellMetres: 50,
   // A gentler current than Mission 2: the wreck must be reported within
   // 500 m, so navigation drift (about 280 m an hour here) must stay smaller.

@@ -35,7 +35,7 @@ export const MISSIONS: Record<MissionId, MissionDefinition> = {
   treasure: {
     id: "treasure",
     number: 1,
-    title: "Sunken ship treasure hunt",
+    title: "Sunken Ship Treasure Hunt",
     scenario: TREASURE_HUNT_SCENARIO,
     target: { kind: "wreck", id: "wreck" },
     // Generous next to a 110 m ship, because your own position estimate drifts too.
@@ -47,7 +47,7 @@ export const MISSIONS: Record<MissionId, MissionDefinition> = {
   circling: {
     id: "circling",
     number: 2,
-    title: "Find the circling sub",
+    title: "Find the Circling Sub",
     scenario: CIRCLING_SUB_SCENARIO,
     target: { kind: "vessel", id: "enemy" },
     successRadiusMetres: 1_000,

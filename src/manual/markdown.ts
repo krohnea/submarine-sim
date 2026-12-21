@@ -10,17 +10,24 @@
  *   How the text becomes the Manual:
  *     "# Title"      -> ignored (the Manual window has its own title)
  *     text before the first "##" -> the introduction at the top
- *     "## Section"   -> a section (A, B, C, Sources) with a heading
+ *     "## Section"   -> a section (How to Play, Sources...) with a heading
  *     "### Topic"    -> a topic that opens and closes with a click
  *                       (an HTML <details> element: no code needed, and it
  *                       works in every modern browser)
  *     A "##" section with no "###" topics becomes one clickable topic itself.
  *
  *   Only the small part of Markdown the Manual uses is understood:
- *   paragraphs, "- " bullets, "1. " numbered lists, tables, **bold**,
+ *   paragraphs, "- " bullets, "1. " numbered lists (indent 2 spaces for a
+ *   list inside a list), tables, **bold**, a whole-bold paragraph (a
+ *   topic's one-line takeaway, styled to stand out),
  *   *italic* or _italic_, `code` and [text](url). Links are shown as plain text with
  *   the address after them, never as clickable links, so the offline game
  *   never connects to the internet. <!-- comments --> are dropped.
+ *
+ *   A line "[[figure: id | caption]]" becomes a picture box with that
+ *   caption. The box is empty in the file: when the player opens the topic,
+ *   the game draws the picture live with its own display code (see
+ *   src/game/manual-figures.ts, which lists the ids).
  */
 
 /** Make text safe to put inside HTML. */
@@ -53,13 +60,46 @@ function tableCells(line: string): string[] {
     .map((c) => c.trim());
 }
 
+/** How far a line is indented, in spaces. */
+const indentOf = (line: string): number => line.length - line.trimStart().length;
+
+/**
+ * One list, with lists inside it for deeper-indented lines.
+ * Bullets or numbers are judged by the list's first item.
+ */
+function listToHtml(lines: string[]): string {
+  const base = indentOf(lines[0]);
+  const tag = /^\s*\d+\./.test(lines[0]) ? "ol" : "ul";
+  const items: string[] = [];
+  let i = 0;
+  while (i < lines.length) {
+    let item = inline(lines[i].replace(/^\s*([-*]|\d+\.)\s+/, ""));
+    i++;
+    const inner: string[] = [];
+    while (i < lines.length && indentOf(lines[i]) >= base + 2) inner.push(lines[i++]);
+    if (inner.length) item += listToHtml(inner);
+    items.push(`<li>${item}</li>`);
+  }
+  return `<${tag}>${items.join("")}</${tag}>`;
+}
+
+/** A picture line: "[[figure: id | caption]]". */
+export const FIGURE_LINE = /^\[\[figure:\s*([a-z0-9-]+)\s*\|\s*(.+?)\s*\]\]$/;
+
 /** Turn plain blocks of Markdown (no headings) into HTML. */
 export function blocksToHtml(lines: string[]): string {
   const out: string[] = [];
   let i = 0;
   while (i < lines.length) {
     const line = lines[i];
+    const figure = FIGURE_LINE.exec(line.trim());
     if (line.trim() === "") {
+      i++;
+    } else if (figure) {
+      // A live picture: an empty box that the game fills when the topic opens.
+      out.push(
+        `<figure class="m-fig" data-fig="${figure[1]}"><div class="m-fig-art"></div><figcaption>${inline(figure[2])}</figcaption></figure>`,
+      );
       i++;
     } else if (/^\s*\|/.test(line)) {
       // Table: first row is the header, second is the "| --- |" divider.
@@ -79,15 +119,11 @@ export function blocksToHtml(lines: string[]): string {
         .join("");
       out.push(`<table><thead><tr>${th}</tr></thead><tbody>${trs}</tbody></table>`);
     } else if (/^\s*([-*]|\d+\.)\s/.test(line)) {
-      // List: bullets or numbers, judged by the first item.
-      const ordered = /^\s*\d+\./.test(line);
-      const items: string[] = [];
-      while (i < lines.length && /^\s*([-*]|\d+\.)\s/.test(lines[i])) {
-        items.push(`<li>${inline(lines[i].replace(/^\s*([-*]|\d+\.)\s+/, ""))}</li>`);
-        i++;
-      }
-      const tag = ordered ? "ol" : "ul";
-      out.push(`<${tag}>${items.join("")}</${tag}>`);
+      // List: bullets or numbers. Lines indented 2 or more spaces deeper
+      // than the list's first item become a list inside the item above them.
+      const listLines: string[] = [];
+      while (i < lines.length && /^\s*([-*]|\d+\.)\s/.test(lines[i])) listLines.push(lines[i++]);
+      out.push(listToHtml(listLines));
     } else {
       // Paragraph: consecutive non-empty lines that start nothing else.
       const words: string[] = [];
@@ -95,13 +131,16 @@ export function blocksToHtml(lines: string[]): string {
         words.push(lines[i].trim());
         i++;
       }
-      out.push(`<p>${inline(words.join(" "))}</p>`);
+      const text = words.join(" ");
+      // A paragraph that is all bold is a topic's one-line takeaway.
+      const takeaway = /^\*\*[^*]+\*\*$/.test(text);
+      out.push(takeaway ? `<p class="m-takeaway">${inline(text)}</p>` : `<p>${inline(text)}</p>`);
     }
   }
   return out.join("\n");
 }
 
-/** A heading's words as a short id, e.g. "A. How to play" -> "a-how-to-play". */
+/** A heading's words as a short id, e.g. "How to Play" -> "how-to-play". */
 export function slug(text: string): string {
   return text
     .toLowerCase()
@@ -156,7 +195,7 @@ export function manualToHtml(markdown: string): { html: string; sections: Manual
       topicCount += s.topics.length;
     } else {
       // A section with no topics (e.g. Sources) folds up as a single topic.
-      parts.push(topic(`All ${s.title.toLowerCase()}`, s.lead, `${id}-all`));
+      parts.push(topic(`All ${s.title}`, s.lead, `${id}-all`));
       topicCount += 1;
     }
     parts.push(`</section>`);

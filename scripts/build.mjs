@@ -33,7 +33,7 @@
  *   src/manual/markdown.ts and pastes it into the game at the MANUAL_TEXT
  *   marker, with a button per section at MANUAL_SECTIONS.
  *
- *   The front page's "Send feedback" button opens an anonymous Google Form.
+ *   The front page's "Send Feedback" button opens an anonymous Google Form.
  *   Its address is "feedbackFormUrl" in package.json; if it holds the text
  *   {version}, that is replaced with the game version, so a pre-filled form
  *   link fills in the version for the player. Only the front page gets this
@@ -85,7 +85,7 @@ async function builtInFont() {
  * The builds. Both are fully offline: neither fetches anything from the
  * internet (no web fonts, no other connections).
  *   standard-font: IBM Plex Sans built in, so it looks the same
- *         everywhere. The main version: the Play now button opens it.
+ *         everywhere. The main version: the Play Now button opens it.
  *   lite: no built-in font; uses the computer's own fonts (Segoe UI on
  *         Windows/Edge, San Francisco on Apple, Roboto on Android). Smallest;
  *         for sharing the game as plain text. Its layout still matters.

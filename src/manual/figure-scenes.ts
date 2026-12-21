@@ -1,0 +1,301 @@
+/**
+ * figure-scenes.ts — the small made-up seas behind the Manual's pictures.
+ *
+ * Plain-language summary:
+ *   The Manual's pictures are not stored images. When a player opens a topic,
+ *   the game builds a tiny pretend sea, runs its real simulation for a few
+ *   minutes, and draws the result with its real display code (see
+ *   src/game/manual-figures.ts). This keeps the game file small and means
+ *   each picture shows exactly what the game itself would show.
+ *
+ *   This file holds the recipes for those pretend seas. They are invented
+ *   on purpose and never use a mission's map, so a picture can't give away
+ *   where a mission's target or hidden rocks are. Everything here is plain
+ *   data and runs without a browser, so the tests can check it.
+ *
+ *   The scenes:
+ *     - passingShip: you lie stopped while a bulk carrier passes 1 km away
+ *       and a fishing boat lies stopped far off. Feeds the waterfall and
+ *       sonar budget pictures.
+ *     - fishingBoat: a lone fishing boat under way, for LOFAR and DEMON.
+ *     - echoes: a rocky outcrop, a wreck and a seamount around you, for the
+ *       active sonar scope picture.
+ *     - ridge: you drive over a ridge with the fathometer on.
+ *     - layer and deep: side views of sound bending (shadow zone, surface
+ *       duct, convergence zones), traced with the game's own sound tracer.
+ */
+
+import type { MissionDefinition } from "../game/missions.ts";
+import {
+  BULK_CARRIER_CLASS,
+  CIRCLING_SUB_SCENARIO,
+  DEEP_TEST_DEPTH,
+  FISHING_BOAT_CLASS,
+  OWN_SUB_CLASS,
+  PROPAGATION,
+  World,
+  buildSlice,
+  deepOceanSlice,
+  traceEnergyGrid,
+  type Scenario,
+  type VesselSpec,
+} from "../world/index.ts";
+import type { SoundFieldPicture } from "../ui/sound-field.ts";
+
+/** Size of each pretend sea (m). Small and coarse, so it builds quickly. */
+const SEA_SIZE = 12_000;
+const CENTRE = SEA_SIZE / 2;
+
+/** Your sub in the middle of the pretend sea, heading north. */
+function ownSub(speedKnots: number, x = CENTRE, y = CENTRE): VesselSpec {
+  return {
+    id: "player",
+    name: "Your sub",
+    side: "player",
+    x,
+    y,
+    depth: 60,
+    headingDeg: 0,
+    speedKnots,
+    vesselClass: OWN_SUB_CLASS,
+    controller: { kind: "hold" },
+  };
+}
+
+/**
+ * A plain sea: gently rolling seafloor about 400 m deep, the same water
+ * layers as the training missions (a mixed layer over a thermocline), calm
+ * sea state 2 and no tide or current, so nothing distracts from the lesson.
+ */
+function plainSea(name: string, vessels: VesselSpec[], extra: Partial<Scenario> = {}): Scenario {
+  return {
+    ...CIRCLING_SUB_SCENARIO,
+    name,
+    seed: 7,
+    sizeMetres: SEA_SIZE,
+    terrainCellMetres: 100,
+    baseDepthWest: 400,
+    baseDepthEast: 400,
+    roughnessFeatureSize: 3_000,
+    roughnessAmplitude: 10,
+    minimumDepth: 30,
+    ridges: [],
+    seamounts: [],
+    canyons: [],
+    outcrops: [],
+    wrecks: [],
+    water: { ...CIRCLING_SUB_SCENARIO.water, currentKnots: 0 },
+    tide: undefined,
+    seaState: 2,
+    vessels,
+    ...extra,
+  };
+}
+
+/** Wrap a pretend sea as a mission, so the game's sensors (Game) can run on it. */
+function asMission(scenario: Scenario): MissionDefinition {
+  return {
+    id: "bench",
+    number: 0,
+    title: scenario.name,
+    scenario,
+    target: { kind: "vessel", id: "player" },
+    successRadiusMetres: 0,
+    startSonar: "passive",
+    targetName: "nothing",
+  };
+}
+
+/** How long (simulated seconds) each scene runs before its picture is drawn. */
+export const SCENE_SECONDS = { passingShip: 300, echoes: 6, ridge: 300 } as const;
+
+/**
+ * The passing ship. You lie stopped while a bulk carrier steams south at
+ * 14 knots, passing 1 km east of you. Over the 5 minutes its bearing swings
+ * from about 040 through 090 (closest point of approach, halfway through) to
+ * about 130. A fishing boat lies stopped 4 km to the north-west, so its
+ * bearing doesn't move.
+ */
+export function passingShipMission(): MissionDefinition {
+  const from = { x: CENTRE + 1_000, y: CENTRE + 1_080 };
+  const to = { x: CENTRE + 1_000, y: CENTRE - 20_000 };
+  return asMission(
+    plainSea("Manual picture: a passing ship", [
+      ownSub(0),
+      {
+        id: "carrier",
+        name: "Bulk carrier",
+        side: "neutral",
+        ...from,
+        depth: 6,
+        headingDeg: 180,
+        speedKnots: 14,
+        vesselClass: BULK_CARRIER_CLASS,
+        controller: { kind: "transit", from, to, speedKnots: 14 },
+      },
+      {
+        id: "boat",
+        name: "Fishing boat",
+        side: "neutral",
+        x: CENTRE - 2_830,
+        y: CENTRE + 2_830,
+        depth: 3,
+        headingDeg: 0,
+        speedKnots: 0,
+        vesselClass: FISHING_BOAT_CLASS,
+        controller: { kind: "hold" },
+      },
+    ]),
+  );
+}
+
+/**
+ * A fishing boat on its own, 3 km east of you, steaming north at 7 knots,
+ * for the narrowband (LOFAR and DEMON) pictures. A lone, modest source:
+ * a big ship close by is so loud across every pitch that it lights up the
+ * whole narrowband display and hides its own lines. Over 5 minutes its
+ * bearing moves from 090 to about 072, inside the listening sector.
+ */
+export function fishingBoatMission(): MissionDefinition {
+  const from = { x: CENTRE + 3_000, y: CENTRE };
+  const to = { x: CENTRE + 3_000, y: CENTRE + 20_000 };
+  return asMission(
+    plainSea("Manual picture: a fishing boat", [
+      ownSub(0),
+      {
+        id: "boat",
+        name: "Fishing boat",
+        side: "neutral",
+        ...from,
+        depth: 3,
+        headingDeg: 0,
+        speedKnots: 7,
+        vesselClass: FISHING_BOAT_CLASS,
+        controller: { kind: "transit", from, to, speedKnots: 7 },
+      },
+    ]),
+  );
+}
+
+/** Narrowband listening sector for the fishing boat: centre and width (degrees, true), 066-096. */
+export const FISHING_BOAT_SECTOR = { centreDeg: 81, widthDeg: 30 } as const;
+
+/**
+ * Echoes: a rocky outcrop 1.5 km north-east (on a finer 50 m seafloor grid,
+ * as in Mission 1, so the small rock keeps its shape), a 120 m wreck 2.2 km
+ * north-west, and the flank of a seamount 3 km to the south-east. You ping
+ * once on the low band, wide beam, 4 km range.
+ */
+export function echoesMission(): MissionDefinition {
+  return asMission(
+    plainSea("Manual picture: echoes", [ownSub(0)], {
+      terrainCellMetres: 50,
+      outcrops: [{ x: CENTRE + 1_060, y: CENTRE + 1_060, radius: 120, height: 60, charted: false }],
+      wrecks: [
+        {
+          id: "wreck",
+          name: "Wreck",
+          x: CENTRE - 1_550,
+          y: CENTRE + 1_550,
+          headingDeg: 60,
+          lengthMetres: 120,
+          beamMetres: 16,
+          heightMetres: 12,
+          charted: false,
+        },
+      ],
+      seamounts: [{ x: CENTRE + 3_000, y: CENTRE - 2_400, summitDepth: 150, radius: 1_200 }],
+    }),
+  );
+}
+
+/**
+ * The ridge: you head north at 8 knots for 5 minutes across a ridge whose
+ * crest rises from 400 m to about 150 m, with the fathometer sounding.
+ */
+export function ridgeMission(): MissionDefinition {
+  return asMission(
+    plainSea("Manual picture: crossing a ridge", [ownSub(8, CENTRE, CENTRE - 600)], {
+      ridges: [
+        {
+          start: { x: CENTRE - 5_000, y: CENTRE },
+          end: { x: CENTRE + 5_000, y: CENTRE },
+          crestDepth: 150,
+          halfWidth: 400,
+        },
+      ],
+    }),
+  );
+}
+
+/**
+ * The layer: sound from a source 30 m deep, inside the mixed layer, traced
+ * 12 km across a flat 400 m sea at 3.5 kHz. Shows the surface duct (sound
+ * trapped above the layer) and the shadow zone below it.
+ */
+export function layerPicture(): SoundFieldPicture {
+  const world = new World(plainSea("Manual picture: the layer", [ownSub(0)], { roughnessAmplitude: 0 }));
+  const length = 12_000;
+  const source = { x: 0, y: CENTRE, depth: 30 };
+  const far = { x: length, y: CENTRE, depth: 0 };
+  const env = buildSlice(world.terrain, world.waterField, world.surface.waveHeightM, 0, source, far);
+  const maxDepth = 420;
+  const fan = { rayCount: PROPAGATION.rayCount, maxAngleDeg: PROPAGATION.maxAngleDeg, stepMetres: 25 };
+  const paths: { r: number; z: number }[][] = [];
+  const grid = traceEnergyGrid(
+    env,
+    source.depth,
+    3_500,
+    { rangeStep: length / 240, depthStep: maxDepth / 120, maxRange: length, maxDepth },
+    fan,
+    paths,
+  );
+  const sld = world.waterField.columnAt(CENTRE, CENTRE, 0).sonicLayerDepth;
+  return {
+    env,
+    length,
+    maxDepth,
+    grid,
+    paths,
+    fan,
+    layer: [
+      [0, sld],
+      [length, sld],
+    ],
+    // A narrower loudness scale than the suite's, so the 10-15 dB step
+    // between the duct and the shadow below the layer shows clearly.
+    lossRange: [55, 100],
+    marks: [{ range: 0, depth: source.depth, color: "#ff7a59", label: "" }],
+  };
+}
+
+/**
+ * The deep ocean: a source 300 m down in 5,000 m of water with the standard
+ * "Munk" deep-sea sound-speed profile (src/world/deep-ocean.ts), traced
+ * 100 km at 300 Hz. Shows convergence zones about every 60 km.
+ */
+export function deepPicture(): SoundFieldPicture {
+  const length = 100_000;
+  const env = deepOceanSlice(length, 0.6);
+  const fan = { rayCount: 161, maxAngleDeg: 30, stepMetres: 100 };
+  const paths: { r: number; z: number }[][] = [];
+  const grid = traceEnergyGrid(
+    env,
+    300,
+    300,
+    { rangeStep: length / 240, depthStep: DEEP_TEST_DEPTH / 120, maxRange: length, maxDepth: DEEP_TEST_DEPTH },
+    fan,
+    paths,
+  );
+  return {
+    env,
+    length,
+    maxDepth: DEEP_TEST_DEPTH,
+    grid,
+    paths,
+    fan,
+    layer: [],
+    lossRange: [60, 125],
+    marks: [{ range: 0, depth: 300, color: "#ff7a59", label: "" }],
+  };
+}

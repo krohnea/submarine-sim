@@ -56,7 +56,7 @@ export function describeClass(cls: VesselClass): DatabaseRow[] {
   const shaft = shaftRateRangeHz(cls);
   const blade = { min: shaft.min * cls.propellerBlades, max: shaft.max * cls.propellerBlades };
   const rows: DatabaseRow[] = [
-    { label: "Usual speed", value: rangeText(cls.typicalSpeedKnots, 0, "kn") },
+    { label: "Usual Speed", value: rangeText(cls.typicalSpeedKnots, 0, "kn") },
     {
       label: "Propellers",
       value:
@@ -67,28 +67,28 @@ export function describeClass(cls: VesselClass): DatabaseRow[] {
           : "fixed pitch (shaft line moves with speed)"),
     },
     {
-      label: "DEMON shaft rate",
+      label: "DEMON Shaft Rate",
       value:
         rangeText(shaft, 2, "Hz") +
         (cls.shafts === 2 ? " (two close lines; the gap is easiest to see at twice the blade rate)" : ""),
     },
-    { label: "DEMON blade rate", value: rangeText(blade, 1, "Hz") },
+    { label: "DEMON Blade Rate", value: rangeText(blade, 1, "Hz") },
   ];
   if (cls.directDriveCylinders) {
     const n = cls.directDriveCylinders;
     rows.push({
-      label: "Engine firing",
+      label: "Engine Firing",
       value: `${rangeText({ min: shaft.min * n, max: shaft.max * n }, 1, "Hz")} (diesel bolted to the shaft: ${n} x shaft rate)`,
     });
   }
   for (const t of cls.machineryTonals) {
     rows.push({
-      label: "LOFAR line",
+      label: "LOFAR Line",
       value: `${rangeText(t.hz, 1, "Hz")}: ${t.label}${t.securable ? " (stops when running quiet)" : ""}`,
     });
   }
   rows.push({
-    label: "Quiet state",
+    label: "Quiet State",
     value:
       cls.quietFloorReductionDb > 0
         ? `Yes: secures machinery, hiss about ${cls.quietFloorReductionDb} dB lower when slow`
