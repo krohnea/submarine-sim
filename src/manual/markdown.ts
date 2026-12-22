@@ -40,9 +40,10 @@
  *                                 How to Play and Running a Sub, which
  *                                 cite science rather than sources).
  *     a line "[[sources]]"     -> the whole source list, one topic per
- *                                 source: full citation, address, what the
- *                                 game uses it for, any change made for
- *                                 gameplay, and buttons back to every topic
+ *                                 source: full citation, address,
+ *                                 what the game uses it for,
+ *                                 any change made for gameplay, how it was
+ *                                 checked, and buttons back to every topic
  *                                 that cites it.
  *   A Real Science topic that other topics point to gets a line of buttons
  *   back to them. All jumps are <button>s handled by
@@ -259,7 +260,7 @@ const VERDICT_TEXT: Record<Source["verdict"], string> = {
   verified: "Checked: the source says what the game uses.",
   weak: "A weaker source (second-hand or unattributed), to be replaced with a stronger one.",
   fix: "Checked: the game or its citation differs from the source; a fix is planned.",
-  "not-opened": "Not checked yet: no open copy was available.",
+  "not-opened": "Not yet checked against the source itself.",
 };
 
 /** A place in the Manual that cites or points to something, for "back" buttons. */
@@ -275,7 +276,7 @@ function sourceTopic(s: Source, n: number, citedIn: Place[]): string {
     s.link ? `<p><b>Where to find it:</b> <span class="m-url">${escapeHtml(s.link)}</span></p>` : "",
     `<p><b>How the game uses it:</b> ${escapeHtml(s.howGameUses)}</p>`,
     s.changesForGameplay ? `<p><b>Changes made for gameplay:</b> ${escapeHtml(s.changesForGameplay)}</p>` : "",
-    `<p><b>Status:</b> ${VERDICT_TEXT[s.verdict]}${s.checked && s.verdict !== "not-opened" ? ` (${escapeHtml(s.checked)})` : ""}</p>`,
+    `<p><b>Status:</b> ${VERDICT_TEXT[s.verdict]}${s.checked ? ` (${escapeHtml(s.checked)})` : ""}</p>`,
     backButtons("Cited in", citedIn),
   ];
   return `<details class="m-topic m-src" id="m-src-${s.id}" data-n="${n}"><summary>${n}. ${escapeHtml(shortCitation(s))}</summary><div class="m-body">${rows.join("")}</div></details>`;

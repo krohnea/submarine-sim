@@ -2,9 +2,9 @@
  * Shared source list: every published source behind the game's numbers,
  * formulas and models, in one place.
  *
- * Built from the source audit (Claude Doc "Sources and audit"). Each entry
- * carries the same fields as the audit's per-source tables, so the Manual's
- * footnotes and any future in-game "Sources" page read from one list.
+ * Built from the source audit (Sources tab of the "Sources and Proofs" doc).
+ * Each entry carries the same fields as the audit's per-source tables, so the
+ * Manual's footnotes and its Sources tab read from one list.
  *
  * How it is used:
  * - The Manual cites a source by its id, e.g. [^hildebrand-2021] in
@@ -14,7 +14,10 @@
  *
  * Rules (project standing rules): real-world academic, technical or
  * professional sources only, never other games; no personal names of
- * project members. Offline builds bundle this data; nothing is fetched.
+ * project members.
+ * When the original can't be opened, checked names the open source that
+ * confirmed the game's use of it. Offline builds bundle this data; nothing
+ * is fetched.
  */
 
 /** How far a source has been checked against what the game does. */
@@ -57,6 +60,20 @@ export interface Source {
 /** Every source, sorted by id. */
 export const SOURCES: readonly Source[] = [
   {
+    id: "bellhop-manual-2019",
+    title: "The BELLHOP Manual and User's Guide (preliminary draft)",
+    authors: ["Porter, M. B."],
+    year: 2019,
+    type: "software manual",
+    publishedIn: "Heat, Light, and Sound Research, Inc., La Jolla CA (29 May 2019)",
+    link: "https://avc-adelaide.github.io/bellhop/media/HLS-2010-1.pdf",
+    howGameUses: "Check on the deep test ocean: its Munk sound-speed example matches the game's values exactly. Also states that a beam's width comes from the spacing of neighbouring rays, and that adding beams by energy drops phase.",
+    changesForGameplay: "None.",
+    whereInCode: "src/world/deep-ocean.ts, rays.ts",
+    checked: "2026-12-22: Munk table compared (1,500.12 m/s at 1,400 m; 1,551.91 at 5,000 m)",
+    verdict: "verified",
+  },
+  {
     id: "cfr-46-58-25-10",
     title: "46 CFR 58.25-10: Main and auxiliary steering gear",
     authors: ["US Coast Guard"],
@@ -65,7 +82,7 @@ export const SOURCES: readonly Source[] = [
     howGameUses: "Rudder and planes swing at 2.5° per second.",
     changesForGameplay: "Rule requires 35° to 30° the other side in 28 s or less (at least 2.3°/s); game uses 2.5°/s. Applying a merchant-ship rule to a submarine is an assumption: military figures aren’t published.",
     whereInCode: "src/world/hulls.ts, vessel.ts",
-    checked: "2026-12-18",
+    checked: "2026-12-22: re-read: 35° on one side to 30° on the other in 28 s or less, at deepest draft and full ahead service speed",
     verdict: "verified",
   },
   {
@@ -74,13 +91,13 @@ export const SOURCES: readonly Source[] = [
     authors: ["Chapman, R. P.", "Harris, J. H."],
     year: 1962,
     type: "paper",
-    publishedIn: "Journal of the Acoustical Society of America, vol. 34, pp. 1592-1597",
+    publishedIn: "Journal of the Acoustical Society of America, vol. 34, no. 10, pp. 1592-1597",
     link: "https://www.ioa.org.uk/system/files/publications/MA%20AINSLIE%20CH%20HARRISON%20PW%20BURNS%20REVERBERATION%20MODELLING%20WITH%20INSIGHT.pdf",
     howGameUses: "Surface reverberation: waves echo a ping, more in strong wind.",
-    changesForGameplay: "None. Formula matches (wind in knots, pitch in Hz, angle in degrees); stated fit is within ±3 dB of the data.",
+    changesForGameplay: "None known. The code takes wind in knots, pitch in Hz and angle in degrees and treats the result as dB per square metre. A 1969 Navy reprint gives it per square yard (would make surface echo about 0.8 dB louder), but that reprint can't be used (see checked), so the unit is still open.",
     whereInCode: "src/world/boundaries.ts (surfaceBackscatterDb)",
-    checked: "2026-12-18, against a paper that reprints the formula",
-    verdict: "verified",
+    checked: "2026-12-22: original not open; citation confirmed in Ainslie, Harrison & Burns 1994 (the link).",
+    verdict: "weak",
   },
   {
     id: "collins-arc",
@@ -91,7 +108,7 @@ export const SOURCES: readonly Source[] = [
     howGameUses: "Manual text on the surface duct, shadow zone, convergence zones at 50-70 km, spreading and absorption.",
     changesForGameplay: "None (Manual text only).",
     whereInCode: "src/manual/manual.md",
-    checked: "2026-12-18",
+    checked: "2026-12-22: still weak: a personal website.",
     verdict: "weak",
   },
   {
@@ -108,6 +125,19 @@ export const SOURCES: readonly Source[] = [
     verdict: "verified",
   },
   {
+    id: "dosits-history-1930s",
+    title: "Between World War I and World War II: The 1920s and 1930s",
+    authors: ["Discovery of Sound in the Sea (University of Rhode Island)"],
+    type: "web page",
+    publishedIn: "DOSITS, University of Rhode Island",
+    link: "https://dosits.org/people-and-sound/history-of-underwater-acoustics/between-world-war-i-and-world-war-ii-the-1920s-and-1930s",
+    howGameUses: "The afternoon effect: the sun warms the top few metres by about 1-2 °C, sound bends down and echo ranging gets worse in the afternoon (found in 1937 trials).",
+    changesForGameplay: "The game warms 0.8 °C over the top 15 m: milder and deeper than described.",
+    whereInCode: "src/world/water.ts, scenario.ts",
+    checked: "2026-12-22: page read",
+    verdict: "verified",
+  },
+  {
     id: "dosits-noise-budgets",
     title: "Ocean Noise Variability and Noise Budgets",
     authors: ["Discovery of Sound in the Sea (University of Rhode Island)"],
@@ -117,8 +147,8 @@ export const SOURCES: readonly Source[] = [
     howGameUses: "Manual text: shipping, wind, rain and sea-life noise by pitch.",
     changesForGameplay: "None (Manual text only).",
     whereInCode: "src/manual/manual.md",
-    checked: "Not yet",
-    verdict: "not-opened",
+    checked: "2026-12-22: read: shipping 20-500 Hz, wind 500 Hz-100 kHz, storms up to +30 dB, rain up to +35 dB, sea life +20-25 dB at low pitch",
+    verdict: "verified",
   },
   {
     id: "dosits-scattering-layers",
@@ -126,10 +156,10 @@ export const SOURCES: readonly Source[] = [
     authors: ["Discovery of Sound in the Sea (University of Rhode Island)"],
     type: "web page",
     link: "https://dosits.org/science/movement/sound-scattering-layers",
-    howGameUses: "The sea-life layer sits 200-1,000 m deep by day, rises at sunset and sinks at sunrise.",
-    changesForGameplay: "Game layer: 400 m by day, 80 m at night, 100 m thick, 3-hour moves. Only the day depth range and the timing come from DOSITS (finding 10).",
+    howGameUses: "The sea-life layer sits 200-1,000 m deep (it varies by region), rises at sunset and sinks at sunrise.",
+    changesForGameplay: "Game layer: 400 m by day (inside DOSITS's range), 80 m at night, 100 m thick, moving over 3 hours (about 3 cm/s). DOSITS gives measured moves of 5-12 cm/s, so the game moves 2-4 times slower. Night depth and thickness are not from a source.",
     whereInCode: "src/world/scattering.ts",
-    checked: "2026-12-18",
+    checked: "2026-12-22: re-read; the page gives no echo strength or thickness",
     verdict: "verified",
   },
   {
@@ -152,11 +182,11 @@ export const SOURCES: readonly Source[] = [
     year: 2009,
     type: "conference paper",
     publishedIn: "Proceedings of Acoustics 2009, Australian Acoustical Society, Adelaide",
-    link: "https://espace.curtin.edu.au/handle/20.500.11937/29453",
+    link: "https://espace.curtin.edu.au/handle/20.500.11937/7069",
     howGameUses: "Properties of rock (calcarenite limestone), including shear waves.",
     changesForGameplay: "None. All five values match Table 1: 2,800 m/s, 1,400 m/s shear, 2,400 kg/m³, 0.1 and 0.2 dB per wavelength.",
     whereInCode: "src/world/boundaries.ts",
-    checked: "2026-12-18",
+    checked: "2026-12-22: full paper read (open copy on SciSpace); Table 1 matches. The earlier link pointed to a different 2012 record.",
     verdict: "verified",
   },
   {
@@ -164,12 +194,12 @@ export const SOURCES: readonly Source[] = [
     title: "Seasonal Variations",
     authors: [],
     type: "web page (US Navy training text)",
-    publishedIn: "Hosted by the Federation of American Scientists; no author or book named",
+    publishedIn: "US Naval Academy, Weapons and Systems Engineering Dept., \"Fundamentals of Naval Weapons Systems\" (supplement); copy hosted by the Federation of American Scientists",
     link: "https://man.fas.org/dod-101/navy/docs/fun/season.htm",
     howGameUses: "Manual text on how the water layers change with the seasons.",
     changesForGameplay: "None (Manual text only).",
     whereInCode: "src/manual/manual.md",
-    checked: "2026-12-18: content fits the Manual, but the page gives no origin",
+    checked: "2026-12-22: origin found (a US Naval Academy training text); to be replaced",
     verdict: "weak",
   },
   {
@@ -183,8 +213,8 @@ export const SOURCES: readonly Source[] = [
     howGameUses: "Shows the background-evening (normalization) step applied to LOFAR pictures of real military sonar recordings, as the game’s Evened LOFAR does.",
     changesForGameplay: "The game’s window (12 Hz), gap (1 Hz) and clip ratio (2x) are its own choices, not figures from this paper.",
     whereInCode: "src/sensors/normalizer.ts",
-    checked: "2026-12-22: title, authors and journal confirmed from the DOI record; wording not yet read",
-    verdict: "not-opened",
+    checked: "2026-12-22: paper read: the LOFAR picture is made with a Hanning window, short-time FFT and two-pass split-window (TPSW) normalization, on Brazilian Navy recordings",
+    verdict: "verified",
   },
   {
     id: "fofonoff-millard-1983",
@@ -198,6 +228,20 @@ export const SOURCES: readonly Source[] = [
     changesForGameplay: "None. Coefficients and gravity term match; check value 9,712.653 m at 10,000 dbar, 30° latitude. Gauge set for 45° latitude (game choice).",
     whereInCode: "src/sensors/depth-gauge.ts",
     checked: "2026-12-18, against the NODC page",
+    verdict: "verified",
+  },
+  {
+    id: "francois-garrison-1982",
+    title: "Sound absorption based on ocean measurements. Part II: Boric acid contribution and equation for total absorption",
+    authors: ["Francois, R. E.", "Garrison, G. R."],
+    year: 1982,
+    type: "paper",
+    publishedIn: "Journal of the Acoustical Society of America, vol. 72, no. 6, pp. 1879-1890",
+    link: "https://data-ww3.ifremer.fr/BIB/Francois_Garrison_JASA1982.pdf",
+    howGameUses: "Check on the Thorp formula: measured-based fading at 10 °C, salinity 35, pH 8 (Table IV): 0.060 dB/km at 1 kHz, 0.123 at 2 kHz, 0.963 at 10 kHz.",
+    changesForGameplay: "The game (Thorp) fades 10-23% more than these values; see thorp-1967.",
+    whereInCode: "src/sensors/acoustics.ts (thorpAbsorptionDbPerKm)",
+    checked: "2026-12-22: Table IV read and compared",
     verdict: "verified",
   },
   {
@@ -216,16 +260,16 @@ export const SOURCES: readonly Source[] = [
   },
   {
     id: "hashmi-raza-2023",
-    title: "Novel DEMON spectra analysis techniques",
-    authors: ["Hashmi", "Raza"],
+    title: "Novel DEMON Spectra Analysis Techniques and Empirical Knowledge Based Reference Criterion for Acoustic Signal Classification",
+    authors: ["Hashmi, M. A. R.", "Raza, R. H."],
     year: 2023,
     type: "paper",
-    publishedIn: "Journal of Electrical Engineering & Technology, vol. 18",
+    publishedIn: "Journal of Electrical Engineering & Technology, vol. 18, pp. 561-578 (online 1 August 2022)",
     link: "https://link.springer.com/article/10.1007/s42835-022-01167-3",
     howGameUses: "DEMON shows a line at shaft rate and lines at its harmonics; their ratio gives the blade count.",
-    changesForGameplay: "Line strengths and modulation depths (0.2, 0.6 when cavitating) are tuned (see tuned values).",
+    changesForGameplay: "Line strengths and modulation depths (0.2, 0.6 when cavitating; shaft line −10 dB, harmonics −6 dB) are game choices: the paper gives no numbers, only that one blade often cavitates more, so one harmonic stands higher.",
     whereInCode: "src/sensors/narrowband.ts, sonar-audio-model.ts",
-    checked: "2026-12-18: shaft-rate and blade-count method confirmed",
+    checked: "2026-12-22: full paper read (open copy at UCL Discovery): shaft rpm = fm × 60, blade count = fh / fm",
     verdict: "verified",
   },
   {
@@ -253,7 +297,7 @@ export const SOURCES: readonly Source[] = [
     howGameUses: "A little sound still bends over a ridge that blocks the straight line.",
     changesForGameplay: "None to the formula: J(v) and v match eq. 26 and 31. It is a radio-wave formula applied to sound (same wave physics; see finding 9).",
     whereInCode: "src/world/propagation.ts (knifeEdgeLossDb)",
-    checked: "2026-12-18",
+    checked: "2026-12-22: re-read: eq. 31 J(v) = 6.9 + 20 log10(√((v−0.1)²+1) + v − 0.1) for v > −0.78, and eq. 26 for v; code identical",
     verdict: "verified",
   },
   {
@@ -266,8 +310,22 @@ export const SOURCES: readonly Source[] = [
     howGameUses: "Ray equations and dynamic ray tracing (ch. 3); fluid-solid seafloor reflection; the Munk test profile.",
     changesForGameplay: "None known.",
     whereInCode: "rays.ts, boundaries.ts, deep-ocean.ts",
-    checked: "Not yet (book; no open copy found)",
-    verdict: "not-opened",
+    checked: "Book not opened (no open copy). The ray and beam equations it holds are confirmed in Porter 2019 and the BELLHOP manual (porter-2019, bellhop-manual-2019).",
+    verdict: "verified",
+  },
+  {
+    id: "kibblewhite-hampton-1980",
+    title: "A review of deep ocean sound attenuation data at very low frequencies",
+    authors: ["Kibblewhite, A. C.", "Hampton, L. D."],
+    year: 1980,
+    type: "paper",
+    publishedIn: "Journal of the Acoustical Society of America, vol. 67, no. 1, pp. 147-157",
+    link: "https://data-ww3.ifremer.fr/BIB/Kibblewhite_Hampton_JASA1980.pdf",
+    howGameUses: "Confirms the absorption formula is Thorp's, in dB per km with pitch in kHz, and that it fits data from 100 Hz to 100 kHz.",
+    changesForGameplay: "None.",
+    whereInCode: "src/sensors/acoustics.ts",
+    checked: "2026-12-22: read; the attribution and units are legible, the printed equation only in part",
+    verdict: "verified",
   },
   {
     id: "korlak-2021",
@@ -280,7 +338,7 @@ export const SOURCES: readonly Source[] = [
     howGameUses: "Ferry class: two shafts, 4-bladed controllable-pitch propellers at about 115 rpm, Wärtsilä 8L46F engines at 576-600 rpm (firing near 38 Hz).",
     changesForGameplay: "The 1-2% speed difference between the two shafts is an assumption (no published figure found).",
     whereInCode: "src/world/vessel-classes.ts",
-    checked: "2026-12-18",
+    checked: "2026-12-22: re-read: four Wärtsilä 8L46F (600 rpm max, 576 rpm normal), two 4-bladed controllable-pitch propellers at 115 rpm",
     verdict: "verified",
   },
   {
@@ -290,12 +348,12 @@ export const SOURCES: readonly Source[] = [
     year: 2010,
     type: "thesis (PhD)",
     publishedIn: "University of York",
-    link: "https://etheses.whiterose.ac.uk/956/",
+    link: "https://etheses.whiterose.ac.uk/id/eprint/956/1/Lampert2010Thesis.pdf",
     howGameUses: "Describes the method LOFAR uses to even out its background so machinery lines stand out (Evened LOFAR).",
     changesForGameplay: "The game’s window (12 Hz), gap (1 Hz) and clip ratio (2x) are its own choices, not figures from this thesis.",
     whereInCode: "src/sensors/normalizer.ts",
-    checked: "2026-12-22: title, author and university confirmed from the repository record; wording not yet read",
-    verdict: "not-opened",
+    checked: "2026-12-22: thesis read: TPSW takes a local mean over 2W+1 bins, clips peaks and repeats; machinery and propeller sources make the tracks",
+    verdict: "verified",
   },
   {
     id: "macgillivray-dejong-2021",
@@ -322,7 +380,7 @@ export const SOURCES: readonly Source[] = [
     howGameUses: "Speed of sound at every depth from temperature, salinity and depth. Drives the water layers, the sonic layer depth and all sound bending.",
     changesForGameplay: "None. All nine coefficients match. Valid for 2-30 °C, 25-40 ppt, 0-8,000 m; game water stays inside that.",
     whereInCode: "src/world/water.ts (mackenzieSoundSpeed)",
-    checked: "2026-12-18, coefficients compared with the NPL copy",
+    checked: "2026-12-22: all nine coefficients and the valid range re-checked against the NPL copy",
     verdict: "verified",
   },
   {
@@ -362,7 +420,7 @@ export const SOURCES: readonly Source[] = [
     howGameUses: "How loud container ships, bulk carriers and car carriers are compared with each other, and the ±2 dB spread within a type.",
     changesForGameplay: "None. Table I: container ships about 185.5 dB at about 21 kn, bulk carriers 185.7 dB at 14 kn, vehicle carriers 180.3 dB at 16.5 kn, all match the code’s notes.",
     whereInCode: "src/world/vessel-classes.ts, hulls.ts",
-    checked: "2026-12-18",
+    checked: "2026-12-22: re-read Table I: container ships 185.5 dB (6 ships, spread 1.5 dB), bulk carriers 185.7 (1.2), vehicle carriers 180.3 (1.7)",
     verdict: "verified",
   },
   {
@@ -388,8 +446,8 @@ export const SOURCES: readonly Source[] = [
     howGameUses: "A 5 km deep test ocean used only in the proof suite and tests, to show convergence zones form. Never used in a mission.",
     changesForGameplay: "None. Uses the standard values (axis 1,300 m, eps 0.00737).",
     whereInCode: "src/world/deep-ocean.ts",
-    checked: "2026-12-18: citation found; formula is the textbook form, not compared with the paper",
-    verdict: "not-opened",
+    checked: "Paper not opened. Formula and values confirmed by the BELLHOP manual's Munk example (1,500.12 m/s at 1,400 m, 1,551.91 at 5,000 m; game identical), 2026-12-22.",
+    verdict: "verified",
   },
   {
     id: "nardone-aidala-1980",
@@ -397,11 +455,11 @@ export const SOURCES: readonly Source[] = [
     authors: ["Nardone, S. C.", "Aidala, V. J."],
     year: 1980,
     type: "report",
-    publishedIn: "Naval Underwater Systems Center, Newport, TM 80-2059",
+    publishedIn: "Naval Underwater Systems Center, Newport, TM 80-2059 (3 June 1980)",
     howGameUses: "Manual and plot tools: range can’t be worked out from bearings alone until your own boat manoeuvres.",
     changesForGameplay: "None.",
     whereInCode: "src/manual/manual.md",
-    checked: "2026-12-18: the sentence is in the introduction",
+    checked: "2026-12-22: re-read: \"unique tracking solutions can be obtained if and only if own ship accelerates\"",
     verdict: "verified",
   },
   {
@@ -426,7 +484,7 @@ export const SOURCES: readonly Source[] = [
     howGameUses: "Chart depths are measured from low water (Mean Lower Low Water), so the tide adds depth on top.",
     changesForGameplay: "One tidal component only (12.42-hour M2 tide), same everywhere, no tidal current. Stated in the code.",
     whereInCode: "src/world/tide.ts",
-    checked: "2026-12-18",
+    checked: "2026-12-22: re-read: MLLW is \"the reference datum for ... nautical charting\"",
     verdict: "verified",
   },
   {
@@ -439,7 +497,7 @@ export const SOURCES: readonly Source[] = [
     howGameUses: "Manual text on sound speed, and the copy of the Mackenzie 1981 coefficients the code was checked against.",
     changesForGameplay: "None.",
     whereInCode: "src/manual/manual.md, src/world/water.ts (checked against)",
-    checked: "2026-12-18",
+    checked: "2026-12-22: Mackenzie's nine terms and range (2-30 °C, 25-40 ppt, 0-8,000 m) read",
     verdict: "verified",
   },
   {
@@ -483,18 +541,31 @@ export const SOURCES: readonly Source[] = [
     verdict: "not-opened",
   },
   {
+    id: "porter-2019",
+    title: "Beam tracing for two- and three-dimensional problems in ocean acoustics",
+    authors: ["Porter, M. B."],
+    year: 2019,
+    type: "paper",
+    publishedIn: "Journal of the Acoustical Society of America, vol. 146, no. 3, pp. 2016-2029",
+    link: "https://www.hlsresearch.com/personnel/porter/papers/JASA/3D%20SI%20Beam%20tracing.pdf",
+    howGameUses: "The ray and beam equations the game traces: dr/ds = c·ξ, dz/ds = c·ζ, dq/ds = c·p, dp/ds = −(c_nn/c²)·q. Cites Porter & Bucker 1987 as their origin.",
+    changesForGameplay: "Beams are added by energy, not by phase (a standard simplification, stated in the code). Beam width never drops below the Fresnel zone.",
+    whereInCode: "src/world/rays.ts",
+    checked: "2026-12-22: equations compared with rays.ts",
+    verdict: "verified",
+  },
+  {
     id: "porter-bucker-1987",
     title: "Gaussian beam tracing for computing ocean acoustic fields",
     authors: ["Porter, M. B.", "Bucker, H. P."],
     year: 1987,
     type: "paper",
     publishedIn: "Journal of the Acoustical Society of America, vol. 82, no. 4, p. 1349 onward",
-    link: "https://www.hlsresearch.com/personnel/porter/papers/JASA/3D%20SI%20Beam%20tracing.pdf",
     howGameUses: "The method behind sound loudness along bent paths: each traced path carries a thin beam of energy; spreading beams get quieter. The basis of the research model BELLHOP.",
     changesForGameplay: "Beams are added by energy, not by phase, so fine interference ripples are left out (a standard simplification, stated in the code). Beam width never drops below the Fresnel zone.",
     whereInCode: "src/world/rays.ts (beamEnergy), propagation.ts",
-    checked: "2026-12-18: citation found; paper not read",
-    verdict: "not-opened",
+    checked: "Paper not opened (no open copy). The same beam equations are in Porter 2019 (porter-2019), which cites it. The earlier link was to that 2019 paper.",
+    verdict: "verified",
   },
   {
     id: "ross-1976",
@@ -506,8 +577,8 @@ export const SOURCES: readonly Source[] = [
     howGameUses: "Origin of the 60 dB per tenfold speed rule for ship noise, as used by MacGillivray & de Jong 2021.",
     changesForGameplay: "None.",
     whereInCode: "src/world/vessel.ts",
-    checked: "Not yet (book; rule confirmed through MacGillivray & de Jong 2021)",
-    verdict: "not-opened",
+    checked: "Book not opened. Rule confirmed in MacGillivray & de Jong 2021, which takes it from Ross.",
+    verdict: "verified",
   },
   {
     id: "smailes-1975",
@@ -534,7 +605,7 @@ export const SOURCES: readonly Source[] = [
     howGameUses: "How far a machinery hum stands above noise on LOFAR: 3 dB more each time the pitch slices are made half as wide.",
     changesForGameplay: "None. Half-hertz slices give 3 dB over noise measured per hertz. Up to v0.4.7 the game added a tuned 10 dB, to a ship's hiss as well.",
     whereInCode: "src/sensors/narrowband.ts (NARROW_SLICE_GAIN_DB)",
-    checked: "2026-12-22",
+    checked: "2026-12-22: \"Each doubling of the DFT length adds 3 dB to the within-bin SNR\"",
     verdict: "verified",
   },
   {
@@ -546,9 +617,22 @@ export const SOURCES: readonly Source[] = [
     publishedIn: "Journal of the Acoustical Society of America, vol. 42, no. 1, p. 270",
     link: "https://doi.org/10.1121/1.1910566",
     howGameUses: "How fast sound fades with distance at each pitch. High pitches (active sonar, 25 kHz) fade within a few km.",
-    changesForGameplay: "None. The code uses the dB-per-km form (0.11, 44); Urick prints the same formula per kiloyard (0.1, 40). Units checked: correct. The two small extra terms were added after Thorp’s paper (via Urick).",
+    changesForGameplay: "The code uses the dB-per-km form (0.11, 44) plus two later small terms. Against Francois & Garrison 1982 (10 °C, salinity 35) the game fades 15% more at 1 kHz (0.069 vs 0.060 dB/km), 10% more at 2 kHz and 23% more at 10 kHz (1.19 vs 0.96). Over 24 km that is under 0.3 dB at 1-2 kHz and 5.4 dB at 10 kHz.",
     whereInCode: "src/sensors/acoustics.ts, src/world/propagation.ts",
-    checked: "2026-12-18: citation and unit form confirmed in secondary sources; original not read",
+    checked: "Original not opened (paywalled). Form and units confirmed in Kibblewhite & Hampton 1980, which attributes it to Thorp; values compared with Francois & Garrison 1982 (2026-12-22).",
+    verdict: "verified",
+  },
+  {
+    id: "tu-delft-noise-ch3",
+    title: "Reader chapter 3: Underwater propagation (section 3.3, Noise)",
+    authors: [],
+    type: "course notes",
+    publishedIn: "TU Delft OpenCourseWare",
+    link: "https://ocw.tudelft.nl/wp-content/uploads/Reader_chapter_3c.pdf",
+    howGameUses: "Check on the distant-shipping hum: about 69 dB at 100 Hz for moderate shipping; distant shipping dominates 50-500 Hz; 5-10 dB uncertainty.",
+    changesForGameplay: "Game uses 70 dB, 1 dB higher.",
+    whereInCode: "src/sensors/narrowband.ts",
+    checked: "2026-12-22: read",
     verdict: "verified",
   },
   {
@@ -572,9 +656,9 @@ export const SOURCES: readonly Source[] = [
     type: "book",
     publishedIn: "McGraw-Hill, New York",
     howGameUses: "Sonar equations, array gain, target strength, reverberation, Thorp’s formula and the afternoon effect.",
-    changesForGameplay: "Not yet compared: page or table numbers still needed for each claim.",
+    changesForGameplay: "The game's afternoon warming (0.8 °C over the top 15 m) is milder and deeper than the 1-2 °C in the top few metres DOSITS describes. Other claims not yet compared with the book.",
     whereInCode: "src/sensors/, src/world/",
-    checked: "Not yet (no open copy)",
+    checked: "Not opened (book, no open copy). The afternoon effect is now backed by DOSITS (dosits-history-1930s) and Thorp's formula by Kibblewhite & Hampton 1980.",
     verdict: "not-opened",
   },
   {
@@ -584,11 +668,11 @@ export const SOURCES: readonly Source[] = [
     year: 2016,
     type: "paper",
     publishedIn: "PeerJ, vol. 4, e1657",
-    link: "https://doi.org/10.7717/peerj.1657",
+    link: "https://pmc.ncbi.nlm.nih.gov/articles/PMC4800784",
     howGameUses: "Field check on the speed rule: measured merchant ship loudness rises about 1 dB per knot (0.2 to 3.4 dB per m/s by class), less than the 60 dB model at some speeds.",
     changesForGameplay: "None. Cited beside the standard model as real-world spread.",
     whereInCode: "src/world/vessel.ts (SPEED_NOISE_DB_PER_DECADE)",
-    checked: "2026-12-18",
+    checked: "2026-12-22: read: +1.8 dB per m/s (+0.93 dB per knot) overall; +0.2 to +3.4 dB per m/s by class",
     verdict: "verified",
   },
   {
@@ -606,6 +690,20 @@ export const SOURCES: readonly Source[] = [
     verdict: "verified",
   },
   {
+    id: "vote-1985",
+    title: "Reliability 'On the Quiet'",
+    authors: ["Vote, R. M."],
+    year: 1985,
+    type: "paper",
+    publishedIn: "Journal of Naval Engineering, vol. 29, no. 2 (December 1985); open in the IMarEST digital library, no classification or release marking on the article",
+    link: "https://library.imarest.org/record/8813/files/v29b2p07a.pdf",
+    howGameUses: "Quiet state: below propeller cavitation speed, machinery noise matters more than propeller noise, so ships run their quieter machinery. Tones give a contact away for classification, broadband hiss for detection.",
+    changesForGameplay: "The 6 dB drop for the Type A submarine is assumed (no figure published).",
+    whereInCode: "src/world/vessel-classes.ts",
+    checked: "2026-12-22: read: \"Below cavitation inception speed machinery noise assumes greater significance than propeller noise\"",
+    verdict: "verified",
+  },
+  {
     id: "wenz-1962",
     title: "Acoustic ambient noise in the ocean: spectra and sources",
     authors: ["Wenz, G. M."],
@@ -614,10 +712,10 @@ export const SOURCES: readonly Source[] = [
     publishedIn: "Journal of the Acoustical Society of America, vol. 34, no. 12, p. 1936 onward",
     link: "https://tethys.pnnl.gov/publications/acoustic-ambient-noise-ocean-spectra-sources",
     howGameUses: "Distant-shipping hum on the narrowband display: flat 70 dB up to 100 Hz, then falling 20 dB per tenfold pitch (“moderate shipping”).",
-    changesForGameplay: "The curve is read off Wenz’s figure as one straight-line fit. Not yet compared with the figure.",
+    changesForGameplay: "Read off Wenz's figure as one straight-line fit; 1 dB above the TU Delft example at 100 Hz.",
     whereInCode: "src/sensors/narrowband.ts",
-    checked: "Citation found; figure not compared",
-    verdict: "not-opened",
+    checked: "Original not open (abstract only). Level confirmed in the TU Delft reader (tu-delft-noise-ch3): about 69 dB at 100 Hz for moderate shipping, game 70 (2026-12-22).",
+    verdict: "verified",
   },
   {
     id: "wikipedia-lofar",
@@ -629,7 +727,7 @@ export const SOURCES: readonly Source[] = [
     howGameUses: "What LOFAR analysis is.",
     changesForGameplay: "None.",
     whereInCode: "src/sensors/narrowband.ts",
-    checked: "2026-12-18",
+    checked: "2026-12-22: replaced in substance by fernandes-2022 and lampert-2010, which describe real LOFAR processing",
     verdict: "weak",
   },
   {
@@ -642,7 +740,7 @@ export const SOURCES: readonly Source[] = [
     howGameUses: "Quiet state: nonessential machinery shut down.",
     changesForGameplay: "The 6 dB drop for the Type A submarine is assumed for gameplay.",
     whereInCode: "src/world/vessel-classes.ts",
-    checked: "2026-12-18",
+    checked: "2026-12-22: replaced in substance by vote-1985, a naval engineering paper",
     verdict: "weak",
   },
   {
@@ -656,8 +754,8 @@ export const SOURCES: readonly Source[] = [
     howGameUses: "Shows that background-evening settings (window and threshold) must be chosen for the display, which is why the game picks its own.",
     changesForGameplay: "The game uses fixed settings (12 Hz window, 1 Hz gap, 2x clip ratio), not this paper’s automatic ones.",
     whereInCode: "src/sensors/normalizer.ts",
-    checked: "2026-12-22: title and authors confirmed from the DOI record; abstract summary read, wording not yet read",
-    verdict: "not-opened",
+    checked: "2026-12-22: paper read: window with a gap (outer G = 16, inner E = 3 bins) and threshold r = 1.14 in its tests; results depend strongly on window and threshold",
+    verdict: "verified",
   },
 ];
 
