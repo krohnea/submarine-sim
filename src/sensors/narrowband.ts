@@ -28,6 +28,10 @@
  *                     that pitch + array gain + narrowband processing gain
  *                     - how far off the beam the contact is.
  *
+ *   Each LOFAR line comes in two versions: as received ("raw"), and with the
+ *   background evened out (normalizer.ts) so lines stand out beside a loud
+ *   ship. The player's Raw / Evened switch picks which one is drawn.
+ *
  *   Sources: LOFAR (https://en.wikipedia.org/wiki/Low_Frequency_Analyzer_and_Recorder);
  *   DEMON shaft and blade lines: Novel DEMON spectra analysis techniques
  *   (J. Electr. Eng. Technol., 2022, https://link.springer.com/article/10.1007/s42835-022-01167-3).
@@ -42,11 +46,13 @@
  *       summarised at https://dosits.org/science/advanced-topics/introduction-to-ocean-noise/).
  *     - The gains (NARROWBAND below) are single tuned numbers, like the
  *       waterfall's, so the 24 km map plays at a good pace.
+ *     - A ship's hiss is given the same strength at every LOFAR pitch.
  *     - Your own machinery hums don't show on your own display (real
  *       operators have to learn and ignore them).
  */
 
 import { addDecibels, ACOUSTICS, transmissionLossDb } from "./acoustics.ts";
+import { evenBackground } from "./normalizer.ts";
 import type { PassiveSonar } from "./passive-sonar.ts";
 import { beamLossDb, dopplerFactor } from "./sonar-audio-model.ts";
 import type { Vessel, World } from "../world/index.ts";
@@ -84,8 +90,10 @@ export const DEMON_BINS = Math.round(NARROWBAND.demonMaxHz / NARROWBAND.demonBin
 export interface NarrowbandLine {
   timeSeconds: number;
   bearingDeg: number;
-  /** LOFAR: one value per lofarBinHz from 0 Hz. */
+  /** LOFAR as received: one value per lofarBinHz from 0 Hz. */
   lofar: Float32Array;
+  /** The same LOFAR line with its background evened out (see normalizer.ts). */
+  lofarEvened: Float32Array;
   /** DEMON: one value per demonBinHz from 0 Hz. */
   demon: Float32Array;
 }
@@ -164,14 +172,16 @@ export class NarrowbandSonar {
   sample(bearingDeg: number, widthDeg: number = ACOUSTICS.beamWidthDeg): NarrowbandLine {
     const lofarPower = new Float64Array(LOFAR_BINS);
     const demonPower = new Float64Array(DEMON_BINS);
+    /** Every contact's hiss in one pitch slice, as a multiple of the background. */
+    let hissPower = 0;
     for (const source of this.world.vessels) {
       if (source === this.own) continue;
       const signature = source.noiseSignature(this.world.water);
       const doppler = dopplerFactor(this.own, source);
-      // LOFAR: each hum is a line; the hiss raises the whole floor a little.
+      // LOFAR: each hum is a line; the hiss raises the whole floor.
       const hissPerHz = signature.broadbandDb - 10 * Math.log10(NARROWBAND.hissBandHz);
       const floor = this.toneExcessDb(source, 100, hissPerHz, bearingDeg, widthDeg);
-      for (let i = 0; i < LOFAR_BINS; i++) lofarPower[i] += 10 ** (floor / 10);
+      hissPower += 10 ** (floor / 10);
       for (const tone of signature.tonals) {
         const hz = tone.hz * doppler;
         addLine(
@@ -204,20 +214,23 @@ export class NarrowbandSonar {
         }
       }
     }
-    const finish = (power: Float64Array) => {
+    const finish = (power: Float64Array, hiss: number) => {
       const out = new Float32Array(power.length);
       for (let i = 0; i < power.length; i++) {
-        // Background (0 dB) flickers; everything heard adds on top by power.
-        const background = 10 ** ((gaussian(this.random) * NARROWBAND.flickerDb) / 10);
+        // Background noise (0 dB) and the contacts' hiss are both random
+        // noise, so they flicker together; steady hums add on top by power.
+        const background = (1 + hiss) * 10 ** ((gaussian(this.random) * NARROWBAND.flickerDb) / 10);
         out[i] = 10 * Math.log10(background + power[i]);
       }
       return out;
     };
+    const lofar = finish(lofarPower, hissPower);
     return {
       timeSeconds: this.world.timeSeconds,
       bearingDeg,
-      lofar: finish(lofarPower),
-      demon: finish(demonPower),
+      lofar,
+      lofarEvened: evenBackground(lofar, NARROWBAND.lofarBinHz),
+      demon: finish(demonPower, 0),
     };
   }
 }

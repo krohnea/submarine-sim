@@ -151,9 +151,8 @@ export function passingShipMission(): MissionDefinition {
 
 /**
  * A fishing boat on its own, 3 km east of you, steaming north at 7 knots,
- * for the narrowband (LOFAR and DEMON) pictures. A lone, modest source:
- * a big ship close by is so loud across every pitch that it lights up the
- * whole narrowband display and hides its own lines. Over 5 minutes its
+ * for the narrowband (LOFAR and DEMON) pictures. A lone, modest source, so
+ * its few lines are easy to pick out. Over 5 minutes its
  * bearing moves from 090 to about 072, inside the listening sector.
  */
 export function fishingBoatMission(): MissionDefinition {

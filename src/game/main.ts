@@ -72,6 +72,7 @@ import { FathometerView } from "./fathometer-view.ts";
 import { Game } from "./game.ts";
 import { edgeWarning } from "./map-edge.ts";
 import { MISSIONS, type MissionDefinition, type MissionId } from "./missions.ts";
+import { buildNarrowbandControls } from "./narrowband-controls.ts";
 import { NarrowbandView } from "./narrowband-view.ts";
 import { PlanesView } from "./planes-view.ts";
 import { RudderView } from "./rudder-view.ts";
@@ -137,6 +138,8 @@ const demon = new NarrowbandView(byId<HTMLCanvasElement>("demon"), game, {
   bins: DEMON_BINS,
   tickHz: 5,
 });
+buildNarrowbandControls(byId("lofar-controls"), lofar, "LOFAR");
+buildNarrowbandControls(byId("demon-controls"), demon, "DEMON");
 const contactsView = new ContactsView(byId("contacts-list"), game);
 const plotView = new PlotView(byId<HTMLCanvasElement>("plot-canvas"), game);
 /** The Debrief (made the first time a mission ends). */

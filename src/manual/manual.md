@@ -161,6 +161,9 @@ Warnings appear at the end of the strip: **AGROUND**, and map-edge warnings 2 km
 - The narrowband tab listens on the waterfall cursor bearing, or on your listening sector.
 - **LOFAR (0-250 Hz)** shows machinery hums as thin steady lines: generators, pumps, engines. Each kind of vessel has its own set, like a fingerprint.
 - **DEMON (0-30 Hz)** shows how fast the noise pulses with the propeller. The strongest line is the blade rate; a weaker line to its left is the shaft rate. Blade rate ÷ shaft rate = number of blades.
+- **Raw / Evened** (LOFAR): a loud ship's hiss brightens every pitch at once. **Evened**, the normal setting, takes that background away so the lines stand out. **Raw** shows the sound as received, so you can see how loud the hiss is.
+- **Gain** darkens or brightens the picture; **Contrast** sets how quickly it goes from dark to bright. **Reset** puts them back. They change only the picture, not what the sonar hears.
+- A quiet vessel on the same bearing as a loud ship can still be hidden by the ship's hiss, whatever the settings.
 - Click a line to read its pitch.
 - Lines slide right while a contact closes on you and left as it moves away (Doppler).
 - **New Contact on This Bearing** starts tracking what you're listening to.
@@ -627,6 +630,8 @@ Whether you hear something comes down to one sum:
 - LOFAR (low-frequency analysis and recording) splits the sound from one direction into its individual pitches and plots them over time.
 - Broadband noise fills the picture evenly. Steady machinery tones stand out as thin vertical lines.
 - Each type of vessel has its own set of lines: 50 or 60 Hz electrical systems, engine firing rates, pumps. Comparing them with known vessels is how a contact is classified.
+- A loud ship's hiss would light up the whole picture. Sonar processing compares each pitch with the pitches either side of it and removes that background, which is called **normalization**. The game's **Evened** setting uses a published method, the two-pass split window.
+- Normalization changes the picture, not the sound: a tone that is quieter than the hiss covering it stays hidden.
 - The game's LOFAR covers 0-250 Hz in 0.5 Hz steps.
 
 ### DEMON: Reading the Propeller

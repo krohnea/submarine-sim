@@ -198,6 +198,29 @@
         overflow: hidden;
         background: #09161c;
       }
+      /* The buttons above each narrowband display (filled in by narrowband-controls.ts). */
+      .nbctl,
+      .nbgroup {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px;
+      }
+      .nbctl {
+        gap: 4px 14px;
+        margin: 2px 0 4px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .nbctl b {
+        min-width: 3.6em;
+        text-align: center;
+        color: var(--ink);
+      }
+      .nbctl button[aria-disabled="true"] {
+        opacity: 0.45;
+        cursor: default;
+      }
       .fig {
         position: relative;
         width: 100%;
@@ -439,6 +462,7 @@
 
         <section>
           <h2>LOFAR: hums by pitch</h2>
+          <div class="nbctl" id="lofar-controls"></div>
           <div class="fig nb"><canvas id="lofar" aria-label="LOFAR narrowband display"></canvas></div>
           <p class="hint">
             Trained on the listening bearing (the contact's when listening all round). Unlike the game, its history is
@@ -448,6 +472,7 @@
 
         <section>
           <h2>DEMON: propeller beat rates</h2>
+          <div class="nbctl" id="demon-controls"></div>
           <div class="fig nb"><canvas id="demon" aria-label="DEMON narrowband display"></canvas></div>
           <p class="hint">Blade rate, shaft rate and twice blade rate, in pulses per second.</p>
         </section>

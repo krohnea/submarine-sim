@@ -25,6 +25,7 @@
 
 import { Game } from "../game/game.ts";
 import { SonarAudio, SOUND_ENGINE } from "../game/sonar-audio.ts";
+import { buildNarrowbandControls } from "../game/narrowband-controls.ts";
 import { NarrowbandView } from "../game/narrowband-view.ts";
 import { WaterfallView } from "../game/waterfall-view.ts";
 import { MapView } from "../debug/map-view.ts";
@@ -73,6 +74,8 @@ const demon = new NarrowbandView(byId<HTMLCanvasElement>("demon"), game, {
   bins: DEMON_BINS,
   tickHz: 5,
 });
+buildNarrowbandControls(byId("lofar-controls"), lofar, "LOFAR");
+buildNarrowbandControls(byId("demon-controls"), demon, "DEMON");
 
 /** What a change command can act on, for the current world. */
 const context = (): BenchContext => ({

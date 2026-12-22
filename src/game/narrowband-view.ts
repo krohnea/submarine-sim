@@ -7,7 +7,11 @@
  *           from 0 at the left to the top of the range at the right, in hertz.
  *   Down:   time. The newest line is at the top and older lines slide down,
  *           like the waterfall.
- *   Brightness: how strong that pitch is above the background.
+ *   Brightness: how strong that pitch is above the background. The Gain and
+ *   Contrast settings (display-scale.ts) move that colour scale. LOFAR can
+ *   be drawn as received (raw) or with its background evened out (the
+ *   default; see ../sensors/normalizer.ts). Changing any of these recolours
+ *   the lines already on the screen too.
  *
  *   How to read it:
  *     - a thin, steady vertical line is a hum (LOFAR) or a propeller beat
@@ -25,13 +29,13 @@
 
 import type { NarrowbandLine } from "../sensors/narrowband.ts";
 import { trackCanvasSize, type SizedCanvas } from "../ui/canvas.ts";
+import { NORMAL_SCALE, brightness, type DisplayScale } from "./display-scale.ts";
 import { NARROWBAND_HISTORY, type Game } from "./game.ts";
 
 const AXIS_HEIGHT = 20;
 
-/** Loudness above background (dB) to colour: dark, then amber, then white. */
-function shade(levelDb: number): [number, number, number] {
-  const t = Math.min(1, Math.max(0, (levelDb - 1) / 12));
+/** Brightness (0 to 1) to colour: dark, then amber, then white. */
+function shade(t: number): [number, number, number] {
   const c = t ** 1.1;
   return [8 + 240 * c, 22 + 200 * c ** 1.3, 26 + 200 * c ** 2.2];
 }
@@ -57,10 +61,15 @@ export class NarrowbandView {
   private readonly history = document.createElement("canvas");
   private readonly historyCtx: CanvasRenderingContext2D;
   private readonly row: ImageData;
+  /** The lines on the display, newest first, kept so they can be recoloured. */
+  private readonly lines: NarrowbandLine[] = [];
+  private currentScale: Readonly<DisplayScale> = NORMAL_SCALE;
+  private showEvened: boolean;
 
   constructor(canvas: HTMLCanvasElement, game: Game, options: NarrowbandViewOptions) {
     this.game = game;
     this.options = options;
+    this.showEvened = this.canEven;
     this.history.width = options.bins;
     this.history.height = NARROWBAND_HISTORY;
     this.historyCtx = this.history.getContext("2d")!;
@@ -78,26 +87,63 @@ export class NarrowbandView {
     this.draw();
   }
 
-  /** Wipe the display (new game, or a new trained bearing). */
+  /** True if this display has a Raw / Evened choice (LOFAR does, DEMON doesn't). */
+  get canEven(): boolean {
+    return this.options.kind === "lofar";
+  }
+
+  /** Draw with the background evened out (true, LOFAR's default) or as received (false). */
+  get evened(): boolean {
+    return this.showEvened;
+  }
+  set evened(on: boolean) {
+    this.showEvened = on && this.canEven;
+    this.recolour();
+  }
+
+  /** The Gain and Contrast settings. */
+  get scale(): Readonly<DisplayScale> {
+    return this.currentScale;
+  }
+  set scale(scale: Readonly<DisplayScale>) {
+    this.currentScale = scale;
+    this.recolour();
+  }
+
+  /** Wipe the display (new game, or a new trained bearing). The settings stay. */
   clear(): void {
+    this.lines.length = 0;
     this.historyCtx.fillStyle = "rgb(8, 22, 26)";
     this.historyCtx.fillRect(0, 0, this.options.bins, NARROWBAND_HISTORY);
   }
 
   /** Add the newest line at the top, sliding older ones down one row. */
   addLine(line: NarrowbandLine): void {
+    this.lines.unshift(line);
+    if (this.lines.length > NARROWBAND_HISTORY) this.lines.pop();
     const { bins } = this.options;
     const ctx = this.historyCtx;
     ctx.drawImage(this.history, 0, 0, bins, NARROWBAND_HISTORY - 1, 0, 1, bins, NARROWBAND_HISTORY - 1);
-    const levels = line[this.options.kind];
-    for (let i = 0; i < bins; i++) {
-      const [r, g, b] = shade(levels[i]);
+    this.paintRow(line, 0);
+  }
+
+  /** Paint every line on the display again, after a setting changed. */
+  private recolour(): void {
+    this.lines.forEach((line, y) => this.paintRow(line, y));
+    this.draw();
+  }
+
+  /** Colour one line into row `y` of the off-screen image. */
+  private paintRow(line: NarrowbandLine, y: number): void {
+    const levels = this.showEvened ? line.lofarEvened : line[this.options.kind];
+    for (let i = 0; i < this.options.bins; i++) {
+      const [r, g, b] = shade(brightness(levels[i], this.currentScale));
       this.row.data[i * 4] = r;
       this.row.data[i * 4 + 1] = g;
       this.row.data[i * 4 + 2] = b;
       this.row.data[i * 4 + 3] = 255;
     }
-    ctx.putImageData(this.row, 0, 0);
+    this.historyCtx.putImageData(this.row, 0, y);
   }
 
   draw(): void {
