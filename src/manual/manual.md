@@ -691,6 +691,7 @@ Whether you hear something comes down to one sum:
 - DEMON (demodulation of envelope modulation) looks at how the noise _pulses_, not at its pitch.
 - A propeller doesn't make a steady hiss: the noise swells each time a blade passes. DEMON measures the rate of that swelling.
 - The lowest strong line is the **shaft rate** (turns per second). Lines at whole multiples of it come from the blades. The **blade rate** line divided by the shaft rate gives the number of blades.[^hashmi-raza-2023]
+- DEMON fades faster than the waterfall. When a faint ship gets 10 dB fainter, its DEMON lines drop about 20 dB, because DEMON works on the square of the sound.[^parzen-shiren-1954][^vishnu-chitre-2017] A louder ship on the same bearing weakens them too.
 - With a vessel's known propeller and its shaft rate, you can estimate its speed.
 
 ### Doppler

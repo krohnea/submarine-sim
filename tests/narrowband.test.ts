@@ -11,6 +11,9 @@
  *   - A closing contact's hum reads higher than its true pitch (Doppler).
  *   - LOFAR's half-hertz slices lift a hum 3 dB over the noise; a ship's
  *     hiss, being noise itself, gets no lift.
+ *   - DEMON's line strength matches a full DEMON analysis of made-up pulsing
+ *     noise; a faint ship 10 dB fainter loses 20 dB; and a loud ship on the
+ *     same bearing weakens a quiet one's beat.
  *   Run with:  npm test
  */
 
@@ -18,8 +21,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Game } from "../src/game/game.ts";
 import { MISSIONS } from "../src/game/missions.ts";
+import { createRandom } from "../src/world/random.ts";
 import { ACOUSTICS, transmissionLossDb } from "../src/sensors/acoustics.ts";
-import { NARROWBAND } from "../src/sensors/narrowband.ts";
+import { DEMON_SLICE_GAIN_DB, NARROWBAND, demonLineDb } from "../src/sensors/narrowband.ts";
 
 /** Strongest bin between two pitches: [hertz, dB]. */
 function peak(levels: Float32Array, binHz: number, loHz: number, hiHz: number): [number, number] {
@@ -102,4 +106,84 @@ test("LOFAR's half-hertz slices lift a hum 3 dB over the noise, but not a ship's
   const hissPerHz = ship.noiseSignature(game.world.water).broadbandDb - 10 * Math.log10(NARROWBAND.hissBandHz);
   const hiss = game.narrowband.hissExcessDb(ship, path.bearingDeg) - before(hissPerHz);
   assert.ok(Math.abs(hiss) < 0.01, `hiss gains ${hiss.toFixed(2)} dB`);
+});
+
+/**
+ * A full DEMON analysis of made-up sound, with none of the game's sums: noise
+ * filling the listening band, plus a ship's hiss pulsing 7.5 times a second.
+ * Square it, split the result into 0.1 Hz slices (10 seconds of sound) and
+ * return how far the 7.5 Hz slice stands above its neighbours, dB.
+ */
+function simulatedLineDb(pulseDepth: number, hissPower: number, repeats: number): number {
+  const random = createRandom(7);
+  const gaussianPair = () => {
+    const size = Math.sqrt(-Math.log(Math.max(1e-12, random()))); // average power 1
+    const angle = 2 * Math.PI * random();
+    return [size * Math.cos(angle), size * Math.sin(angle)];
+  };
+  const rate = NARROWBAND.hissBandHz; // samples per second that just hold the band
+  const count = rate / NARROWBAND.demonBinHz;
+  const lineSlice = 75; // 7.5 Hz
+  const slices = [lineSlice, ...Array.from({ length: 16 }, (_, i) => lineSlice + 5 + i)];
+  const power = slices.map(() => 0);
+  for (let run = 0; run < repeats; run++) {
+    const re = slices.map(() => 0);
+    const im = slices.map(() => 0);
+    const turn = slices.map((k) => [Math.cos((2 * Math.PI * k) / count), Math.sin((2 * Math.PI * k) / count)]);
+    const spin = slices.map(() => [1, 0]);
+    for (let i = 0; i < count; i++) {
+      const swell = Math.sqrt(hissPower) * (1 + pulseDepth * Math.cos((2 * Math.PI * lineSlice * i) / count));
+      const [a, b] = gaussianPair();
+      const [c, d] = gaussianPair();
+      const squared = (swell * a + c) ** 2 + (swell * b + d) ** 2;
+      for (let j = 0; j < slices.length; j++) {
+        const [x, y] = spin[j];
+        re[j] += squared * x;
+        im[j] += squared * y;
+        spin[j][0] = x * turn[j][0] - y * turn[j][1];
+        spin[j][1] = x * turn[j][1] + y * turn[j][0];
+      }
+    }
+    for (let j = 0; j < slices.length; j++) power[j] += re[j] ** 2 + im[j] ** 2;
+  }
+  const background = power.slice(1).reduce((sum, p) => sum + p, 0) / (power.length - 1);
+  return 10 * Math.log10(power[0] / background - 1);
+}
+
+test("DEMON's line strength matches a full analysis of made-up pulsing noise", () => {
+  for (const hissDb of [-10, 0, 10]) {
+    const hiss = 10 ** (hissDb / 10);
+    const simulated = simulatedLineDb(NARROWBAND.modulationDepth, hiss, 24);
+    const formula = demonLineDb(NARROWBAND.modulationDepth, hiss / (1 + hiss));
+    assert.ok(
+      Math.abs(simulated - formula) < 1.5,
+      `hiss ${hissDb} dB: simulated ${simulated.toFixed(1)}, formula ${formula.toFixed(1)}`,
+    );
+  }
+});
+
+test("DEMON: a faint ship 10 dB fainter loses 20 dB, and the loudest possible line has a ceiling", () => {
+  const share = (hissDb: number) => 10 ** (hissDb / 10) / (1 + 10 ** (hissDb / 10));
+  assert.ok(Math.abs(demonLineDb(0.2, share(-20)) - demonLineDb(0.2, share(-30)) - 20) < 0.2);
+  assert.ok(Math.abs(DEMON_SLICE_GAIN_DB - 44.3) < 0.05, `slice gain ${DEMON_SLICE_GAIN_DB}`);
+  assert.ok(demonLineDb(0.6, share(60)) <= 20 * Math.log10(0.6) + DEMON_SLICE_GAIN_DB);
+});
+
+test("DEMON: a loud ship on the same bearing weakens a quiet ship's beat", () => {
+  const game = divedGame();
+  const enemy = game.world.getVessel("enemy");
+  const merchant = game.world.getVessel("merchant");
+  enemy.x = game.own.x + 4_000;
+  enemy.y = game.own.y;
+  const bladeHz = enemy.shaftRatesHz()[0] * enemy.noise.propellerBlades;
+  const beat = () => {
+    const bearing = game.world.soundPath(game.own, enemy).bearingDeg;
+    return peak(game.narrowband.sample(bearing).demon, NARROWBAND.demonBinHz, bladeHz - 0.2, bladeHz + 0.2)[1];
+  };
+  const alone = beat();
+  merchant.x = game.own.x + 5_000; // now right behind the enemy
+  merchant.y = game.own.y;
+  const hidden = beat();
+  assert.ok(alone > 5, `alone ${alone.toFixed(1)} dB`);
+  assert.ok(hidden < 1, `behind the merchant ${hidden.toFixed(1)} dB`);
 });

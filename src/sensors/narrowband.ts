@@ -35,6 +35,17 @@
  *   lifts neither: it only steadies the background, which is why the
  *   background flickers by just flickerDb.
  *
+ *   DEMON lines follow a different sum. DEMON squares the sound to find its
+ *   pulse, so the pulse of a hiss that fills only a share of what the beam
+ *   hears comes out weaker by that share squared: a faint ship that gets 10 dB
+ *   fainter loses 20 dB here. Then the narrow 0.1 Hz slices lift it:
+ *     line strength = 20 log(pulse depth) + 20 log(ship's hiss / all hiss and
+ *                     noise in the beam) + 10 log(listening band / slice width)
+ *   Worked out from Parzen and Shiren 1954 (Analysis of a General System for
+ *   the Detection of Amplitude-Modulated Noise, Columbia University); the squared loss agrees
+ *   with Vishnu and Chitre 2017 (IEEE Trans. Aerosp. Electron. Syst. 53(4)).
+ *   tests/narrowband.test.ts checks it against simulated pulsing noise.
+ *
  *   Each LOFAR line comes in two versions: as received ("raw"), and with the
  *   background evened out (normalizer.ts) so lines stand out beside a loud
  *   ship. The player's Raw / Evened switch picks which one is drawn.
@@ -51,8 +62,12 @@
  *       100 Hz, falling 20 dB per tenfold rise in pitch above that, read off
  *       Wenz's ambient-noise curves (Wenz 1962, J. Acoust. Soc. Am. 34:1936;
  *       summarised at https://dosits.org/science/advanced-topics/introduction-to-ocean-noise/).
- *     - The array gain and the DEMON gain are single tuned numbers, like the
- *       waterfall's, so the 24 km map plays at a good pace.
+ *     - The array gain is a single tuned number, the same one the waterfall
+ *       uses, so the 24 km map plays at a good pace.
+ *     - How deeply a propeller's hiss pulses, and how much weaker the shaft
+ *       and twice-blade lines are, are tuned: no measured values found yet.
+ *     - A 0.1 Hz DEMON slice really needs 10 seconds of sound, and the steady
+ *       background about 8 such stretches. We draw a finished line every 2 s.
  *     - A ship's hiss is given the same strength at every LOFAR pitch.
  *     - Your own machinery hums don't show on your own display (real
  *       operators have to learn and ignore them).
@@ -71,8 +86,6 @@ export const NARROWBAND = {
   /** DEMON covers 0 to this many hertz (pulse rates), in bins this wide. */
   demonMaxHz: 30,
   demonBinHz: 0.1,
-  /** Gain of the DEMON pulse-rate analysis, dB (tuned). */
-  demonGainDb: 10,
   /** How strongly the hiss pulses (fraction): normal, and when cavitating. */
   modulationDepth: 0.2,
   modulationDepthCavitating: 0.6,
@@ -93,6 +106,18 @@ export const NARROWBAND = {
  * slices are narrower than 1 Hz: 3 dB for half-hertz slices.
  */
 export const NARROW_SLICE_GAIN_DB = 10 * Math.log10(1 / NARROWBAND.lofarBinHz);
+
+/** How much a DEMON line gains because its slices are far narrower than the listening band: 44.3 dB. */
+export const DEMON_SLICE_GAIN_DB = 10 * Math.log10(NARROWBAND.hissBandHz / NARROWBAND.demonBinHz);
+
+/**
+ * Strength (dB above the background) of the DEMON line of a pulsing hiss.
+ * `pulseDepth`: how strongly it pulses (0-1). `share`: its part of all the
+ * hiss and noise power in the beam (0-1). See the file header for the source.
+ */
+export function demonLineDb(pulseDepth: number, share: number): number {
+  return 20 * Math.log10(pulseDepth) + 20 * Math.log10(share) + DEMON_SLICE_GAIN_DB;
+}
 
 export const LOFAR_BINS = Math.round(NARROWBAND.lofarMaxHz / NARROWBAND.lofarBinHz);
 export const DEMON_BINS = Math.round(NARROWBAND.demonMaxHz / NARROWBAND.demonBinHz);
@@ -177,6 +202,21 @@ export class NarrowbandSonar {
     return this.excessPerHzDb(source, 100, hissPerHz, bearingDeg, widthDeg);
   }
 
+  /**
+   * A contact's hiss across the whole listening band, against the noise in
+   * the beam, dB. The waterfall's figure without its averaging gain, because
+   * averaging steadies noise but doesn't change how loud the hiss is.
+   * Exposed for tests.
+   */
+  bandHissDb(source: Vessel, bearingDeg: number, widthDeg: number = ACOUSTICS.beamWidthDeg): number {
+    const path = this.world.soundPath(this.own, source);
+    return (
+      this.sonar.signalExcessDb(source) -
+      ACOUSTICS.processingGainDb -
+      beamLossDb(bearingDeg, path.bearingDeg, widthDeg)
+    );
+  }
+
   /** The sonar equation both share: a level at the source, against the noise in 1 Hz at that pitch, dB. */
   private excessPerHzDb(
     source: Vessel,
@@ -206,6 +246,12 @@ export class NarrowbandSonar {
     const demonPower = new Float64Array(DEMON_BINS);
     /** Every contact's hiss in one pitch slice, as a multiple of the background. */
     let hissPower = 0;
+    const beamHiss = new Map<Vessel, number>();
+    for (const source of this.world.vessels) {
+      if (source !== this.own) beamHiss.set(source, 10 ** (this.bandHissDb(source, bearingDeg, widthDeg) / 10));
+    }
+    /** Everything the beam hears across the listening band: background (1) plus every contact's hiss. */
+    const totalInBeam = [...beamHiss.values()].reduce((sum, power) => sum + power, 1);
     for (const source of this.world.vessels) {
       if (source === this.own) continue;
       const signature = source.noiseSignature(this.world.water);
@@ -223,18 +269,13 @@ export class NarrowbandSonar {
       }
       // DEMON: how strongly the hiss pulses, at shaft rate, blade rate and twice blade rate.
       if (source.speedKnots > 0.5) {
-        const path = this.world.soundPath(this.own, source);
-        const hissExcess =
-          this.sonar.signalExcessDb(source) -
-          beamLossDb(bearingDeg, path.bearingDeg, widthDeg) +
-          NARROWBAND.demonGainDb;
         const depth = signature.cavitating ? NARROWBAND.modulationDepthCavitating : NARROWBAND.modulationDepth;
-        const bladeDb = hissExcess + 20 * Math.log10(depth);
         // One set of lines per propeller shaft. A twin-shaft ship's two shafts
         // turn at slightly different rates, so its lines come in close pairs;
-        // the shared hiss is split between them (3 dB each).
+        // each shaft makes an equal part of the ship's hiss.
         const shafts = source.shaftRatesHz();
-        const perShaftDb = bladeDb - 10 * Math.log10(shafts.length);
+        const share = beamHiss.get(source)! / totalInBeam / shafts.length;
+        const perShaftDb = demonLineDb(depth, share);
         for (const rate of shafts) {
           const shaftHz = rate * doppler;
           const bladeHz = shaftHz * source.noise.propellerBlades;
