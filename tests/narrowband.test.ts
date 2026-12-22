@@ -9,6 +9,8 @@
  *   - On DEMON, the merchant's blade-rate line divided by its shaft-rate
  *     line gives its 5 blades.
  *   - A closing contact's hum reads higher than its true pitch (Doppler).
+ *   - LOFAR's half-hertz slices lift a hum 3 dB over the noise; a ship's
+ *     hiss, being noise itself, gets no lift.
  *   Run with:  npm test
  */
 
@@ -16,6 +18,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Game } from "../src/game/game.ts";
 import { MISSIONS } from "../src/game/missions.ts";
+import { ACOUSTICS, transmissionLossDb } from "../src/sensors/acoustics.ts";
 import { NARROWBAND } from "../src/sensors/narrowband.ts";
 
 /** Strongest bin between two pitches: [hertz, dB]. */
@@ -81,4 +84,22 @@ test("Doppler: a closing contact's hum reads higher than an opening one's", () =
   ship.headingDeg = 270; // opening: 59.75 Hz
   const opening = lean();
   assert.ok(closing > opening + 3, `closing lean ${closing.toFixed(1)} dB, opening ${opening.toFixed(1)} dB`);
+});
+
+test("LOFAR's half-hertz slices lift a hum 3 dB over the noise, but not a ship's hiss", () => {
+  const game = divedGame();
+  const ship = game.world.getVessel("merchant");
+  const path = game.world.soundPath(game.own, ship);
+  // The sonar equation worked out here step by step, for a beam on the ship.
+  const before = (levelDb: number) =>
+    levelDb -
+    transmissionLossDb(path, 100) -
+    game.narrowband.noisePerHzDb(100) +
+    ACOUSTICS.arrayGainDb -
+    game.sonar.baffleLossDb(path.bearingDeg);
+  const hum = game.narrowband.toneExcessDb(ship, 100, 140, path.bearingDeg) - before(140);
+  assert.ok(Math.abs(hum - 3.01) < 0.01, `hum gains ${hum.toFixed(2)} dB`);
+  const hissPerHz = ship.noiseSignature(game.world.water).broadbandDb - 10 * Math.log10(NARROWBAND.hissBandHz);
+  const hiss = game.narrowband.hissExcessDb(ship, path.bearingDeg) - before(hissPerHz);
+  assert.ok(Math.abs(hiss) < 0.01, `hiss gains ${hiss.toFixed(2)} dB`);
 });

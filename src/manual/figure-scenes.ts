@@ -150,14 +150,15 @@ export function passingShipMission(): MissionDefinition {
 }
 
 /**
- * A fishing boat on its own, 3 km east of you, steaming north at 7 knots,
- * for the narrowband (LOFAR and DEMON) pictures. A lone, modest source, so
- * its few lines are easy to pick out. Over 5 minutes its
- * bearing moves from 090 to about 072, inside the listening sector.
+ * A fishing boat on its own, 3 km east of you, steaming straight toward you
+ * at 7 knots, for the narrowband (LOFAR and DEMON) pictures. A lone, modest
+ * source, so its few lines are easy to pick out. Over 5 minutes it closes to
+ * about 2 km on a steady bearing of 090, so one listening beam holds it and
+ * its lines grow brighter.
  */
 export function fishingBoatMission(): MissionDefinition {
   const from = { x: CENTRE + 3_000, y: CENTRE };
-  const to = { x: CENTRE + 3_000, y: CENTRE + 20_000 };
+  const to = { x: CENTRE - 20_000, y: CENTRE };
   return asMission(
     plainSea("Manual picture: a fishing boat", [
       ownSub(0),
@@ -167,7 +168,7 @@ export function fishingBoatMission(): MissionDefinition {
         side: "neutral",
         ...from,
         depth: 3,
-        headingDeg: 0,
+        headingDeg: 270,
         speedKnots: 7,
         vesselClass: FISHING_BOAT_CLASS,
         controller: { kind: "transit", from, to, speedKnots: 7 },
@@ -176,8 +177,8 @@ export function fishingBoatMission(): MissionDefinition {
   );
 }
 
-/** Narrowband listening sector for the fishing boat: centre and width (degrees, true), 066-096. */
-export const FISHING_BOAT_SECTOR = { centreDeg: 81, widthDeg: 30 } as const;
+/** Where the narrowband sonar listens for the fishing boat: one 5° beam on bearing 090 true. */
+export const FISHING_BOAT_SECTOR = { centreDeg: 90, widthDeg: 5 } as const;
 
 /**
  * Echoes: a rocky outcrop 1.5 km north-east (on a finer 50 m seafloor grid,

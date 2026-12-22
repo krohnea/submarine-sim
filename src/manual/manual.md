@@ -169,7 +169,7 @@ Why it works: [[science: Spreading and Absorption]]
 
 **LOFAR shows a contact's machinery hums; DEMON shows its propeller beat.**
 
-[[figure: lofar | Drawn live by the game: LOFAR listening toward a fishing boat 3 km away. Three steady lines stand out from the noise: its propeller's blade rate near 16 Hz, its 50 Hz generator and its diesel engine's firing rate near 76 Hz.]]
+[[figure: lofar | Drawn live by the game: LOFAR listening toward a fishing boat closing from 3 km to 2 km away (newest at the top). Three steady lines stand out from the noise and brighten as it nears: its propeller's blade rate near 16 Hz, its 50 Hz generator and its diesel engine's firing rate near 76 Hz.]]
 
 [[figure: demon | DEMON on the same boat: the shaft rate line near 3.9 Hz and the blade rate line near 15.6 Hz. 15.6 ÷ 3.9 = 4, so it has a 4-bladed propeller.]]
 
@@ -681,7 +681,8 @@ Whether you hear something comes down to one sum:
 - Normalization changes the picture, not the sound: a tone that is quieter than the hiss covering it stays hidden.
 - Real passive-listening software lets the operator set the brightness range of its pitch picture; the game's **Gain** and **Contrast** sliders do the same.[^pamguard-spectrogram]
 - **Does more contrast help you spot a contact?** Not in a 1986 US Navy lab test: 12 submarine school students found targets on a simulated broadband waterfall equally well at high and low contrast.[^divita-1986] It tested the waterfall, not LOFAR, and doesn't say whether real sonar crews had a contrast control. The steps on the game's sliders are the game's own choice.
-- The game's LOFAR covers 0-250 Hz in 0.5 Hz steps.
+- The game's LOFAR covers 0-250 Hz in 0.5 Hz steps. Narrow steps help tones stand out: each time the step is halved, a tone rises 3 dB above the noise, because half as much noise falls in the same step.[^smith-2011]
+- Averaging over time doesn't make a tone louder. It makes the background steadier, so a faint line is easier to see. Give a faint line a minute to build up.
 
 ### DEMON: Reading the Propeller
 

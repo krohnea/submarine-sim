@@ -5,7 +5,7 @@
  * Plain-language summary:
  *   - Evening out makes a flat hiss dark at any loudness and keeps a hum
  *     as far above its background as it was.
- *   - In Mission 2, a merchant ship close by floods the raw display but not
+ *   - In Mission 1, a merchant ship close by floods the raw display but not
  *     the evened one, and its 60 Hz line keeps its strength.
  *   - It can't uncover a quiet sub's hum that a louder ship's hiss hides.
  *   - Gain and Contrast move the colour scale as described and stop at
@@ -40,10 +40,8 @@ test("evening out: a flat hiss goes to 0 dB at any loudness, and a hum keeps its
   }
 });
 
-test("Mission 2: a merchant floods the raw LOFAR but not the evened one, and its 60 Hz line stays", () => {
-  const game = new Game(MISSIONS.circling, createRandom(5));
-  game.own.orders.depth = 200;
-  game.world.advance(1_200); // the merchant is about 3.4 km away
+test("Mission 1: a merchant floods the raw LOFAR but not the evened one, and its 60 Hz line stays", () => {
+  const game = new Game(MISSIONS.treasure, createRandom(5)); // the merchant starts about 4.9 km away
   const bearing = game.world.soundPath(game.own, game.world.getVessel("merchant")).bearingDeg;
   const line = game.narrowband.sample(bearing);
   const bright = (levels: Float32Array) => levels.filter((v) => brightness(v) >= 0.5).length / levels.length;

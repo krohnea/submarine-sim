@@ -25,8 +25,15 @@
  *
  *   Each line comes from the same sonar equation as everything else:
  *     line strength = hum level - transmission loss - sea and own noise in
- *                     that pitch + array gain + narrowband processing gain
+ *                     that pitch + array gain + narrow-slice gain
  *                     - how far off the beam the contact is.
+ *   The narrow-slice gain is for hums only. A hum sits whole inside one pitch
+ *   slice, while a slice half as wide lets in half the noise, so each halving
+ *   of the slice width lifts a hum 3 dB (J. O. Smith, Spectral Audio Signal
+ *   Processing, https://ccrma.stanford.edu/~jos/sasp/Processing_Gain.html).
+ *   A ship's hiss is noise too, so it gets no such gain. Averaging over time
+ *   lifts neither: it only steadies the background, which is why the
+ *   background flickers by just flickerDb.
  *
  *   Each LOFAR line comes in two versions: as received ("raw"), and with the
  *   background evened out (normalizer.ts) so lines stand out beside a loud
@@ -44,7 +51,7 @@
  *       100 Hz, falling 20 dB per tenfold rise in pitch above that, read off
  *       Wenz's ambient-noise curves (Wenz 1962, J. Acoust. Soc. Am. 34:1936;
  *       summarised at https://dosits.org/science/advanced-topics/introduction-to-ocean-noise/).
- *     - The gains (NARROWBAND below) are single tuned numbers, like the
+ *     - The array gain and the DEMON gain are single tuned numbers, like the
  *       waterfall's, so the 24 km map plays at a good pace.
  *     - A ship's hiss is given the same strength at every LOFAR pitch.
  *     - Your own machinery hums don't show on your own display (real
@@ -64,8 +71,6 @@ export const NARROWBAND = {
   /** DEMON covers 0 to this many hertz (pulse rates), in bins this wide. */
   demonMaxHz: 30,
   demonBinHz: 0.1,
-  /** Gain from averaging the narrow pitch slices over each 2-second line, dB (tuned). */
-  processingGainDb: 10,
   /** Gain of the DEMON pulse-rate analysis, dB (tuned). */
   demonGainDb: 10,
   /** How strongly the hiss pulses (fraction): normal, and when cavitating. */
@@ -75,13 +80,19 @@ export const NARROWBAND = {
   shaftLineDb: -10,
   /** Twice the blade rate (the first harmonic) is this much weaker, dB. */
   bladeHarmonicDb: -6,
-  /** Random flicker of the background, dB spread. */
+  /** Random flicker of the background, dB spread: what about 8 averages leave. */
   flickerDb: 1.5,
   /** Distant-shipping noise per hertz up to 100 Hz (Wenz "moderate shipping"), dB re 1 µPa²/Hz. */
   shippingNoiseDb: 70,
   /** Width of the hiss band used to work out "hiss per hertz" (the passive sonar band). */
   hissBandHz: ACOUSTICS.bandHighHz - ACOUSTICS.bandLowHz,
 } as const;
+
+/**
+ * How much a hum gains over noise measured per hertz, because LOFAR's pitch
+ * slices are narrower than 1 Hz: 3 dB for half-hertz slices.
+ */
+export const NARROW_SLICE_GAIN_DB = 10 * Math.log10(1 / NARROWBAND.lofarBinHz);
 
 export const LOFAR_BINS = Math.round(NARROWBAND.lofarMaxHz / NARROWBAND.lofarBinHz);
 export const DEMON_BINS = Math.round(NARROWBAND.demonMaxHz / NARROWBAND.demonBinHz);
@@ -152,13 +163,34 @@ export class NarrowbandSonar {
     bearingDeg: number,
     widthDeg: number = ACOUSTICS.beamWidthDeg,
   ): number {
+    return this.excessPerHzDb(source, toneHz, toneLevelDb, bearingDeg, widthDeg) + NARROW_SLICE_GAIN_DB;
+  }
+
+  /**
+   * Strength (dB above the background) of a contact's hiss on the same beam.
+   * Both are noise, so the width of a pitch slice makes no difference.
+   * Exposed for tests.
+   */
+  hissExcessDb(source: Vessel, bearingDeg: number, widthDeg: number = ACOUSTICS.beamWidthDeg): number {
+    const hissPerHz =
+      source.noiseSignature(this.world.water).broadbandDb - 10 * Math.log10(NARROWBAND.hissBandHz);
+    return this.excessPerHzDb(source, 100, hissPerHz, bearingDeg, widthDeg);
+  }
+
+  /** The sonar equation both share: a level at the source, against the noise in 1 Hz at that pitch, dB. */
+  private excessPerHzDb(
+    source: Vessel,
+    hz: number,
+    levelDb: number,
+    bearingDeg: number,
+    widthDeg: number,
+  ): number {
     const path = this.world.soundPath(this.own, source);
     return (
-      toneLevelDb -
-      this.lossDb(source, toneHz) -
-      this.noisePerHzDb(toneHz) +
-      ACOUSTICS.arrayGainDb +
-      NARROWBAND.processingGainDb -
+      levelDb -
+      this.lossDb(source, hz) -
+      this.noisePerHzDb(hz) +
+      ACOUSTICS.arrayGainDb -
       beamLossDb(bearingDeg, path.bearingDeg, widthDeg) -
       this.sonar.baffleLossDb(path.bearingDeg)
     );
@@ -179,9 +211,7 @@ export class NarrowbandSonar {
       const signature = source.noiseSignature(this.world.water);
       const doppler = dopplerFactor(this.own, source);
       // LOFAR: each hum is a line; the hiss raises the whole floor.
-      const hissPerHz = signature.broadbandDb - 10 * Math.log10(NARROWBAND.hissBandHz);
-      const floor = this.toneExcessDb(source, 100, hissPerHz, bearingDeg, widthDeg);
-      hissPower += 10 ** (floor / 10);
+      hissPower += 10 ** (this.hissExcessDb(source, bearingDeg, widthDeg) / 10);
       for (const tone of signature.tonals) {
         const hz = tone.hz * doppler;
         addLine(

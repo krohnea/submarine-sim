@@ -67,6 +67,15 @@ test("LOFAR and DEMON pictures: the fishing boat's lines are where the captions 
   const near = (list: number[], hz: number, within: number) => list.some((f) => Math.abs(f - hz) <= within);
   const lofar = strongest(line.lofar, NARROWBAND.lofarBinHz, 8);
   for (const hz of [16, 50, 76]) assert.ok(near(lofar, hz, 1), `LOFAR line near ${hz} Hz: ${lofar}`);
+  // Each line must be plain to see in the picture as drawn (Evened), from top to bottom:
+  // colour starts at 1 dB and is half bright at 7 dB.
+  for (const hz of [16, 50, 76]) {
+    const heights = game.narrowbandLines.map((l) =>
+      Math.max(...l.lofarEvened.slice(Math.round((hz - 1) * 2), Math.round((hz + 1) * 2) + 1)),
+    );
+    const average = heights.reduce((a, b) => a + b, 0) / heights.length;
+    assert.ok(average > 5, `LOFAR line near ${hz} Hz averages ${average.toFixed(1)} dB in the picture`);
+  }
   const demon = strongest(line.demon, NARROWBAND.demonBinHz, 4);
   assert.ok(near(demon, 3.9, 0.15), `DEMON shaft line near 3.9 Hz: ${demon}`);
   assert.ok(near(demon, 15.6, 0.2), `DEMON blade line near 15.6 Hz: ${demon}`);

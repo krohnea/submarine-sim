@@ -134,7 +134,7 @@ const FIGURES: Record<string, (art: HTMLElement) => void> = {
     view.draw();
   },
 
-  /** LOFAR on a fishing boat 3 km off: its steady machinery tones as vertical lines. */
+  /** LOFAR on a fishing boat closing from 3 km to 2 km: its steady machinery tones as vertical lines. */
   lofar(art) {
     const game = fishingBoatGame();
     const view = new NarrowbandView(addCanvas(art, 240), game, {
