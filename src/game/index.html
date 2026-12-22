@@ -709,6 +709,12 @@
         width: 100%;
         font-size: 14px;
       }
+      .db-class button.db-src {
+        padding: 0 6px;
+        min-height: 0;
+        font-size: 12px;
+        margin: 1px;
+      }
       .db-class th {
         text-align: left;
         font-weight: 600;
@@ -834,6 +840,32 @@
         font-size: 12px;
         word-break: break-all;
         user-select: all;
+      }
+      /* Jumps inside the Manual (manual-view.ts): footnote numbers, "Science:"
+         links and "Cited in" / "Linked from" buttons. Buttons, never web links. */
+      .m-body button.m-fn {
+        padding: 0 4px;
+        min-height: 0;
+        font-size: 11px;
+        line-height: 1.4;
+        margin: 0 1px;
+        vertical-align: baseline;
+      }
+      .m-body button.m-sci,
+      .m-body button.m-back-ref {
+        padding: 1px 8px;
+        min-height: 0;
+        font-size: 12px;
+        margin: 2px 2px;
+      }
+      .m-body p.m-backrefs {
+        font-size: 13px;
+        color: var(--muted);
+        margin-top: 10px;
+      }
+      details.m-topic.m-flash > summary {
+        outline: 2px solid var(--lime);
+        outline-offset: 2px;
       }
       .m-hidden,
       .m-section.m-off {
@@ -2606,6 +2638,9 @@
             <input type="search" id="manual-search" placeholder="Search the Manual" aria-label="Search the Manual" />
             <button type="button" id="manual-expand" title="Open every topic">Expand All</button>
             <button type="button" id="manual-collapse" title="Close every topic">Collapse All</button>
+            <button type="button" id="manual-back" title="Go back to where you were before the last jump" hidden>
+              Back
+            </button>
           </div>
           <p class="sub" id="manual-status" role="status" style="margin: 6px 0 0"></p>
         </div>

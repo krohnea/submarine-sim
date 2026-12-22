@@ -28,16 +28,74 @@
  *   caption. The box is empty in the file: when the player opens the topic,
  *   the game draws the picture live with its own display code (see
  *   src/game/manual-figures.ts, which lists the ids).
+ *
+ *   Sources and cross-links (two levels, so every claim leads to a source):
+ *     "[^id]"                  -> a numbered footnote: a small button that
+ *                                 jumps to that source in the Sources tab.
+ *                                 The id is a source id from
+ *                                 src/sources/sources.ts. Numbers count up
+ *                                 in the order sources are first cited.
+ *     "[[science: Topic]]"     -> a "Science: Topic" button that jumps to
+ *                                 that topic in The Real Science (used in
+ *                                 How to Play and Running a Sub, which
+ *                                 cite science rather than sources).
+ *     a line "[[sources]]"     -> the whole source list, one topic per
+ *                                 source: full citation, address, what the
+ *                                 game uses it for, any change made for
+ *                                 gameplay, and buttons back to every topic
+ *                                 that cites it.
+ *   A Real Science topic that other topics point to gets a line of buttons
+ *   back to them. All jumps are <button>s handled by
+ *   src/game/manual-view.ts, never web links. An unknown source id or
+ *   topic name stops the build with an error, so a broken link can't ship.
  */
+
+import { SOURCES, type Source } from "../sources/sources.ts";
 
 /** Make text safe to put inside HTML. */
 function escapeHtml(text: string): string {
   return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 }
 
+/**
+ * What inline() needs to turn "[^id]" and "[[science: ...]]" into jump
+ * buttons. Set by manualToHtml() while it renders; without it those stay as
+ * typed.
+ */
+interface CrossRefs {
+  /** Footnote number of each cited source id. */
+  footnote: Map<string, number>;
+  /** Element id of each Real Science topic, by its title in lower case. */
+  science: Map<string, string>;
+}
+let refs: CrossRefs | null = null;
+
+/**
+ * A button that jumps to another place in the Manual (handled by
+ * manual-view.ts). Kept short on purpose: there are about 160 of them. No
+ * type attribute is needed (the Manual has no form for a button to submit).
+ */
+function jumpButton(target: string, label: string, cls: string, title = ""): string {
+  const tip = title ? ` title="${escapeHtml(title)}"` : "";
+  return `<button class="${cls}" data-goto="${target}"${tip}>${label}</button>`;
+}
+
 /** Bold, italic, code and links inside one line of text. */
 export function inline(text: string): string {
   let html = escapeHtml(text);
+  if (refs) {
+    const r = refs;
+    html = html.replace(/\[\^([a-z0-9-]+)\]/g, (_m, id: string) => {
+      const n = r.footnote.get(id);
+      if (n === undefined) throw new Error(`Manual: footnote [^${id}] names no source in src/sources/sources.ts`);
+      return `<sup>${jumpButton(`m-src-${id}`, String(n), "m-fn", `Source ${n}`)}</sup>`;
+    });
+    html = html.replace(/\[\[science:\s*([^\]]+?)\s*\]\]/g, (_m, name: string) => {
+      const target = r.science.get(name.toLowerCase());
+      if (!target) throw new Error(`Manual: [[science: ${name}]] names no topic in The Real Science`);
+      return jumpButton(target, `Science: ${name}`, "m-sci");
+    });
+  }
   // Links: show the words, then the address in small type. Not clickable on purpose.
   html = html.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_m, words: string, url: string) => {
     return `${words} <span class="m-url">${url}</span>`;
@@ -148,9 +206,9 @@ export function slug(text: string): string {
     .replace(/^-|-$/g, "");
 }
 
-/** One clickable topic. */
-function topic(title: string, body: string[], id: string): string {
-  return `<details class="m-topic" id="m-${id}"><summary>${inline(title)}</summary><div class="m-body">${blocksToHtml(body)}</div></details>`;
+/** One clickable topic. `extra` is HTML added at the end of its body. */
+function topic(title: string, body: string[], id: string, extra = ""): string {
+  return `<details class="m-topic" id="m-${id}"><summary>${inline(title)}</summary><div class="m-body">${blocksToHtml(body)}${extra}</div></details>`;
 }
 
 /** The section headings, for the Manual's "jump to" buttons. */
@@ -159,11 +217,88 @@ export interface ManualSection {
   title: string;
 }
 
+/** The section that holds the science topics that "[[science: ...]]" points to. */
+const SCIENCE_SECTION = "The Real Science";
+
+/** "Surname, I." -> "Surname"; an organization's name stays whole. */
+const surname = (author: string): string => author.split(",")[0];
+
+/** Short form for a source's clickable title, e.g. "Chapman and Harris (1962)". */
+export function shortCitation(s: Source): string {
+  const a = s.authors;
+  const who =
+    a.length === 0
+      ? ""
+      : a.length === 1
+        ? surname(a[0])
+        : a.length === 2
+          ? `${surname(a[0])} and ${surname(a[1])}`
+          : `${surname(a[0])} et al.`;
+  const year = s.year === undefined ? "" : ` (${s.year})`;
+  return who ? `${who}${year}: ${s.title}` : `${s.title}${year}`;
+}
+
+/** Full citation, e.g. "Chapman, R. P. and Harris, J. H. (1962). <i>Title</i>. Journal, vol. 34. Paper." */
+export function fullCitation(s: Source): string {
+  const a = s.authors;
+  const who = a.length <= 1 ? (a[0] ?? "") : `${a.slice(0, -1).join("; ")} and ${a.at(-1)}`;
+  const parts = [
+    `${escapeHtml(who)}${s.year === undefined ? "" : ` (${s.year})`}`,
+    `<i>${escapeHtml(s.title)}</i>`,
+    s.publishedIn ? escapeHtml(s.publishedIn) : "",
+    escapeHtml(s.type.charAt(0).toUpperCase() + s.type.slice(1)),
+  ].filter(Boolean);
+  // Join with ". ", but don't double a stop when a part already ends with one
+  // (initials like "Collins, A. R.", or a title ending in "?").
+  const endsWithStop = (text: string) => /[.?!](<\/i>)?$/.test(text);
+  return parts.reduce((text, part) => (text ? `${text}${endsWithStop(text) ? " " : ". "}${part}` : part), "") + ".";
+}
+
+/** What each verdict means, in the player's words. */
+const VERDICT_TEXT: Record<Source["verdict"], string> = {
+  verified: "Checked: the source says what the game uses.",
+  weak: "A weaker source (second-hand or unattributed), to be replaced with a stronger one.",
+  fix: "Checked: the game or its citation differs from the source; a fix is planned.",
+  "not-opened": "Not checked yet: no open copy was available.",
+};
+
+/** A place in the Manual that cites or points to something, for "back" buttons. */
+interface Place {
+  id: string;
+  title: string;
+}
+
+/** One source as a topic in the Sources tab. */
+function sourceTopic(s: Source, n: number, citedIn: Place[]): string {
+  const rows = [
+    `<p>${fullCitation(s)}</p>`,
+    s.link ? `<p><b>Where to find it:</b> <span class="m-url">${escapeHtml(s.link)}</span></p>` : "",
+    `<p><b>How the game uses it:</b> ${escapeHtml(s.howGameUses)}</p>`,
+    s.changesForGameplay ? `<p><b>Changes made for gameplay:</b> ${escapeHtml(s.changesForGameplay)}</p>` : "",
+    `<p><b>Status:</b> ${VERDICT_TEXT[s.verdict]}${s.checked && s.verdict !== "not-opened" ? ` (${escapeHtml(s.checked)})` : ""}</p>`,
+    backButtons("Cited in", citedIn),
+  ];
+  return `<details class="m-topic m-src" id="m-src-${s.id}" data-n="${n}"><summary>${n}. ${escapeHtml(shortCitation(s))}</summary><div class="m-body">${rows.join("")}</div></details>`;
+}
+
+/** A line of buttons back to the places that cite or point here (empty if none). */
+function backButtons(label: string, places: Place[]): string {
+  if (!places.length) return "";
+  const buttons = places.map((p) => jumpButton(p.id, escapeHtml(p.title), "m-back-ref"));
+  return `<p class="m-backrefs"><b>${label}:</b> ${buttons.join(" ")}</p>`;
+}
+
 /**
  * Turn the whole Manual text into HTML.
- * Returns the HTML, the list of sections, and how many topics there are.
+ * `sources` is the shared source list that "[^id]" footnotes and the
+ * "[[sources]]" line read from (tests may pass their own).
+ * Returns the HTML, the list of sections, how many topics there are, and
+ * the footnote number given to each source id.
  */
-export function manualToHtml(markdown: string): { html: string; sections: ManualSection[]; topicCount: number } {
+export function manualToHtml(
+  markdown: string,
+  sources: readonly Source[] = SOURCES,
+): { html: string; sections: ManualSection[]; topicCount: number; sourceNumbers: Map<string, number> } {
   const lines = markdown.replace(/<!--[\s\S]*?-->/g, "").split(/\r?\n/);
   const intro: string[] = [];
   const sections: { title: string; lead: string[]; topics: { title: string; body: string[] }[] }[] = [];
@@ -184,25 +319,77 @@ export function manualToHtml(markdown: string): { html: string; sections: Manual
     }
   }
 
-  let topicCount = 0;
-  const parts = [`<div class="m-intro">${blocksToHtml(intro)}</div>`];
-  for (const s of sections) {
-    const id = slug(s.title);
-    parts.push(`<section class="m-section" id="m-${id}"><h3>${inline(s.title)}</h3>`);
-    if (s.topics.length) {
-      if (s.lead.some((l) => l.trim())) parts.push(`<div class="m-lead">${blocksToHtml(s.lead)}</div>`);
-      for (const t of s.topics) parts.push(topic(t.title, t.body, `${id}-${slug(t.title)}`));
-      topicCount += s.topics.length;
-    } else {
-      // A section with no topics (e.g. Sources) folds up as a single topic.
-      parts.push(topic(`All ${s.title}`, s.lead, `${id}-all`));
-      topicCount += 1;
-    }
-    parts.push(`</section>`);
-  }
-  return {
-    html: parts.join("\n"),
-    sections: sections.map((s) => ({ id: `m-${slug(s.title)}`, title: s.title })),
-    topicCount,
+  // First pass: number the sources in the order they are first cited, note
+  // which topics cite each one and which topics point to each science topic.
+  const byId = new Map(sources.map((s) => [s.id, s]));
+  const footnote = new Map<string, number>();
+  const citedIn = new Map<string, Place[]>();
+  const science = new Map<string, string>();
+  const pointedFrom = new Map<string, Place[]>();
+  const sci = sections.find((s) => s.title === SCIENCE_SECTION);
+  for (const t of sci?.topics ?? []) science.set(t.title.toLowerCase(), `m-${slug(SCIENCE_SECTION)}-${slug(t.title)}`);
+  const addPlace = (map: Map<string, Place[]>, key: string, place: Place) => {
+    const list = map.get(key) ?? [];
+    if (!list.some((p) => p.id === place.id)) list.push(place);
+    map.set(key, list);
   };
+  for (const s of sections) {
+    for (const t of s.topics) {
+      const place = { id: `m-${slug(s.title)}-${slug(t.title)}`, title: `${s.title}: ${t.title}` };
+      const text = t.body.join("\n");
+      for (const [, id] of text.matchAll(/\[\^([a-z0-9-]+)\]/g)) {
+        if (!byId.has(id))
+          throw new Error(`Manual: footnote [^${id}] in "${t.title}" names no source in src/sources/sources.ts`);
+        if (!footnote.has(id)) footnote.set(id, footnote.size + 1);
+        addPlace(citedIn, id, place);
+      }
+      for (const [, name] of text.matchAll(/\[\[science:\s*([^\]]+?)\s*\]\]/g)) {
+        const target = science.get(name.toLowerCase());
+        if (!target)
+          throw new Error(`Manual: [[science: ${name}]] in "${t.title}" names no topic in ${SCIENCE_SECTION}`);
+        addPlace(pointedFrom, target, place);
+      }
+    }
+  }
+  // Sources nobody cites yet still get a number, after the cited ones.
+  for (const s of sources) if (!footnote.has(s.id)) footnote.set(s.id, footnote.size + 1);
+
+  refs = { footnote, science };
+  try {
+    let topicCount = 0;
+    const parts = [`<div class="m-intro">${blocksToHtml(intro)}</div>`];
+    for (const s of sections) {
+      const id = slug(s.title);
+      parts.push(`<section class="m-section" id="m-${id}"><h3>${inline(s.title)}</h3>`);
+      const listHere = s.lead.some((l) => l.trim() === "[[sources]]");
+      if (listHere) {
+        // The source list: one topic per source, in footnote order.
+        const lead = s.lead.filter((l) => l.trim() !== "[[sources]]");
+        if (lead.some((l) => l.trim())) parts.push(`<div class="m-lead">${blocksToHtml(lead)}</div>`);
+        const ordered = [...sources].sort((a, b) => footnote.get(a.id)! - footnote.get(b.id)!);
+        for (const src of ordered) parts.push(sourceTopic(src, footnote.get(src.id)!, citedIn.get(src.id) ?? []));
+        topicCount += ordered.length;
+      } else if (s.topics.length) {
+        if (s.lead.some((l) => l.trim())) parts.push(`<div class="m-lead">${blocksToHtml(s.lead)}</div>`);
+        for (const t of s.topics) {
+          const tid = `${id}-${slug(t.title)}`;
+          parts.push(topic(t.title, t.body, tid, backButtons("Linked from", pointedFrom.get(`m-${tid}`) ?? [])));
+        }
+        topicCount += s.topics.length;
+      } else {
+        // A section with no topics folds up as a single topic.
+        parts.push(topic(`All ${s.title}`, s.lead, `${id}-all`));
+        topicCount += 1;
+      }
+      parts.push(`</section>`);
+    }
+    return {
+      html: parts.join("\n"),
+      sections: sections.map((s) => ({ id: `m-${slug(s.title)}`, title: s.title })),
+      topicCount,
+      sourceNumbers: footnote,
+    };
+  } finally {
+    refs = null;
+  }
 }

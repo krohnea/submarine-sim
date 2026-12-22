@@ -294,7 +294,8 @@ byId<HTMLInputElement>("light-mode").addEventListener("change", (e) =>
 // The Manual (same in every mission); the game pauses while it is open.
 const manual = new ManualView();
 // The contact database (Database button, or the Esc menu); the game pauses while it is open too.
-const database = new DatabaseView();
+// Its source numbers open the Manual at that source.
+const database = new DatabaseView((id) => manual.openAt(id));
 /** True while a window that pauses the game (Manual, contact database or the Esc menu) covers it. */
 const referenceOpen = (): boolean => manual.isOpen() || database.isOpen() || !byId("game-menu").hidden;
 byId("menu-button").addEventListener("click", showMenu);

@@ -1,5 +1,5 @@
 <!--
-  manual.md - the text of the in-game Manual (the "Manual" button, or H).
+  manual.md - the text of the in-game Manual (the "Manual" button, or the Esc menu).
 
   Plain-language summary:
     This is the words the player reads in the Manual. At build time,
@@ -22,7 +22,13 @@
       all **bold**; it is styled to stand out. Keep the rest short:
       bullets, numbered steps or tables, paragraphs of at most 3 sentences.
     - Mark features the game doesn't have yet with **(not in the game yet)**.
-    - Every science claim needs a source in the Sources section.
+    - Sources, two levels: in The Real Science, put [^id] after a claim
+      (id from src/sources/sources.ts) for a numbered footnote. In How to
+      Play and Running a Sub, link to the science instead with
+      [[science: Exact Real Science Topic Title]] (end a topic with a line
+      "Why it works: [[science: ...]]"). The line [[sources]] in the
+      Sources section is replaced by the whole numbered source list. A
+      wrong id or title stops the build.
     - The working copy, which is the one reviewed, is the Claude Doc
       "Submarine Manual (in-game text)". Keep the two in step by hand.
 -->
@@ -31,6 +37,7 @@
 
 - **The same in every mission.** Each mission's own instructions are in its briefing (the **Briefing** button).
 - **Find things fast:** pick a section with the tabs at the top, click a topic to open it, or type in the search box to search every section.
+- **Pictures use fixed example seas, not your current mission.** They show the same thing every time, whatever map you are playing.
 - **(not in the game yet)** marks real equipment or science the game will add later.
 - Every science claim is backed by a source listed under **Sources**.
 
@@ -85,6 +92,8 @@ You command a submarine you can never see from outside. Everything you know come
 
 Warnings appear at the end of the strip: **AGROUND**, and map-edge warnings 2 km and 1 km before the edge of the operating area.
 
+Why it works: [[science: Where Ship Noise Comes From]] [[science: Pressure and Depth]]
+
 ### Helm: Course and Rudder
 
 **Order a course and the autopilot steers, or take the rudder yourself.**
@@ -117,6 +126,8 @@ Warnings appear at the end of the strip: **AGROUND**, and map-edge warnings 2 km
 - **Centre on** sets which bearing sits in the middle (000, north, at the start): type one, pick 000, 090, 180 or 270, the cursor, or your heading.
 - **Relative bearing** puts your bow in the middle instead, so the picture shifts as you turn. True bearing is the default.
 
+Why it works: [[science: Arrays, Beams and Baffles]] [[science: The Sonar Equations]]
+
 ### Passive Sonar: Cursor, Marks and Listening Sector
 
 **Click a streak, then mark it on the chart or start tracking it.**
@@ -138,6 +149,8 @@ Warnings appear at the end of the strip: **AGROUND**, and map-edge warnings 2 km
 - **Click an echo** to read its bearing and range. **Pin Here on Chart** puts the report pin there.
 - **Every ping can be heard** by anyone listening, often farther away than you can get an echo back.
 
+Why it works: [[science: Echoes: What Active Sonar Sees]]
+
 ### Active Sonar: Settings
 
 **Low pitch reaches far, high pitch shows detail; louder reaches farther but is heard farther.**
@@ -149,6 +162,8 @@ Warnings appear at the end of the strip: **AGROUND**, and map-edge warnings 2 km
 | Beam      | Wide, Narrow, Aim at Cursor | Wide lights all round. Narrow squeezes the ping into 30°, 6 dB stronger. Aim points it at the cursor. |
 | Range     | 1, 2, 4, 8 km               | How long the sonar listens for echoes. 8 km means about 11 s between pings.                           |
 | Auto ping | Echo Time, 15, 30, 60 s     | Pings again on its own at that interval. Never faster than the echoes can come back.                  |
+
+Why it works: [[science: Spreading and Absorption]]
 
 ### Narrowband: Identifying a Contact
 
@@ -169,6 +184,8 @@ Warnings appear at the end of the strip: **AGROUND**, and map-edge warnings 2 km
 - **New Contact on This Bearing** starts tracking what you're listening to.
 - Compare what you see with the **Database** (or I): it lists the tones and propeller ranges of each class of vessel.
 
+Why it works: [[science: LOFAR: Reading Machinery Tones]] [[science: DEMON: Reading the Propeller]] [[science: Doppler]]
+
 ### Fathometer and Depth
 
 **Measured depth should equal chart depth plus tide; if not, check your position.**
@@ -180,6 +197,8 @@ Warnings appear at the end of the strip: **AGROUND**, and map-edge warnings 2 km
 - The trace shows the seafloor under you over the last 5 minutes, with your keel as a dashed line.
 - **Water depth (measured)** = keel depth + water under the keel.
 - **Chart depth here** is what the chart says at your estimated position, measured from low water. **Chart + tide** should match the measured depth. If it doesn't, you're not where you think you are, or the chart is wrong.
+
+Why it works: [[science: Pressure and Depth]] [[science: Tides and Currents]]
 
 ### The Chart and Reporting
 
@@ -235,6 +254,8 @@ The Plot tab helps you do target motion analysis (see _Finding Range by Listenin
 - **Legs** counts how many steady courses you've held while tracking. With one leg, many different solutions fit equally well, so range can't be known. Turn at least 20° and hold the new course for a few minutes.
 - **Use This Solution** draws the contact on the charts. It's drawn solid once the fit is within 1.5° over two or more legs, dotted before that.
 
+Why it works: [[science: Bearings-Only Ranging]]
+
 ### The Debrief
 
 **After a mission, see what was really there next to what you thought.**
@@ -256,6 +277,8 @@ When you find the target, or give up from the **Briefing**, the Debrief shows wh
 - Everything you hear is made live from the simulation: sea hiss, machinery hums, propeller beat and pings with echoes at their real travel time.
 - Hums are played two octaves higher than real, so ordinary speakers can reproduce them.
 - Speed up and your own noise drowns everything else.
+
+Why it works: [[science: Where Ship Noise Comes From]]
 
 ### Time Controls
 
@@ -330,6 +353,8 @@ These are the habits real submarine crews build. The game rewards them for the s
 
 The game keeps the dead-reckoning plot for you: it's your estimated position on the chart. It can't sense the current, so it drifts from the truth just as a real one does.
 
+Why it works: [[science: Tides and Currents]]
+
 ### Checking Your Position
 
 **Compare measured depth and pinged features with the chart.**
@@ -338,6 +363,8 @@ The game keeps the dead-reckoning plot for you: it's your estimated position on 
 - **Ping a charted feature.** The bearing and range of a seamount or ridge should match the chart from where you think you are.
 - **Trust measurements over the chart.** Charts come from old surveys and miss things. The fathometer measures what is really under you.
 - **Satellite fix:** at periscope depth, raising a mast gives an exact position, at the risk of being seen. **(not in the game yet)**
+
+Why it works: [[science: Tides and Currents]]
 
 ### Staying Quiet
 
@@ -351,6 +378,8 @@ Other ships hear you the same way you hear them.
 - **Use the layer.** Below it you're much harder to hear from above it.
 - **Use terrain.** A ridge between you and a listener blocks your sound, and theirs. Some sound still bends over the crest, so a ridge level with you hides less than one towering above you.
 
+Why it works: [[science: Where Ship Noise Comes From]] [[science: How Sound Bends]]
+
 ### Using the Layer
 
 **The layer changes what you can hear more than almost anything else.**
@@ -359,6 +388,8 @@ Other ships hear you the same way you hear them.
 - Below it you're harder to hear from above, and you may hear deep contacts better.
 - **When a contact fades, first ask: did I change depth?** Crossing the layer changes what you can hear more than almost anything else.
 - A surface ship is always above the layer. If one fades while you stay on the same side, something else changed: its range, terrain in the way, or its own speed.
+
+Why it works: [[science: Layers in the Water]] [[science: How Sound Bends]]
 
 ### Searching
 
@@ -369,6 +400,8 @@ Other ships hear you the same way you hear them.
 - **Sprint and drift.** To cover distance, go fast for a while, then slow right down to listen. Searching while fast mostly hears your own noise.
 - **Try both sides of the layer.** If the waterfall is empty, the contact may be on the other side. Change depth and listen again.
 - **Search where targets are likely:** shipping lanes, near features, along the bottom of a channel.
+
+Why it works: [[science: Arrays, Beams and Baffles]] [[science: Layers in the Water]]
 
 ### Reading the Waterfall
 
@@ -381,6 +414,8 @@ The waterfall shows _where_ a sound comes from. Time runs down the screen, so ea
 - **A line that fades** may mean a longer range, a quieter target, terrain in the way, or the layer between you.
 - **A brief bright smear across many bearings** is a short loud sound: a ping, cavitation starting, or a transient such as a hatch or a dropped tool.
 
+Why it works: [[science: Arrays, Beams and Baffles]]
+
 ### Reading the Narrowband Display
 
 **Each vessel has its own set of tones, and Doppler shifts them as it moves.**
@@ -392,6 +427,8 @@ Narrowband tells you _what_ is making a sound.
 - Tones drifting up mean the contact is closing on you faster; drifting down, it's closing more slowly or opening.
 - A quick drop in all of a contact's tones means it has just passed its closest point to you.
 - On DEMON, the shaft rate and blade count, together with what you know about the vessel's propeller, give an estimated speed.
+
+Why it works: [[science: LOFAR: Reading Machinery Tones]] [[science: DEMON: Reading the Propeller]] [[science: Doppler]]
 
 ### Handling a Contact
 
@@ -420,6 +457,8 @@ Passive sonar gives a direction, not a distance. Target motion analysis (TMA) wo
 
 Bearing lines from a moving contact don't cross at one point. Crossing lines only work well for a slow or nearly stationary contact. Use the **Plot** tab to fit a track to a tracked contact's bearings.
 
+Why it works: [[science: Bearings-Only Ranging]] [[science: Doppler]]
+
 ### When to Ping
 
 **Ping only when being heard matters less than the answer.**
@@ -429,6 +468,8 @@ Bearing lines from a moving contact don't cross at one point. Crossing lines onl
 - **Ping when** the target is silent, when nobody is listening, or when you need a range right now and being heard no longer matters.
 - **Keep it short:** a narrow beam aimed at the bearing you care about, the lowest power that does the job.
 
+Why it works: [[science: The Sonar Equations]]
+
 ### Searching with Active Sonar
 
 **Sweep wide with low pitch, then sharpen with high pitch.**
@@ -436,6 +477,8 @@ Bearing lines from a moving contact don't cross at one point. Crossing lines onl
 - **Sweep, then sharpen.** Cover a wide area with the low pitch first, then switch to the high pitch to see the shape of anything interesting.
 - **Compare echoes with the chart.** Something sharp where the chart shows flat seafloor is uncharted. It may be a rock, or it may be what you're hunting.
 - **Look again from another side.** A rock looks about the same from every direction; a ship's hull flashes brightest when you see its side square-on.
+
+Why it works: [[science: Echoes: What Active Sonar Sees]] [[science: Spreading and Absorption]]
 
 ### Keeping the Ship Safe
 
@@ -445,6 +488,8 @@ Bearing lines from a moving contact don't cross at one point. Crossing lines onl
 - **Keep a margin.** Your keel is 6 m below the depth gauge's reading.
 - **Slow down near the seafloor.** Planes and rudder take time to swing; a fast ship covers a lot of ground while they move.
 - **Know your area.** Stay clear of the operating area's edge.
+
+Why it works: [[science: Pressure and Depth]]
 
 ### Running a Mission
 
@@ -482,10 +527,10 @@ The game simulates real ocean physics, simplified and sped up for play. This sec
 
 **Sound is the only thing that travels far underwater, so submarines see with their ears.**
 
-- Light and radio waves die out within metres to tens of metres in seawater. Sound travels kilometres, sometimes thousands of kilometres. That's why submarines see with their ears.
+- Light and radio waves die out within metres to tens of metres in seawater. Sound travels kilometres, sometimes thousands of kilometres. That's why submarines see with their ears.[^urick-1983]
 - Sound is a pressure wave: water is squeezed and stretched very slightly as the wave passes.
 - **Frequency** (pitch) is how many waves pass each second, in hertz (Hz). 1 kHz = 1,000 Hz. Low frequencies travel farther; high frequencies carry finer detail.
-- Sound travels about 1,500 m/s in seawater, roughly four and a half times faster than in air.
+- Sound travels about 1,500 m/s in seawater, roughly four and a half times faster than in air.[^dosits-speed-tutorial]
 
 ### Decibels
 
@@ -493,7 +538,7 @@ The game simulates real ocean physics, simplified and sped up for play. This sec
 
 - Sound levels are measured in decibels (dB), a scale that counts ratios instead of amounts.
 - **+3 dB** doubles the sound power. **+10 dB** is ten times the power. **+20 dB** is a hundred times.
-- Underwater levels are measured against 1 micropascal (dB re 1 µPa). Levels in air use a different reference, so an underwater "160 dB" can't be compared directly with a "160 dB" in air.
+- Underwater levels are measured against 1 micropascal (dB re 1 µPa). Levels in air use a different reference, so an underwater "160 dB" can't be compared directly with a "160 dB" in air.[^urick-1983]
 - Sonar work is mostly adding and subtracting decibels: how loud the source is, how much is lost on the way, how much noise is in the background.
 
 ### The Speed of Sound
@@ -502,7 +547,7 @@ The game simulates real ocean physics, simplified and sped up for play. This sec
 
 [[figure: sound-speed | Drawn live by the game (the same chart as its testing tools): temperature, salinity and sound speed against depth in the training missions' water. The dashed line is the layer depth; the dot is a sub at 60 m, just above it. Below the layer the temperature drops (the thermocline) and sound slows.]]
 
-Sound speed in seawater depends on three things:
+Sound speed in seawater depends on three things:[^dosits-speed-tutorial]
 
 | Factor           | Effect on Sound Speed                                                     |
 | ---------------- | ------------------------------------------------------------------------- |
@@ -515,9 +560,9 @@ How it changes as you go down:
 1. **Near the surface:** warm water, so sound is fast.
 2. **Going down:** the water cools, so sound slows.
 3. **Deeper still:** temperature stops changing and pressure takes over, so sound speeds up again.
-4. **The slowest point** is at about 1,000 m in mid-latitudes.
+4. **The slowest point** is at about 1,000 m in mid-latitudes.[^dosits-speed-tutorial]
 
-The game works out sound speed at every depth with the Mackenzie (1981) equation that oceanographers use.
+The game works out sound speed at every depth with the Mackenzie (1981) equation that oceanographers use.[^mackenzie-1981][^npl-sound-speed]
 
 ### Layers in the Water
 
@@ -526,9 +571,9 @@ The game works out sound speed at every depth with the Mackenzie (1981) equation
 - **Mixed layer:** the top tens to hundreds of metres, stirred by wind and waves until its temperature is nearly the same top to bottom.
 - **Thermocline:** below it, temperature drops quickly with depth.
 - **Deep water:** cold and nearly constant in temperature.
-- The bottom of the mixed layer is called **the layer** or **layer depth**. It changes with season, weather and place: deep and well mixed in winter, shallow with a strong thermocline after summer heating.
+- The bottom of the mixed layer is called **the layer** or **layer depth**. It changes with season, weather and place: deep and well mixed in winter, shallow with a strong thermocline after summer heating.[^fas-seasonal-variations]
 - In both missions the mixed layer ends at about 60 m (a little deeper in the east, shallower in the west) and the thermocline at 180 m. The wind keeps stirring, so the mixed layer slowly deepens, by about 4 m an hour.
-- **Afternoon effect:** on sunny days the sun warms the top few metres. Warm water is faster, so near-surface sound bends down instead of staying trapped: the surface duct weakens in the afternoon and returns at night. Both missions start in the evening, after it has faded.
+- **Afternoon effect:** on sunny days the sun warms the top few metres. Warm water is faster, so near-surface sound bends down instead of staying trapped: the surface duct weakens in the afternoon and returns at night. Both missions start in the evening, after it has faded.[^urick-1983]
 - A sensor called an expendable bathythermograph (XBT) measures the temperature profile so a crew knows where the layer is. **(not in the game yet)**
 
 ### How Sound Bends
@@ -539,12 +584,12 @@ The game works out sound speed at every depth with the Mackenzie (1981) equation
 
 [[figure: deep | The same sound model in 5,000 m of open ocean (a standard deep-sea sound-speed profile, 300 Hz, 100 km across): sound dives, bends back up, and comes back near the surface about 55-60 km away. That's a convergence zone.]]
 
-- Sound bends (refracts) toward water where it travels more slowly, the same way light bends in a lens.
+- Sound bends (refracts) toward water where it travels more slowly, the same way light bends in a lens.[^collins-arc]
 - **Surface duct:** in the mixed layer, sound speed rises slightly with depth (pressure), so sound bends back up and gets trapped near the surface. Surface ships and shallow contacts carry far inside it.
-- **Shadow zone:** sound that leaves the duct steeply bends down into the thermocline and leaves a region below the layer that it never reaches. A submarine there can be very hard to hear from above. That's why "go below the layer" is a classic tactic.
-- **Deep sound channel:** sound near the slowest-speed depth (about 1,000 m) bends back toward it from above and below and can travel thousands of kilometres.
-- **Convergence zones:** in deep ocean, sound that dives deep bends back up and reaches the surface again in rings about 50-70 km away.
-- **In the game now:** every contact's sound, and every ping, follows real bent paths traced through the water (a few hundred paths at a time, updated as things move). The surface duct, shadow zones and sound bending over or under ridges all come out of that.
+- **Shadow zone:** sound that leaves the duct steeply bends down into the thermocline and leaves a region below the layer that it never reaches. A submarine there can be very hard to hear from above. That's why "go below the layer" is a classic tactic.[^collins-arc]
+- **Deep sound channel:** sound near the slowest-speed depth (about 1,000 m) bends back toward it from above and below and can travel thousands of kilometres.[^munk-1974]
+- **Convergence zones:** in deep ocean, sound that dives deep bends back up and reaches the surface again in rings about 50-70 km away.[^collins-arc]
+- **In the game now:** every contact's sound, and every ping, follows real bent paths traced through the water (a few hundred paths at a time, updated as things move).[^jensen-2011][^porter-bucker-1987] The surface duct, shadow zones and sound bending over or under ridges all come out of that.[^itu-r-p526-16]
 - The layer hides sound **at range**. Up close (a kilometre or so) there's still a direct path through it; a few kilometres out, a deep contact may be 5-10 dB quieter to a listener above the layer, or gone.
 - Today's mission areas are under 1 km deep, too shallow for convergence zones. The game's physics makes them, though, and they will appear once a deep-water map exists.
 
@@ -554,27 +599,27 @@ The game works out sound speed at every depth with the Mackenzie (1981) equation
 
 [[figure: absorption | Drawn from the game's own formulas: loss with distance from spreading alone (dashed), and with Thorp absorption added at 1, 3.5 and 25 kHz. The low pitches barely notice absorption; at 25 kHz it dominates within a few kilometres.]]
 
-- **Spreading:** sound spreads out over a growing sphere. Every time the distance doubles, the level drops 6 dB (written 20 log r). In shallow water or a duct, sound is trapped between surface and bottom and spreads more slowly (about 3 dB per doubling).
-- **Absorption:** seawater turns a little sound energy into heat. It's negligible at low frequencies and grows roughly with the square of frequency: about 2 dB per km at 15 kHz, and much more above that.
+- **Spreading:** sound spreads out over a growing sphere. Every time the distance doubles, the level drops 6 dB (written 20 log r). In shallow water or a duct, sound is trapped between surface and bottom and spreads more slowly (about 3 dB per doubling).[^collins-arc]
+- **Absorption:** seawater turns a little sound energy into heat. It's negligible at low frequencies and grows roughly with the square of frequency: about 2 dB per km at 15 kHz, and much more above that.[^collins-arc]
 - That's why low-frequency sonar reaches far but sees blurry shapes, and high-frequency sonar sees sharp shapes but only close by. The game's 3.5 kHz and 25 kHz pings show exactly this trade-off.
-- The game doesn't pick a spreading rule: it comes out of the traced paths. Close in it's spherical; in shallow water, sound bouncing between surface and seafloor spreads more slowly. Absorption uses Thorp's formula.
+- The game doesn't pick a spreading rule: it comes out of the traced paths. Close in it's spherical; in shallow water, sound bouncing between surface and seafloor spreads more slowly. Absorption uses Thorp's formula.[^thorp-1967]
 
 ### Bounces off the Seafloor and Surface
 
 **Hard seafloor reflects sound well; mud soaks it up.**
 
-- **Bottom bounce:** a path that hits the seafloor loses some sound into it. How much depends on the material and how steeply it hits.
+- **Bottom bounce:** a path that hits the seafloor loses some sound into it. How much depends on the material and how steeply it hits.[^tu-delft-seafloor]
   - **Sand** keeps almost all of it at shallow angles (below about 30°), and loses a lot above that.
-  - **Mud** is soft and slow and soaks up sound at almost every angle.
-  - **Rock** is hard, but it also carries shear (twisting) waves that steal some energy at moderate angles.
+  - **Mud** is soft and slow and soaks up sound at almost every angle.[^hamilton-1980]
+  - **Rock** is hard, but it also carries shear (twisting) waves that steal some energy at moderate angles.[^duncan-2009]
 - In shallow water a lot of what you hear has bounced off the bottom, sometimes several times. Over a hard bottom, contacts carry farther than over mud.
-- **Surface bounce:** the sea surface is almost a perfect mirror in calm weather. Waves scatter the reflection, more at higher pitch and in rougher seas.
+- **Surface bounce:** the sea surface is almost a perfect mirror in calm weather. Waves scatter the reflection, more at higher pitch and in rougher seas.[^tu-delft-seafloor]
 
 ### The Noise of the Sea
 
 **Wind, waves, rain, ships and sea life make a background every contact must beat.**
 
-The sea is never silent. This background noise is what every contact must stand out against.
+The sea is never silent. This background noise is what every contact must stand out against.[^dosits-noise-budgets]
 
 | Source                  | Main Frequencies                | Notes                                                                         |
 | ----------------------- | ------------------------------- | ----------------------------------------------------------------------------- |
@@ -583,16 +628,18 @@ The sea is never silent. This background noise is what every contact must stand 
 | Rain                    | A few hundred Hz to over 20 kHz | Heavy rain can add up to 35 dB.                                               |
 | Sea life                | Varies                          | Whales, snapping shrimp, fish choruses. Can dominate some places and seasons. |
 
-The game models wind noise from a 2021 model built on 291 long ocean recordings (Hildebrand and others), set by the wind speed of each sea state, plus distant shipping. Rain and sea life come later.
+The game models wind noise from a 2021 model built on 291 long ocean recordings, set by the wind speed of each sea state,[^hildebrand-2021] plus the hum of distant shipping.[^wenz-1962] Rain and sea life come later.
 
 ### Where Ship Noise Comes From
 
 **Machinery hums, propeller blades, rushing water and cavitation.**
 
-- **Machinery:** engines, generators, pumps and gears vibrate the hull and push steady tones into the water. A generator on a 60 Hz electrical system hums at 60 Hz; on a 50 Hz system, at 50 Hz.
-- **Propeller:** each blade passing makes a pulse. Blade rate = shaft turns per second × number of blades.
-- **Flow noise:** water rushing past the hull. It grows quickly with speed and also deafens your own sonar.
-- **Cavitation:** above a certain speed, low pressure behind the propeller blades makes the water boil into tiny bubbles that collapse loudly. It's the loudest normal noise a ship makes. Deeper water pushes harder on the blades, so the deeper you are, the faster you can go before cavitation starts.
+- **Machinery:** engines, generators, pumps and gears vibrate the hull and push steady tones into the water. A generator on a 60 Hz electrical system hums at 60 Hz; on a 50 Hz system, at 50 Hz.[^urick-1983]
+- **Propeller:** each blade passing makes a pulse. Blade rate = shaft turns per second × number of blades.[^hashmi-raza-2023]
+- **Flow noise:** water rushing past the hull. It grows quickly with speed and also deafens your own sonar.[^ross-1976]
+- **Cavitation:** above a certain speed, low pressure behind the propeller blades makes the water boil into tiny bubbles that collapse loudly. It's the loudest normal noise a ship makes. Deeper water pushes harder on the blades, so the deeper you are, the faster you can go before cavitation starts.[^ross-1976]
+- **How loud, and how it grows with speed:** big merchant ships are far louder than fishing boats, and ships of one type vary by a couple of dB.[^nrc-2003][^mckenna-2012] The game raises propeller and flow noise 60 dB for every tenfold rise in speed, the standard model;[^macgillivray-dejong-2021] measured merchant ships grow a little more slowly than that.[^veirs-2016]
+- **Engines and propellers:** each vessel class's shaft speeds, blade counts and engine firing rates come from engine makers' data and published ship studies.[^man-2021-engines][^man-2019-feeder][^korlak-2021]
 
 ### The Sonar Equations
 
@@ -604,7 +651,7 @@ Whether you hear something comes down to one sum:
 
 **Passive:** source level − transmission loss − (background noise − array gain) must beat the detection threshold.
 
-**Active:** source level − 2 × transmission loss + target strength − (background noise − array gain) must beat the detection threshold. The loss counts twice because the sound goes out and comes back.
+**Active:** source level − 2 × transmission loss + target strength − (background noise − array gain) must beat the detection threshold. The loss counts twice because the sound goes out and comes back.[^urick-1983]
 
 - **Source level:** how loud the target (or your ping) is.
 - **Transmission loss:** everything lost on the way: spreading, bending, bounces off the seafloor and surface, ridges in the way, and absorption. The game traces it along real bent paths.
@@ -618,7 +665,7 @@ Whether you hear something comes down to one sum:
 
 [[figure: baffles | Seen from above: your sonar hears all round except the baffles, a 60° arc astern where your own hull and propeller are in the way.]]
 
-- A sonar array is many hydrophones working together. By combining them with tiny time delays, the sonar listens in one direction at a time: a **beam**.
+- A sonar array is many hydrophones working together. By combining them with tiny time delays, the sonar listens in one direction at a time: a **beam**.[^urick-1983]
 - A narrow beam hears less of the background noise, so a faint contact stands out more. Listening over a wide sector lets in more noise, so each contact stands out less.
 - The bow array can't hear directly behind the submarine: the hull and the propeller's noise are in the way. That blind area is the **baffles**.
 - **Towed array:** a long line of hydrophones trailed far behind the submarine, away from its own noise, good at low frequencies. It can't tell left from right on its own until the submarine turns. **(not in the game yet)**
@@ -627,11 +674,13 @@ Whether you hear something comes down to one sum:
 
 **LOFAR splits sound into pitches, so machinery shows as lines.**
 
-- LOFAR (low-frequency analysis and recording) splits the sound from one direction into its individual pitches and plots them over time.
+- LOFAR (low-frequency analysis and recording) splits the sound from one direction into its individual pitches and plots them over time.[^wikipedia-lofar]
 - Broadband noise fills the picture evenly. Steady machinery tones stand out as thin vertical lines.
 - Each type of vessel has its own set of lines: 50 or 60 Hz electrical systems, engine firing rates, pumps. Comparing them with known vessels is how a contact is classified.
-- A loud ship's hiss would light up the whole picture. Sonar processing compares each pitch with the pitches either side of it and removes that background, which is called **normalization**. The game's **Evened** setting uses a published method, the two-pass split window.
+- A loud ship's hiss would light up the whole picture. Sonar processing compares each pitch with the pitches either side of it and removes that background, which is called **normalization**. The game's **Evened** setting uses a published method, the two-pass split window.[^lampert-2010][^fernandes-2022][^zhu-2021]
 - Normalization changes the picture, not the sound: a tone that is quieter than the hiss covering it stays hidden.
+- Real passive-listening software lets the operator set the brightness range of its pitch picture; the game's **Gain** and **Contrast** sliders do the same.[^pamguard-spectrogram]
+- **Does more contrast help you spot a contact?** Not in a 1986 US Navy lab test: 12 submarine school students found targets on a simulated broadband waterfall equally well at high and low contrast.[^divita-1986] It tested the waterfall, not LOFAR, and doesn't say whether real sonar crews had a contrast control. The steps on the game's sliders are the game's own choice.
 - The game's LOFAR covers 0-250 Hz in 0.5 Hz steps.
 
 ### DEMON: Reading the Propeller
@@ -640,7 +689,7 @@ Whether you hear something comes down to one sum:
 
 - DEMON (demodulation of envelope modulation) looks at how the noise _pulses_, not at its pitch.
 - A propeller doesn't make a steady hiss: the noise swells each time a blade passes. DEMON measures the rate of that swelling.
-- The lowest strong line is the **shaft rate** (turns per second). Lines at whole multiples of it come from the blades. The **blade rate** line divided by the shaft rate gives the number of blades.
+- The lowest strong line is the **shaft rate** (turns per second). Lines at whole multiples of it come from the blades. The **blade rate** line divided by the shaft rate gives the number of blades.[^hashmi-raza-2023]
 - With a vessel's known propeller and its shaft rate, you can estimate its speed.
 
 ### Doppler
@@ -650,28 +699,37 @@ Whether you hear something comes down to one sum:
 - When a sound source moves toward you, its waves bunch up and its pitch rises. Moving away, the pitch falls.
 - The shift depends on how fast the distance between you is closing or opening, not on the contact's full speed.
 - A contact passing by shows its tones sliding down, fastest at its closest point of approach.
-- The game shifts every tone by the real Doppler formula, using both your motion and the contact's.
+- The game shifts every tone by the real Doppler formula, using both your motion and the contact's.[^urick-1983]
+
+### Bearings-Only Ranging
+
+**Bearings alone can't give range until your own boat changes course or speed.**
+
+- A passive bearing says where a sound comes from, not how far away it is.
+- While you and the contact both hold steady, many different tracks at different ranges give exactly the same bearings over time.
+- Once your own boat manoeuvres, those tracks start to give different bearings, so one fits better than the rest. Tracking theory proves this: without a manoeuvre, range can't be found.[^nardone-aidala-1980]
+- That's why the Plot tab counts your legs and only draws a solution solid after two.
 
 ### Echoes: What Active Sonar Sees
 
 **Metal and rock echo strongly; flat sides flash when seen square-on.**
 
 - **Target strength** depends on material, size and angle. Metal reflects strongly; rock well; sand less; mud weakly.
-- A flat side seen square-on gives a bright flash (a glint). Seen end-on, the same ship is much fainter.
+- A flat side seen square-on gives a bright flash (a glint). Seen end-on, the same ship is much fainter.[^urick-1983]
 - Anything standing up off the seafloor casts an **acoustic shadow** behind it where the ping can't reach.
 - A ping's sound bends through the layers just like a contact's noise, so the ping has shadow zones too: parts of the seafloor that stay dark however hard you ping.
 - **Reverberation:** the sea surface, the seafloor and life in the water all scatter some of every ping back. It fills the scope with grainy clutter, strongest close in, and can hide a weak echo.
   - **Bottom:** the seafloor's own echoes, everywhere the ping reaches it.
-  - **Surface:** waves echo the ping, more in strong wind.
-  - **Volume:** tiny animals with gas-filled swim bladders and other plankton. They gather in a **deep scattering layer**: a few hundred metres down by day, rising near the surface at night. Pings into the layer come back hazier.
+  - **Surface:** waves echo the ping, more in strong wind.[^chapman-harris-1962]
+  - **Volume:** tiny animals with gas-filled swim bladders and other plankton. They gather in a **deep scattering layer**: a few hundred metres down by day, rising near the surface at night.[^dosits-scattering-layers][^smailes-1975] Pings into the layer come back hazier.[^morency-2022]
 - Natural features are rounded and irregular. Long straight edges and right angles usually mean something man-made.
 
 ### Pressure and Depth
 
 **Pressure rises one atmosphere every 10 m; the depth gauge reads pressure.**
 
-- Pressure rises by about one atmosphere for every 10 m of seawater. At 250 m it's about 26 times surface pressure.
-- A submarine's depth gauge actually measures pressure and converts it to depth with a standard formula (UNESCO 1983). Real seawater density varies, so the conversion is very slightly off. The game reproduces that small error.
+- Pressure rises by about one atmosphere for every 10 m of seawater. At 250 m it's about 26 times surface pressure.[^noaa-pressure-depth]
+- A submarine's depth gauge actually measures pressure and converts it to depth with a standard formula (UNESCO 1983). Real seawater density varies, so the conversion is very slightly off. The game reproduces that small error.[^fofonoff-millard-1983]
 - Depth is measured at a fixed point on the hull. The keel sits deeper, which matters near the seafloor.
 
 ### Tides and Currents
@@ -679,7 +737,7 @@ Whether you hear something comes down to one sum:
 **Real water depth is chart depth plus tide, and currents push you off your plot.**
 
 - The sea surface rises and falls with the tide, twice a day in most places. The main lunar tide repeats every 12.42 hours.
-- Charts give depths at a low-water level called the **chart datum**. Real water depth = chart depth + the current height of the tide.
+- Charts give depths at a low-water level called the **chart datum**. Real water depth = chart depth + the current height of the tide.[^noaa-tidal-datums]
 - **Currents** carry the whole submarine with them. Your speed log measures speed through the water, not over the ground, so a current pushes you off your plotted position without any instrument noticing.
 - The game has a 2 m tide and one steady current per map. Tidal currents come later.
 
@@ -694,24 +752,6 @@ Whether you hear something comes down to one sum:
 
 ## Sources
 
-Checked when this Manual was written:
+Every source behind the game's science and numbers, numbered in the order The Real Science cites them; sources used only by the game's code come last. Open one to see the full reference, what the game takes from it, anything changed for gameplay, and how well it has been checked. **Cited in** buttons take you back to the topics that use it. Addresses are shown as text only: the game never goes online.
 
-- [DOSITS: Tutorial, Speed of Sound](https://dosits.org/tutorials/science/tutorial-speed) (University of Rhode Island): ~1,500 m/s; +4 m/s per °C, +1.4 m/s per salinity unit, +17 m/s per km depth; slowest sound near 1,000 m.
-- [NPL: Speed of sound in sea water, underlying physics](https://resource.npl.co.uk/acoustics/techguides/soundseawater/underlying-phys.html): the Mackenzie (1981) equation and its coefficients.
-- [Underwater Sound Propagation](https://www.arc.id.au/UWAcoustics.html) (A. R. Collins): surface duct, shadow zone, convergence zones 50-70 km, spherical spreading, absorption ~2 dB/km at 15 kHz.
-- [Seasonal Variations](https://man.fas.org/dod-101/navy/docs/fun/season.htm) (Federation of American Scientists, US Navy training text): seasonal mixed layer and thermocline.
-- [DOSITS: Ocean Noise Variability and Noise Budgets](https://dosits.org/science/advanced-topics/ocean-noise-variability-and-noise-budgets): shipping, wind, rain and sea-life noise by frequency.
-- [Hashmi and Raza, Novel DEMON Spectra Analysis Techniques](https://discovery.ucl.ac.uk/10162591/1/Novel%20DEMON%20spectra%20analysis%20techniques_s42835-022-01167-3.pdf), Journal of Electrical Engineering & Technology 18 (2023): how DEMON finds shaft rate and blade count.
-- [NOAA: How does pressure change with ocean depth?](https://oceanservice.noaa.gov/facts/pressure.html): one atmosphere per ~10 m.
-- Nardone and Aidala, Necessary and Sufficient Observability Conditions for Bearings-Only Target Motion Analysis (Naval Underwater Systems Center, 1980): range can only be solved if own ship maneuvers.
-
-Also used by the game's code:
-
-- R. J. Urick, _Principles of Underwater Sound_, 3rd ed. (1983): sonar equations, array gain, target strength, reverberation.
-- G. M. Wenz, "Acoustic ambient noise in the ocean: spectra and sources", JASA 34 (1962): distant-shipping noise.
-- J. A. Hildebrand, K. E. Frasier, S. Baumann-Pickering and S. M. Wiggins, "An empirical model for wind-generated ocean noise", JASA 149 (2021): wind and wave noise.
-- A. MacGillivray and C. de Jong, "A reference spectrum model for estimating source levels of marine shipping based on Automated Identification System data", _Journal of Marine Science and Engineering_ 9 (2021), and D. Ross, _Mechanics of Underwater Noise_ (1976): ship noise rises 60 dB for every tenfold rise in speed.
-- National Research Council, _Ocean Noise and Marine Mammals_ (2003), Table 2-3: ship noise levels.
-- Fofonoff and Millard, UNESCO Technical Paper 44 (1983): depth from pressure.
-- NOAA, _Tidal Datums_: chart datum and tide.
-- Thorp's absorption formula (used for the game's sound fading with distance).
+[[sources]]

@@ -22,8 +22,9 @@
  *   they rig for quiet: nonessential machinery is shut down
  *   (https://en.wikipedia.org/wiki/Silent_running_(submarine)).
  *
- * Sources for each class are listed in the class itself (`sources`) and in
- * the Physics and sources doc. Class names are fictional on purpose; the
+ * Sources for each class are listed in the class itself (`sources`, ids from
+ * the shared list in src/sources/sources.ts) and in the Physics and
+ * sources doc. Class names are fictional on purpose; the
  * ship TYPES and their numbers are real.
  *
  * Sound levels: civilian levels are in our 300-3,000 Hz passive band and
@@ -112,39 +113,14 @@ export interface VesselClass {
   /** How far the machinery floor drops in the quiet state, dB (0 = no quiet state). */
   quietFloorReductionDb: number;
   performance: HullPerformance;
-  /** Where the numbers come from. */
-  sources: { label: string; url: string }[];
+  /** Where the numbers come from: source ids from src/sources/sources.ts. */
+  sources: string[];
 }
 
 /** A fixed range (one value). */
 const fixed = (v: number): Range => ({ min: v, max: v });
 /** A range of v +/- d. */
 const around = (v: number, d: number): Range => ({ min: v - d, max: v + d });
-
-const MCKENNA_2012 = {
-  label: "McKenna et al. 2012, JASA 131:92 (ship noise by type)",
-  url: "https://www.cetus.ucsd.edu/docs/publications/McKennaJASA2012.pdf",
-};
-const NRC_2003 = {
-  label: "US National Research Council 2003, Ocean Noise and Marine Mammals, Table 2-3",
-  url: "https://nap.nationalacademies.org/catalog/10564/ocean-noise-and-marine-mammals",
-};
-const MAN_ENGINES = {
-  label: "MAN Energy Solutions, Marine Engine Programme (two-stroke speeds and cylinders)",
-  url: "https://man-es.com/docs/default-source/document-sync-archive/marine-engine-programme-eng.pdf",
-};
-const MAN_CONTAINER = {
-  label: "MAN Energy Solutions, Propulsion of 2,200-3,000 TEU container vessels",
-  url: "https://man-es.com/docs/default-source/document-sync/propulsion-of-2-200---3-000-teu-container-vessels-eng.pdf",
-};
-const FERRY_STUDY = {
-  label: "Propulsion options for the ro-pax ferry Finnstar (twin CPP, 4 blades, 115 rpm, Wärtsilä 8L46F)",
-  url: "https://hrcak.srce.hr/file/381875",
-};
-const SILENT_RUNNING = {
-  label: "Silent running (shutting down nonessential machinery)",
-  url: "https://en.wikipedia.org/wiki/Silent_running_(submarine)",
-};
 
 /**
  * Your own boat. No variation (you know your own ship exactly); listed so
@@ -170,7 +146,7 @@ export const OWN_SUB_CLASS: VesselClass = {
   })),
   quietFloorReductionDb: 0,
   performance: ATTACK_SUB_PERFORMANCE,
-  sources: [SILENT_RUNNING],
+  sources: ["wikipedia-silent-running"],
 };
 
 /**
@@ -200,7 +176,7 @@ export const ENEMY_SUB_CLASS: VesselClass = {
   ],
   quietFloorReductionDb: 6,
   performance: ATTACK_SUB_PERFORMANCE,
-  sources: [SILENT_RUNNING],
+  sources: ["wikipedia-silent-running"],
 };
 
 /**
@@ -227,7 +203,7 @@ export const BULK_CARRIER_CLASS: VesselClass = {
   machineryTonals: [{ hz: fixed(60), levelDb: around(140, 2), label: "ship's generators (60 Hz)" }],
   quietFloorReductionDb: 0,
   performance: MERCHANT_PERFORMANCE,
-  sources: [NRC_2003, MCKENNA_2012, MAN_ENGINES],
+  sources: ["nrc-2003", "mckenna-2012", "man-2021-engines"],
 };
 
 /**
@@ -257,7 +233,7 @@ export const CONTAINER_SHIP_CLASS: VesselClass = {
   machineryTonals: [{ hz: fixed(60), levelDb: around(141, 2), label: "ship's generators (60 Hz)" }],
   quietFloorReductionDb: 0,
   performance: { ...MERCHANT_PERFORMANCE, maxSpeedKnots: 24, keelOffsetMetres: 6 },
-  sources: [MCKENNA_2012, MAN_CONTAINER, MAN_ENGINES],
+  sources: ["mckenna-2012", "man-2019-feeder", "man-2021-engines"],
 };
 
 /**
@@ -290,7 +266,7 @@ export const ROPAX_FERRY_CLASS: VesselClass = {
   ],
   quietFloorReductionDb: 0,
   performance: { ...MERCHANT_PERFORMANCE, maxSpeedKnots: 22, maxTurnRateDeg: 1.5, keelOffsetMetres: 5 },
-  sources: [FERRY_STUDY, MCKENNA_2012],
+  sources: ["korlak-2021", "mckenna-2012"],
 };
 
 /** Fishing boat (stern trawler, about 25 m): see FISHING_BOAT_NOISE in hulls.ts for the reasoning. */
@@ -315,7 +291,7 @@ export const FISHING_BOAT_CLASS: VesselClass = {
   ],
   quietFloorReductionDb: 0,
   performance: FISHING_BOAT_PERFORMANCE,
-  sources: [NRC_2003],
+  sources: ["nrc-2003"],
 };
 
 /** Every class, in the order the contact database lists them. */

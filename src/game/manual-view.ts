@@ -14,6 +14,11 @@
  *       while searching, matches from every section show together
  *     - pictures: when a topic opens, its live pictures are drawn
  *       (manual-figures.ts), once each
+ *     - jumps: footnote numbers, "Science:" buttons and "Cited in" /
+ *       "Linked from" buttons (data-goto, made by src/manual/markdown.ts)
+ *       switch to the right tab, open the topic and scroll to it; Back
+ *       returns to where you were, step by step. openAt() lets the contact
+ *       database open the Manual straight at a source.
  *   main.ts asks isOpen() to pause the game while the Manual is open.
  */
 
@@ -34,6 +39,10 @@ export class ManualView {
   private readonly originalHtml = new Map<HTMLDetailsElement, string>();
   /** The element that had focus before the Manual opened, to return focus to it. */
   private returnFocus: HTMLElement | null = null;
+  /** Where the player was before each jump, newest last, for Back. */
+  private readonly history: { section: string; scrollTop: number; from: string }[] = [];
+  /** The Back button (#manual-back); optional, so a page without one still gets working jumps. */
+  private readonly back: HTMLButtonElement | null;
 
   constructor(root: Document = document) {
     const byId = (id: string) => {
@@ -60,6 +69,21 @@ export class ManualView {
     byId("manual-close").addEventListener("click", () => this.close());
     byId("manual-expand").addEventListener("click", () => this.setAllOpen(true));
     byId("manual-collapse").addEventListener("click", () => this.setAllOpen(false));
+    this.back = root.getElementById("manual-back") as HTMLButtonElement | null;
+    this.back?.addEventListener("click", () => this.goBack());
+    // One listener for every jump button, so they keep working after a search rebuilds a topic.
+    this.scroll.addEventListener("click", (e) => {
+      const button = (e.target as HTMLElement).closest<HTMLElement>("[data-goto]");
+      if (!button) return;
+      e.preventDefault();
+      this.history.push({
+        section: this.currentSection,
+        scrollTop: this.scroll.scrollTop,
+        from: button.closest("details")?.id ?? "",
+      });
+      if (this.back) this.back.hidden = false;
+      this.goTo(button.dataset.goto!);
+    });
     this.search.addEventListener("input", () => this.filter(this.search.value));
     // Click on the dark area around the window closes it.
     this.overlay.addEventListener("click", (e) => {
@@ -94,7 +118,59 @@ export class ManualView {
   close(): void {
     if (!this.isOpen()) return;
     this.overlay.hidden = true;
+    this.history.length = 0;
+    if (this.back) this.back.hidden = true;
     this.returnFocus?.focus();
+  }
+
+  /** Open the Manual straight at one topic or source (an element id such as "m-src-thorp-1967"). */
+  openAt(id: string): void {
+    this.open();
+    this.goTo(id);
+  }
+
+  /**
+   * Show the topic or source with this element id: end any search, pick its
+   * tab, open it, draw its pictures, scroll to it and briefly outline it.
+   */
+  private goTo(id: string): void {
+    const target = this.scroll.querySelector<HTMLDetailsElement>(`#${CSS.escape(id)}`);
+    if (!target) return;
+    if (this.search.value) {
+      this.search.value = "";
+      this.filter("");
+    }
+    const section = target.closest<HTMLElement>(".m-section");
+    if (section) this.showSection(section.id);
+    target.open = true;
+    renderFigures(target);
+    this.flash(target);
+  }
+
+  /** Return to where the player was before the last jump. */
+  private goBack(): void {
+    const place = this.history.pop();
+    if (this.back) this.back.hidden = this.history.length === 0;
+    if (!place) return;
+    if (this.search.value) {
+      this.search.value = "";
+      this.filter("");
+    }
+    this.showSection(place.section);
+    this.scroll.scrollTop = place.scrollTop;
+    const from = place.from ? this.scroll.querySelector<HTMLDetailsElement>(`#${CSS.escape(place.from)}`) : null;
+    if (from) {
+      from.open = true;
+      this.flash(from, false);
+    }
+  }
+
+  /** Scroll a topic into view (unless told not to) and outline it for a moment so the eye finds it. */
+  private flash(topic: HTMLDetailsElement, scroll = true): void {
+    if (scroll) topic.scrollIntoView({ block: "start" });
+    topic.querySelector("summary")?.focus({ preventScroll: true });
+    topic.classList.add("m-flash");
+    setTimeout(() => topic.classList.remove("m-flash"), 1500);
   }
 
   toggle(): void {

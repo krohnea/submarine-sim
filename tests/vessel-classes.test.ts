@@ -13,13 +13,16 @@
  *     at twice the blade rate).
  *   - The quiet state silences the enemy's securable pump and lowers its
  *     machinery floor; its 60 Hz generator keeps running.
- *   - Every class cites at least one web source.
+ *   - Every class cites at least one source from the shared list (src/sources/sources.ts).
  *   - The contact database lists every class with its LOFAR lines.
  *   Run with:  npm test
  */
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { readFileSync } from "node:fs";
+import { manualToHtml } from "../src/manual/markdown.ts";
+import { sourceById } from "../src/sources/sources.ts";
 import { describeClass, databaseHtml } from "../src/game/contact-database.ts";
 import { Game } from "../src/game/game.ts";
 import { MISSIONS } from "../src/game/missions.ts";
@@ -123,15 +126,16 @@ test("the quiet state silences the enemy's pump and lowers its machinery floor",
   assert.ok(Math.abs(loud.broadbandDb - quiet.broadbandDb - 6) < 0.01, `${loud.broadbandDb} -> ${quiet.broadbandDb}`);
 });
 
-test("every class cites at least one web source", () => {
+test("every class cites at least one source from the shared list", () => {
   for (const cls of VESSEL_CLASSES) {
     assert.ok(cls.sources.length > 0, cls.id);
-    for (const s of cls.sources) assert.match(s.url, /^https:\/\//, `${cls.id}: ${s.label}`);
+    for (const id of cls.sources) assert.ok(sourceById(id), `${cls.id}: unknown source "${id}"`);
   }
 });
 
 test("the contact database lists every class with its LOFAR lines", () => {
-  const html = databaseHtml();
+  const numbers = manualToHtml(readFileSync("src/manual/manual.md", "utf8")).sourceNumbers;
+  const html = databaseHtml((id) => ({ n: String(numbers.get(id)), name: id }));
   for (const cls of VESSEL_CLASSES) {
     assert.ok(html.includes(cls.name.replace(/&/g, "&amp;")), cls.name);
     const lofar = describeClass(cls).filter((r) => r.label === "LOFAR Line");
@@ -139,6 +143,9 @@ test("the contact database lists every class with its LOFAR lines", () => {
   }
   // The ferry's card says it has two shafts.
   assert.ok(describeClass(vesselClassById("ropax-ferry")).some((r) => r.value.startsWith("Two shafts")));
-  // Sources are plain text, never clickable links (the offline game never connects).
+  // Sources are numbered buttons that open the Manual's Sources, never web links (the offline game never connects).
   assert.ok(!html.includes("<a "), "no links in the database");
+  assert.ok(!/https?:/.test(html), "no web addresses in the database");
+  const n = numbers.get("mckenna-2012");
+  assert.ok(html.includes(`data-source="m-src-mckenna-2012" title="mckenna-2012 (opens in the Manual)">${n}</button>`));
 });

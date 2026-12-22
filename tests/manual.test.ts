@@ -15,15 +15,16 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { blocksToHtml, inline, manualToHtml } from "../src/manual/markdown.ts";
+import { SOURCES } from "../src/sources/sources.ts";
 
 const text = readFileSync("src/manual/manual.md", "utf8");
 
 test("every ### heading in manual.md becomes one clickable topic", () => {
   const { html, topicCount } = manualToHtml(text);
   const headings = text.replace(/<!--[\s\S]*?-->/g, "").match(/^### /gm)!.length;
-  // +1: the Sources section has no ### topics, so it folds up as one topic.
-  assert.equal(topicCount, headings + 1);
-  assert.equal(html.match(/<details class="m-topic"/g)!.length, topicCount);
+  // Plus one topic per source: the Sources tab is built from src/sources/sources.ts.
+  assert.equal(topicCount, headings + SOURCES.length);
+  assert.equal(html.match(/<details class="m-topic/g)!.length, topicCount);
 });
 
 test("the Manual's sections are How to play, Running a sub, The real science, then Sources", () => {

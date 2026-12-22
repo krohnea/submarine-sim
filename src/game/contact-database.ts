@@ -18,7 +18,9 @@
  *   `describeClass` builds the rows as plain text (tested without a
  *   browser); `DatabaseView` shows them in a window opened with the
  *   Database button or the Esc menu. The game pauses while it is open, like
- *   the Manual. Source addresses are shown as text, never as clickable
+ *   the Manual. Each card's sources are short numbered buttons, the same
+ *   numbers as the Manual's Sources tab; a click opens the Manual at that
+ *   source (full citation and address there). They are buttons, never web
  *   links, so the offline game never connects to the internet.
  */
 
@@ -28,6 +30,23 @@ import { VESSEL_CLASSES, type Range, type VesselClass } from "../world/index.ts"
 export interface DatabaseRow {
   label: string;
   value: string;
+  /** For the Sources row: the source ids (src/sources/sources.ts), shown as buttons. */
+  sourceIds?: string[];
+}
+
+/**
+ * A source's number in the Manual's Sources tab, and its short name for a
+ * tooltip. In the game these are read from the Manual already in the page.
+ */
+export type SourceLookup = (id: string) => { n: string; name: string } | undefined;
+
+/** Read a source's number and name from the Manual's Sources tab in the page. */
+export function sourceFromManual(root: Document = document): SourceLookup {
+  return (id) => {
+    const el = root.getElementById(`m-src-${id}`);
+    if (!el?.dataset.n) return undefined;
+    return { n: el.dataset.n, name: el.querySelector("summary")?.textContent ?? "" };
+  };
 }
 
 /** Format a range: "60 Hz" if fixed, "204-216 Hz" otherwise. */
@@ -94,7 +113,7 @@ export function describeClass(cls: VesselClass): DatabaseRow[] {
         ? `Yes: secures machinery, hiss about ${cls.quietFloorReductionDb} dB lower when slow`
         : "No",
   });
-  rows.push({ label: "Sources", value: cls.sources.map((s) => `${s.label} (${s.url})`).join("; ") });
+  rows.push({ label: "Sources", value: cls.sources.join(", "), sourceIds: cls.sources });
   return rows;
 }
 
@@ -103,15 +122,26 @@ function esc(text: string): string {
   return text.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 }
 
+/** A row's value cell: text, or for Sources one numbered button per source. */
+function cellHtml(r: DatabaseRow, lookup: SourceLookup): string {
+  if (!r.sourceIds) return esc(r.value);
+  const buttons = r.sourceIds.map((id) => {
+    const s = lookup(id);
+    if (!s) throw new Error(`Database: source "${id}" is not in the Manual's Sources`);
+    return `<button type="button" class="db-src" data-source="m-src-${esc(id)}" title="${esc(s.name)} (opens in the Manual)">${esc(s.n)}</button>`;
+  });
+  return `${buttons.join(" ")} <span class="m-url">in the Manual's Sources</span>`;
+}
+
 /** The whole database as HTML: one card per class. */
-export function databaseHtml(classes: readonly VesselClass[] = VESSEL_CLASSES): string {
+export function databaseHtml(lookup: SourceLookup, classes: readonly VesselClass[] = VESSEL_CLASSES): string {
   return classes
     .map(
       (cls) =>
         `<section class="db-class" data-class="${esc(cls.id)}"><h3>${esc(cls.name)}</h3>` +
         `<p class="sub">${esc(cls.description)}</p><table><tbody>` +
         describeClass(cls)
-          .map((r) => `<tr><th scope="row">${esc(r.label)}</th><td>${esc(r.value)}</td></tr>`)
+          .map((r) => `<tr><th scope="row">${esc(r.label)}</th><td>${cellHtml(r, lookup)}</td></tr>`)
           .join("") +
         `</tbody></table></section>`,
     )
@@ -123,14 +153,25 @@ export class DatabaseView {
   private readonly overlay: HTMLElement;
   private returnFocus: HTMLElement | null = null;
 
-  constructor(root: Document = document) {
+  /**
+   * `openSource` is called with a source's element id in the Manual
+   * (e.g. "m-src-mckenna-2012") when the player clicks a source number.
+   */
+  constructor(openSource: (id: string) => void, root: Document = document) {
     const byId = (id: string) => {
       const el = root.getElementById(id);
       if (!el) throw new Error(`Database: missing #${id}`);
       return el;
     };
     this.overlay = byId("database");
-    byId("database-body").innerHTML = databaseHtml();
+    const body = byId("database-body");
+    body.innerHTML = databaseHtml(sourceFromManual(root));
+    body.addEventListener("click", (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>("[data-source]");
+      if (!b) return;
+      this.close();
+      openSource(b.dataset.source!);
+    });
     byId("database-button").addEventListener("click", () => this.open());
     byId("database-close").addEventListener("click", () => this.close());
     this.overlay.addEventListener("click", (e) => {
