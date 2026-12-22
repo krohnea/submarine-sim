@@ -21,6 +21,8 @@
  *       whole page built here and held inside the suite (World map =
  *       src/debug/, Audio bench = src/bench/), plus a Tests tab listing
  *       every automated test, read from tests/ by scripts/test-list.mjs.
+ *       Also written as dist/proof-suite.txt (same text) for the front
+ *       page's "Download as Text", like the game.
  *       The tool tabs are listed in SUITE_TOOLS below: adding a tool is
  *       one entry there.
  *     dist/index.html  - the website's front page (src/site/): version,
@@ -28,10 +30,11 @@
  *   Each is one self-contained file that never connects to the internet,
  *   named with its version so it can be shared.
  *
- *   The game's Manual (Manual button, or H) is written in
+ *   The game's Manual (Manual button, or the Esc menu) is written in
  *   src/manual/manual.md. This script turns it into HTML with
  *   src/manual/markdown.ts and pastes it into the game at the MANUAL_TEXT
- *   marker, with a button per section at MANUAL_SECTIONS.
+ *   marker, with a button per section at MANUAL_SECTIONS. The suite's
+ *   Manual tab gets the same text the same way.
  *
  *   The front page's "Send Feedback" button opens an anonymous Google Form.
  *   Its address is "feedbackFormUrl" in package.json; if it holds the text
@@ -152,6 +155,13 @@ const SUITE_TOOLS = [
     template: "src/sounder/index.html",
   },
   {
+    id: "manual",
+    label: "Manual",
+    blurb: "The game's full Manual, the same as in the game: how to play, the real science, and its sources.",
+    entry: "src/manual-tab/main.ts",
+    template: "src/manual-tab/index.html",
+  },
+  {
     id: "audio-bench",
     label: "Audio bench",
     blurb: "Your sub and one contact in an empty ocean: listen, give orders, tune, and run the listening tests.",
@@ -177,6 +187,14 @@ const manualSections = manual.sections
   .join("");
 console.log(`Manual: ${manual.sections.length} sections, ${manual.topicCount} topics`);
 
+/**
+ * The game's whole style sheet (the one <style> block of src/game/index.html),
+ * pasted into the suite's Manual tab at GAME_STYLE so the Manual there looks
+ * exactly like the game's, with no hand-made copy to keep in step.
+ */
+const gameStyle = (await readFile("src/game/index.html", "utf8")).match(/<style>[\s\S]*?<\/style>/)?.[0];
+if (!gameStyle) throw new Error("src/game/index.html has no <style> block for the suite's Manual tab");
+
 /** Build one page (entry + layout + font) into finished, self-contained HTML text. */
 async function buildPage(pageSpec) {
   const result = await build({
@@ -199,6 +217,7 @@ async function buildPage(pageSpec) {
     .replace(/<!-- FONT_FACE[^>]*-->/, () => fontFace)
     .replace("<!-- MANUAL_SECTIONS -->", () => manualSections)
     .replace("<!-- MANUAL_TEXT -->", () => manual.html)
+    .replace(/<!-- GAME_STYLE[^>]*-->/, () => gameStyle)
     .replace("<!-- SUITE_TABS -->", () => pageSpec.suiteTabs ?? "")
     .replace("<!-- SUITE_PANELS -->", () => pageSpec.suitePanels ?? "")
     .replace("<!-- APP_SCRIPT -->", () => `<script>\n${script}</script>`);
@@ -255,9 +274,13 @@ const suite = await buildPage({
 });
 await writeFile("dist/proof-suite.html", suite);
 console.log(`Built dist/proof-suite.html (${(suite.length / 1024).toFixed(0)} KB, ${testCount} tests listed)`);
+// Also as plain text (same contents), for the front page's "Download as Text", like the game.
+await writeFile("dist/proof-suite.txt", suite);
+console.log("Built dist/proof-suite.txt (same suite as plain text)");
 
 // The website's front page: version, Play button, and the two game files
-// (each as a playable .html and as a plain .txt copy) with their measured sizes. Plain HTML, no code of its own.
+// (each as a playable .html and as a plain .txt copy) with their measured sizes, and the
+// suite's size for its download links. Plain HTML, no code of its own.
 const kb = async (file) => ((await readFile(file)).length / 1024).toFixed(0);
 // The feedback form link: {version} becomes the game version, and "&" is
 // written as "&amp;" because it goes inside an HTML attribute.
@@ -269,6 +292,7 @@ if (!feedbackUrl.startsWith("https://")) throw new Error('package.json "feedback
 const frontPage = stamp(await readFile("src/site/index.html", "utf8"))
   .replaceAll("__FEEDBACK_FORM_URL__", feedbackUrl)
   .replaceAll("__GAME_LITE_KB__", await kb(`dist/${GAME_NAME}-offline-lite.html`))
-  .replaceAll("__GAME_STANDARD_KB__", await kb(`dist/${GAME_NAME}-offline-standard-font.html`));
+  .replaceAll("__GAME_STANDARD_KB__", await kb(`dist/${GAME_NAME}-offline-standard-font.html`))
+  .replaceAll("__SUITE_KB__", await kb("dist/proof-suite.html"));
 await writeFile("dist/index.html", frontPage);
 console.log(`Built dist/index.html (front page, ${(frontPage.length / 1024).toFixed(0)} KB)`);

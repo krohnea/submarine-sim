@@ -20,6 +20,9 @@
  *       returns to where you were, step by step. openAt() lets the contact
  *       database open the Manual straight at a source.
  *   main.ts asks isOpen() to pause the game while the Manual is open.
+ *   The Proofing and testing suite's Manual tab (src/manual-tab/) uses this
+ *   same class with { embedded: true }: the Manual is the whole page there,
+ *   so there is no Manual button, Close button or dark area to click.
  */
 
 import { renderFigures } from "./manual-figures.ts";
@@ -44,7 +47,12 @@ export class ManualView {
   /** The Back button (#manual-back); optional, so a page without one still gets working jumps. */
   private readonly back: HTMLButtonElement | null;
 
-  constructor(root: Document = document) {
+  /**
+   * @param options.embedded true when the Manual is a whole page (the suite's
+   *   Manual tab) rather than a pop-up window over the game: then it has no
+   *   Manual or Close button and nothing closes it.
+   */
+  constructor(root: Document = document, options: { embedded?: boolean } = {}) {
     const byId = (id: string) => {
       const el = root.getElementById(id);
       if (!el) throw new Error(`Manual: missing #${id}`);
@@ -65,8 +73,14 @@ export class ManualView {
     this.sections = [...this.scroll.querySelectorAll<HTMLElement>(".m-section")];
     this.tabs = [...this.overlay.querySelectorAll<HTMLButtonElement>("[data-manual-section]")];
 
-    byId("manual-button").addEventListener("click", () => this.open());
-    byId("manual-close").addEventListener("click", () => this.close());
+    if (!options.embedded) {
+      byId("manual-button").addEventListener("click", () => this.open());
+      byId("manual-close").addEventListener("click", () => this.close());
+      // Click on the dark area around the window closes it.
+      this.overlay.addEventListener("click", (e) => {
+        if (e.target === this.overlay) this.close();
+      });
+    }
     byId("manual-expand").addEventListener("click", () => this.setAllOpen(true));
     byId("manual-collapse").addEventListener("click", () => this.setAllOpen(false));
     this.back = root.getElementById("manual-back") as HTMLButtonElement | null;
@@ -85,10 +99,6 @@ export class ManualView {
       this.goTo(button.dataset.goto!);
     });
     this.search.addEventListener("input", () => this.filter(this.search.value));
-    // Click on the dark area around the window closes it.
-    this.overlay.addEventListener("click", (e) => {
-      if (e.target === this.overlay) this.close();
-    });
     for (const b of this.tabs) {
       b.setAttribute("role", "tab");
       b.addEventListener("click", () => {

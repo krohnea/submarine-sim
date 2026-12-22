@@ -21,7 +21,9 @@ as plain text; rename it to end in `.html` to play it).
 A future online (multiplayer) build will be named `...-online.html`.
 (developer tools, with spoilers: the **Proofing and testing suite**,
 https://krohnea.github.io/submarine-sim/proof-suite.html, holds the World map
-of the hidden truth, the audio test bench and the list of automated tests.)
+of the hidden truth, the game's Manual, the audio test bench and the list of
+automated tests. The front page offers it as Download .html and Download as
+Text too, like the game.)
 
 **Send feedback:** the front page has a "Send Feedback" button that opens an
 anonymous Google Form in a new tab (no account, no sign-in, no name or email;
@@ -74,6 +76,8 @@ This repository holds:
     the sensors tell the truth.
   - **Sound paths** tab (`src/paths/`): the bent sound paths seen from the
     side, and how loud a source is at every range and depth.
+  - **Manual** tab (`src/manual-tab/`): the game's full Manual, built from the
+    same text, style sheet and code as the game's.
   - **Audio bench** tab (`src/bench/`): your sub and one contact in an empty
     ocean, to judge the sonar sound by ear.
   - **Tests** tab: every automated test in `tests/`, listed by the build
@@ -199,12 +203,14 @@ Navigation drift matters: Mission 1 has a gentler current (0.15 kn, about
 `dist/proof-suite.html` (published at
 https://krohnea.github.io/submarine-sim/proof-suite.html, linked from the
 front page) puts the developer tools on one page, one tab each. The web
-address can name a tab: `proof-suite.html#world-map`, `#sound-paths`, `#vessels`, `#fathometer`, `#audio-bench` or
+address can name a tab: `proof-suite.html#world-map`, `#sound-paths`, `#vessels`, `#fathometer`, `#manual`, `#audio-bench` or
 `#tests`. The page is only a frame (`src/suite/index.html` and `main.ts`):
 each tool is still its own page, built by `scripts/build.mjs` and held inside
 the suite file, so the tools can't upset each other and the suite is still one
 self-contained file with no network connections. A tool starts only when its
-tab is first opened; switching away turns the Audio bench's sound off.
+tab is first opened; switching away turns the Audio bench's sound off. The
+build also writes `dist/proof-suite.txt` (the same file as plain text), and the
+front page offers both as downloads, saved as `proof-suite-v<version>`.
 
 The [sensor proof](docs/sensor-proof.md) document says, for each feature, how
 to check it yourself in these tabs, and explains every automated test in plain
@@ -225,6 +231,17 @@ under the keel across), a side view through the nearest echo, and the depth
 straight down next to what the sounder reads. Presets put the sub beside (not
 over) the wreck, on the flank of an uncharted rock, on the steepest slope and
 on the flattest bottom; click the top-down view to move.
+
+### Manual tab
+
+`src/manual-tab/` shows the game's full Manual as a page, always open, so it
+can be read without starting a mission. Nothing in it is copied by hand: the
+build pastes in the same text (`src/manual/manual.md`) and the game's whole
+style sheet (the `<style>` block of `src/game/index.html`, at the
+`GAME_STYLE` marker), and the search, section tabs and live pictures are the
+game's own `src/game/manual-view.ts` (started with `{ embedded: true }`, which
+leaves out the Manual and Close buttons). A change to the game's Manual shows
+up here at the next build.
 
 ### Sound paths tab
 
@@ -311,7 +328,7 @@ You need [Node.js](https://nodejs.org) 22 or newer. In a terminal, in this folde
 | `npm install`    | Downloads the build tools (once).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `npm test`       | Runs the automatic checks of the world's physics and behaviour.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `npm run check`  | Checks the code for type mistakes.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `npm run build`  | Makes `dist/submarine-sonar-missions-v<version>-offline-standard-font.html` (the main game file, with IBM Plex Sans built in; SIL Open Font License notice included), `...-offline-lite.html` (the game with your computer's fonts), a `.txt` copy of each of those two (same contents, for the front page's "Download as Text"), `dist/proof-suite.html` (the Proofing and testing suite: World map, Sound paths, Vessels, Fathometer, Audio bench and Tests tabs) and `dist/index.html` (the website's front page). Version, release date and the feedback form link come from `package.json`. Each is one self-contained, minified file that makes no network connections (the front page's feedback button contacts Google only when clicked): open it in any browser, or share it. The game files include the Manual, built from `src/manual/manual.md`. |
+| `npm run build`  | Makes `dist/submarine-sonar-missions-v<version>-offline-standard-font.html` (the main game file, with IBM Plex Sans built in; SIL Open Font License notice included), `...-offline-lite.html` (the game with your computer's fonts), a `.txt` copy of each of those two (same contents, for the front page's "Download as Text"), `dist/proof-suite.html` (the Proofing and testing suite: World map, Sound paths, Vessels, Fathometer, Manual, Audio bench and Tests tabs, plus `dist/proof-suite.txt`, the same file as plain text) and `dist/index.html` (the website's front page). Version, release date and the feedback form link come from `package.json`. Each is one self-contained, minified file that makes no network connections (the front page's feedback button contacts Google only when clicked): open it in any browser, or share it. The game files include the Manual, built from `src/manual/manual.md`. |
 | `npm run bench`  | Measures how much computer time the simulation needs.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `npm run format` | Tidies code layout.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 
@@ -344,7 +361,7 @@ which runs on GitHub's computers:
    live game stays as it was,
 3. runs `npm run build`,
 4. publishes the front page (`dist/index.html`), both game builds (`dist/submarine-sonar-missions-v<version>-offline-*.html`, plus their `.txt` copies) and `dist/proof-suite.html` (the Proofing and testing suite, at
-   `/proof-suite.html`) as the website. This takes about 1–2 minutes.
+   `/proof-suite.html`, plus its `.txt` copy) as the website. This takes about 1–2 minutes.
 
 To see whether a publish worked: on GitHub open the repository's **Actions**
 tab. A green tick means the new version is live; a red cross means it failed

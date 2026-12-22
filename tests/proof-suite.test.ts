@@ -6,12 +6,14 @@
  *   (scripts/test-list.mjs). These checks make sure that list is complete
  *   and honest: every test file is listed with its description, a test that
  *   runs once per seed is listed once per seed, and text from the files
- *   can't break the page.
+ *   can't break the page. It also checks the suite's Manual tab is the
+ *   game's own Manual (not a copy that could drift), and that the front
+ *   page describes every suite tab and offers the suite as a download.
  */
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readdir } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 // @ts-expect-error: plain JavaScript build helper, no type file
 import { escapeHtml, fileSummary, listTests, testNames } from "../scripts/test-list.mjs";
 
@@ -52,4 +54,29 @@ test("test names in single, double or back quotes are all found, and the descrip
 
 test("text from the test files is made safe before it goes into the page", () => {
   assert.equal(escapeHtml('<b> & "x"'), "&lt;b&gt; &amp; &quot;x&quot;");
+});
+
+test("the suite's Manual tab is built from the game's own Manual text, style sheet and code", async () => {
+  const page = await readFile("src/manual-tab/index.html", "utf8");
+  for (const marker of ["<!-- MANUAL_SECTIONS -->", "<!-- MANUAL_TEXT -->", "<!-- GAME_STYLE", "<!-- APP_SCRIPT -->"])
+    assert.ok(page.includes(marker), `Manual tab page is missing ${marker}`);
+  const code = await readFile("src/manual-tab/main.ts", "utf8");
+  assert.match(code, /from "\.\.\/game\/manual-view\.ts"/);
+  const build = await readFile("scripts/build.mjs", "utf8");
+  assert.match(build, /entry: "src\/manual-tab\/main\.ts"/);
+});
+
+test("the front page names every suite tab and offers the suite as .html and as text", async () => {
+  const build = await readFile("scripts/build.mjs", "utf8");
+  const tools = build.slice(
+    build.indexOf("const SUITE_TOOLS"),
+    build.indexOf("];", build.indexOf("const SUITE_TOOLS")),
+  );
+  const labels = [...tools.matchAll(/label: "([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(labels.length >= 6, "SUITE_TOOLS not found");
+  const front = await readFile("src/site/index.html", "utf8");
+  for (const label of [...labels, "Tests"])
+    assert.ok(front.includes(`<b>${label}:</b>`), `front page doesn't describe "${label}"`);
+  assert.ok(front.includes('href="proof-suite.html" download='), "no suite .html download");
+  assert.ok(front.includes('href="proof-suite.txt" download='), "no suite text download");
 });

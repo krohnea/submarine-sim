@@ -1,0 +1,76 @@
+<!doctype html>
+<!--
+  index.html — page layout for the "Manual" tab of the Proofing and testing
+  suite.
+
+  Plain-language summary:
+    The game's full Manual, always open, filling the tab. It is the very same
+    Manual as in the game, never a hand-made copy:
+      - the text comes from src/manual/manual.md, pasted in by the build at
+        MANUAL_SECTIONS and MANUAL_TEXT, exactly as for the game;
+      - the look comes from the game's own style sheet, which the build copies
+        in at GAME_STYLE from src/game/index.html;
+      - search, section tabs, Expand/Collapse and the live pictures are the
+        game's own code (src/game/manual-view.ts and manual-figures.ts).
+    So any change to the game's Manual shows up here at the next build.
+    The only differences: there is no Close button (it is a tab, not a pop-up
+    window), and the small style block below makes the Manual fill the page
+    instead of floating over a game. The suite is dark only, like its other
+    tools. The build pastes the code in at APP_SCRIPT.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Manual</title>
+    <!-- FONT_FACE: the build puts nothing here (lite). No web fonts are fetched. -->
+    <!-- GAME_STYLE: the build copies the game's whole style sheet here. -->
+    <style>
+      /* The Manual fills the tab: no dimmed game behind it, no floating window. */
+      body {
+        height: 100vh;
+        overflow: hidden;
+      }
+      .overlay.manual {
+        position: static;
+        background: none;
+        padding: 0;
+        height: 100vh;
+        display: flex;
+        justify-content: center;
+      }
+      .manual .card {
+        height: 100vh;
+        max-height: 100vh;
+        border: 0;
+        border-radius: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- The same Manual markup as the game's (src/game/index.html), minus Close. -->
+    <div class="overlay manual" id="manual" aria-labelledby="manual-title">
+      <div class="card">
+        <div class="m-head">
+          <h2 id="manual-title">Manual</h2>
+          <div class="row m-sections" role="group" aria-label="Manual sections">
+            <!-- MANUAL_SECTIONS -->
+          </div>
+          <div class="row">
+            <input type="search" id="manual-search" placeholder="Search the Manual" aria-label="Search the Manual" />
+            <button type="button" id="manual-expand" title="Open every topic">Expand All</button>
+            <button type="button" id="manual-collapse" title="Close every topic">Collapse All</button>
+            <button type="button" id="manual-back" title="Go back to where you were before the last jump" hidden>
+              Back
+            </button>
+          </div>
+          <p class="sub" id="manual-status" role="status" style="margin: 6px 0 0"></p>
+        </div>
+        <div class="m-scroll" id="manual-scroll">
+          <!-- MANUAL_TEXT -->
+        </div>
+      </div>
+    </div>
+    <!-- APP_SCRIPT -->
+  </body>
+</html>

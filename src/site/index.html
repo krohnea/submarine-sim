@@ -17,9 +17,11 @@
     (multiplayer) build gets its own row here.
     Below that, a "See How It Works" box links to the Proofing and Testing
     Suite (proof-suite.html), one line per tab (World map, Sound paths,
-    Vessels, Fathometer, Audio bench, Tests; keep it in step with
+    Vessels, Fathometer, Manual, Audio bench, Tests; keep it in step with
     SUITE_TOOLS in scripts/build.mjs), presented as a way to learn how the simulation
-    works (it does show where things are hidden in the missions).
+    works (it does show where things are hidden in the missions). Like the
+    game, the suite can be downloaded as .html or as a .txt copy (saved as
+    proof-suite-v<version>; the build fills in its size).
     At the bottom, a "Send feedback" button opens an anonymous Google Form
     in a new tab, with a plain notice of what is and isn't collected. It is
     a link, not an embedded form, so Google is contacted only when a player
@@ -170,6 +172,10 @@
       .suite ul {
         margin: 0 0 10px;
       }
+      .suite .get a {
+        display: inline-block;
+        margin: 2px 14px 2px 0;
+      }
       .button {
         display: inline-block;
         border: 1px solid var(--lime);
@@ -279,6 +285,7 @@
           </li>
           <li><b>Vessels:</b> every ship in a mission and what it sounds like right now.</li>
           <li><b>Fathometer:</b> what the echo sounder's beam really measures over wrecks, rocks and slopes.</li>
+          <li><b>Manual:</b> the game's full Manual, the same as in the game, to read without starting a mission.</li>
           <li>
             <b>Audio bench:</b> one ship and your sub in an empty ocean, to hear how distance, depth, speed and terrain
             change the sound.
@@ -290,6 +297,13 @@
           game, the suite works offline and stores nothing on your computer.
         </p>
         <p><a class="button" href="proof-suite.html">Open the Suite</a></p>
+        <p class="small get">
+          <a href="proof-suite.html" download="proof-suite-v__GAME_VERSION__.html">Download .html</a>
+          <a href="proof-suite.txt" download="proof-suite-v__GAME_VERSION__.txt">Download as Text</a>
+          <span class="muted"
+            >(__SUITE_KB__ KB, one file, works offline. The text copy opens the same way as the game's.)</span
+          >
+        </p>
       </section>
       <!-- Feedback: a plain link to the Google Form (not embedded), so nothing loads from Google
            unless the player clicks. rel="noreferrer" also stops this page's address being sent along. -->
