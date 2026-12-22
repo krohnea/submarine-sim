@@ -34,7 +34,7 @@ plain text, how to find the front page.
 milestone, M1 to M10), the [design doc](docs/design-doc.md) (what each feature
 is), [physics and sources](docs/physics-and-sources.md) (the real-world science
 behind each feature, with sources), the [in-game Manual's text](src/manual/manual.md) (how to play, the real science, and how to run the
-submarine) and the [sensor proof](docs/sensor-proof.md) (experiments showing
+submarine), the [shared source list](src/sources/sources.ts) (every published source the game relies on, how it is used and how well it was checked; the Manual's footnotes cite it by id) and the [sensor proof](docs/sensor-proof.md) (experiments showing
 the sensors read the real simulation, with screenshots).
 
 This repository holds:
