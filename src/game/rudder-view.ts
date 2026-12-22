@@ -18,7 +18,7 @@
 
 import { FULL_RUDDER_DEG, clamp, degToRad } from "../world/index.ts";
 import { trackCanvasSize, type SizedCanvas } from "../ui/canvas.ts";
-import { COLORS } from "../ui/palette.ts";
+import { con, rgba } from "../ui/theme.ts";
 import type { Game } from "./game.ts";
 
 /** The dial is drawn a bit past full rudder so the 30° marks aren't on the edge. */
@@ -84,7 +84,7 @@ export class RudderView {
     ctx.clearRect(0, 0, width, height);
 
     // Arc and graduations.
-    ctx.strokeStyle = "rgba(230, 238, 240, 0.3)";
+    ctx.strokeStyle = rgba(con.ink, 0.3);
     ctx.lineWidth = 1;
     ctx.beginPath();
     const span = degToRad(DIAL_LIMIT_DEG * SWING_PER_DEG);
@@ -95,7 +95,7 @@ export class RudderView {
     for (let d = -DIAL_LIMIT_DEG; d <= DIAL_LIMIT_DEG; d += STEP_DEG) {
       const major = d % 10 === 0;
       const full = Math.abs(d) === FULL_RUDDER_DEG;
-      ctx.strokeStyle = full ? COLORS.ink : major ? "rgba(230, 238, 240, 0.7)" : "rgba(230, 238, 240, 0.35)";
+      ctx.strokeStyle = full ? rgba(con.ink) : major ? rgba(con.ink, 0.7) : rgba(con.ink, 0.35);
       ctx.lineWidth = full ? 2 : 1;
       const [x0, y0] = this.point(d, 1);
       const [x1, y1] = this.point(d, major ? 0.85 : 0.91);
@@ -105,11 +105,11 @@ export class RudderView {
       ctx.stroke();
       if (major && Math.abs(d) <= FULL_RUDDER_DEG) {
         const [lx, ly] = this.point(d, 1.13);
-        ctx.fillStyle = COLORS.inkMuted;
+        ctx.fillStyle = rgba(con.muted);
         ctx.fillText(d === 0 ? "0" : String(Math.abs(d)), lx, ly + 4);
       }
     }
-    ctx.fillStyle = COLORS.inkMuted;
+    ctx.fillStyle = rgba(con.muted);
     ctx.font = "600 12px 'IBM Plex Sans', system-ui, sans-serif";
     const [lx] = this.point(-DIAL_LIMIT_DEG, 1);
     const [rx] = this.point(DIAL_LIMIT_DEG, 1);
@@ -119,8 +119,8 @@ export class RudderView {
     // Ordered angle: a lime mark on the rim. Solid dot = ordered by hand,
     // hollow ring = ordered by the course autopilot.
     const [ox, oy] = this.point(own.orderedRudderDeg, 1);
-    ctx.fillStyle = COLORS.layerLine;
-    ctx.strokeStyle = COLORS.layerLine;
+    ctx.fillStyle = rgba(con.lime);
+    ctx.strokeStyle = rgba(con.lime);
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.arc(ox, oy, 5, 0, Math.PI * 2);
@@ -129,7 +129,7 @@ export class RudderView {
 
     // Needle: where the rudder actually is.
     const [nx, ny] = this.point(own.rudderAngleDeg, 0.92);
-    ctx.strokeStyle = COLORS.player;
+    ctx.strokeStyle = rgba(con.player);
     ctx.lineWidth = 3;
     ctx.lineCap = "round";
     ctx.beginPath();
@@ -138,7 +138,7 @@ export class RudderView {
     ctx.stroke();
     ctx.lineCap = "butt";
     ctx.lineWidth = 1;
-    ctx.fillStyle = COLORS.player;
+    ctx.fillStyle = rgba(con.player);
     ctx.beginPath();
     ctx.arc(cx, cy, 5, 0, Math.PI * 2);
     ctx.fill();

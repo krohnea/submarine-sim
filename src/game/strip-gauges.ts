@@ -22,14 +22,15 @@
  */
 
 import { normalizeHeading } from "../world/index.ts";
+import { con, rgba } from "../ui/theme.ts";
 
 /** Under-keel depths (m) where the bar turns amber and then coral. */
 export const UNDER_KEEL_CAUTION_M = 50;
 export const UNDER_KEEL_DANGER_M = 20;
 /**
- * The bars and the mini-dial are instrument faces: they keep their dark
- * colours in light mode too (class "console" in index.html, COLORS-style
- * fixed colours on the canvas), like real gauges.
+ * The bars and the mini-dial are instrument faces: they keep a dark face in
+ * light mode too (class "console" in index.html, and the palette's console
+ * colours `con` on the canvas), like real gauges.
  *
  * Own-noise scale ends (dB re 1 µPa at 1 m, broadband) and colour change
  * points, fitted to our sub (vessel.ts): about 100 dB stopped, 107 at 4 kn,
@@ -126,13 +127,13 @@ export function drawMiniCompass(canvas: HTMLCanvasElement, headingDeg: number, o
   ctx.clearRect(0, 0, size, size);
   const c = size / 2;
   const r = c - 2;
-  ctx.strokeStyle = "rgba(230, 238, 240, 0.35)";
+  ctx.strokeStyle = rgba(con.ink, 0.35);
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.arc(c, c, r, 0, Math.PI * 2);
   ctx.stroke();
   // North mark at the top of the dial.
-  ctx.fillStyle = "#8fa6ad";
+  ctx.fillStyle = rgba(con.muted);
   ctx.fillRect(c - 0.75, 1, 1.5, 4);
   const at = (deg: number, radius: number) => {
     const a = ((normalizeHeading(deg) - 90) * Math.PI) / 180;
@@ -141,7 +142,7 @@ export function drawMiniCompass(canvas: HTMLCanvasElement, headingDeg: number, o
   if (orderedDeg !== null) {
     const [x1, y1] = at(orderedDeg, r - 5);
     const [x2, y2] = at(orderedDeg, r + 1);
-    ctx.strokeStyle = "#c8e66f";
+    ctx.strokeStyle = rgba(con.lime);
     ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.moveTo(x1, y1);
@@ -149,7 +150,7 @@ export function drawMiniCompass(canvas: HTMLCanvasElement, headingDeg: number, o
     ctx.stroke();
   }
   const [hx, hy] = at(headingDeg, r - 3);
-  ctx.strokeStyle = "#f4f7f2";
+  ctx.strokeStyle = rgba(con.player);
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(c, c);

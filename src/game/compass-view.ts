@@ -9,7 +9,7 @@
 
 import { degToRad } from "../world/index.ts";
 import { trackCanvasSize, type SizedCanvas } from "../ui/canvas.ts";
-import { COLORS } from "../ui/palette.ts";
+import { con, rgba } from "../ui/theme.ts";
 import type { Game } from "./game.ts";
 
 export class CompassView {
@@ -33,8 +33,8 @@ export class CompassView {
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(-degToRad(own.headingDeg));
-    ctx.strokeStyle = "rgba(230, 238, 240, 0.5)";
-    ctx.fillStyle = COLORS.ink;
+    ctx.strokeStyle = rgba(con.ink, 0.5);
+    ctx.fillStyle = rgba(con.ink);
     ctx.font = "600 11px 'IBM Plex Sans', system-ui, sans-serif";
     ctx.textAlign = "center";
     for (let d = 0; d < 360; d += 10) {
@@ -54,13 +54,13 @@ export class CompassView {
     // Ordered course bug (autopilot only).
     if (own.orders.rudderDeg === null) {
       ctx.rotate(degToRad(own.orders.headingDeg));
-      ctx.fillStyle = COLORS.layerLine;
+      ctx.fillStyle = rgba(con.lime);
       ctx.fillRect(-4, -r - 6, 8, 6);
     }
     ctx.restore();
 
     // Lubber line at the top.
-    ctx.fillStyle = COLORS.player;
+    ctx.fillStyle = rgba(con.player);
     ctx.beginPath();
     ctx.moveTo(cx, cy - r + 1);
     ctx.lineTo(cx - 6, cy - r - 9);
@@ -69,7 +69,7 @@ export class CompassView {
     ctx.fill();
 
     // Digital heading in the middle.
-    ctx.fillStyle = COLORS.ink;
+    ctx.fillStyle = rgba(con.ink);
     ctx.font = "500 22px 'IBM Plex Sans', system-ui, sans-serif";
     ctx.textAlign = "center";
     ctx.fillText(`${String(Math.round(own.headingDeg) % 360).padStart(3, "0")}°`, cx, cy + 8);

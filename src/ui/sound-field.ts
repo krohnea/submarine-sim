@@ -20,6 +20,7 @@
 
 import type { EnergyGrid, SliceEnvironment } from "../world/index.ts";
 import type { SizedCanvas } from "./canvas.ts";
+import { con, rgba } from "./theme.ts";
 
 /** Seafloor colours by material id (mud, sand, rock), matching the suite's legend. */
 export const MATERIAL_COLORS = ["#6b5a3c", "#c9a85c", "#8a8f96"];
@@ -81,7 +82,7 @@ export function drawSoundField(surface: SizedCanvas, s: SoundFieldPicture, optio
     for (let row = 0; row < g.depthCells; row++) {
       const e = g.energy[col * g.depthCells + row];
       const loss = e > 0 ? -10 * Math.log10(e) : 999;
-      const [r, gg, b] = rampColor((loss - lo) / (hi - lo));
+      const [r, gg, b] = con.field(1 - (loss - lo) / (hi - lo));
       const i = (row * g.rangeCells + col) * 4;
       img.data[i] = r;
       img.data[i + 1] = gg;
@@ -128,7 +129,7 @@ export function drawSoundField(surface: SizedCanvas, s: SoundFieldPicture, optio
 
   // Sonic layer depth.
   if (s.layer.length) {
-    ctx.strokeStyle = "#c8e66f";
+    ctx.strokeStyle = rgba(con.lime);
     ctx.setLineDash([6, 4]);
     ctx.lineWidth = 1.5;
     ctx.beginPath();
@@ -151,7 +152,7 @@ export function drawSoundField(surface: SizedCanvas, s: SoundFieldPicture, optio
   // A dark halo keeps the labels readable over the bright, loud parts.
   ctx.shadowColor = "rgba(0, 0, 0, 0.9)";
   ctx.shadowBlur = 3;
-  ctx.fillStyle = "rgba(230,238,240,0.9)";
+  ctx.fillStyle = rgba(con.ink, 0.9);
   ctx.font = "11px system-ui, sans-serif";
   // The smallest round step that keeps labels at least 50 px apart (phones too).
   const kmStep = [1, 2, 5, 10, 20, 50].find((k) => (k * 1000 * W) / s.length >= 50) ?? 100;

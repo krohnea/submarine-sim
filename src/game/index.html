@@ -48,12 +48,16 @@
         LIGHT mode (chosen in the Briefing; lasts until the tab is closed,
         never saved). main.ts sets data-theme="light" on <html> through
         src/ui/theme.ts, which also holds the canvas colours.
+        These two blocks are the STANDARD palette. The other palettes
+        (Grayscale, Cool Blue, High Contrast; src/ui/palettes.ts) replace
+        these variables with a style element that theme.ts adds.
         ".console" marks the sonar screens and instrument faces (compass,
         rudder dial, planes indicator, strip mini-bars and mini-dial): they
-        keep the dark colours in both modes, like real consoles, because
+        keep a dark face in both modes, like real consoles, because
         faint echoes and thin needles read best on a dark face.
         Every text colour here meets WCAG 2.2 AA contrast (4.5:1) on its
-        background in both modes; tests/theme.test.ts measures them.
+        background in both modes; tests/theme.test.ts measures them, and
+        tests/palettes.test.ts checks that palettes.ts has the same values.
       */
       :root,
       .console {
@@ -1002,6 +1006,14 @@
       }
       .theme-choice {
         margin-top: 10px;
+      }
+      .palette-choice {
+        display: inline-flex;
+        gap: 6px;
+        align-items: center;
+        margin-left: 16px;
+        font-size: 13px;
+        color: var(--muted);
       }
       label.check input {
         accent-color: var(--lime);
@@ -2616,6 +2628,16 @@
           title="Light panels and paper charts. Sonar screens and instrument faces stay dark."
         >
           <input type="checkbox" id="light-mode" /> <span id="light-mode-label">Start in Light Mode</span>
+        </label>
+        <!-- Colour palette (src/ui/palettes.ts, switched by main.ts). Like the mode, every visit starts on Standard and the choice is never saved. -->
+        <label class="theme-choice palette-choice">
+          Palette
+          <select id="palette">
+            <option value="standard">Standard</option>
+            <option value="grayscale">Grayscale</option>
+            <option value="cool">Cool Blue</option>
+            <option value="contrast">High Contrast (colour-blind friendly)</option>
+          </select>
         </label>
       </div>
     </div>

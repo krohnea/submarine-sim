@@ -65,15 +65,26 @@ You command a submarine you can never see from outside. Everything you know come
 - **Side panel (right side):** always in view. Switch it between **Chart** (a small chart, so you can drive and plot at the same time) and **Contacts** (your contact log).
 - **On a phone:** the strip shrinks to heading, speed, depth and under keel, and the panels stack.
 
-### Dark and Light Mode
+### Dark and Light Mode, and Palettes
 
-**Always starts dark; tick Light Mode in the briefing for a paper-chart look.**
+**Always starts dark on Standard colours; pick Light Mode or another palette in the briefing.**
 
 - The game always starts in **dark mode**, like a control room at night.
 - For **light mode**, tick **Start in Light Mode** under **Take Command** in the briefing. Mid-mission, open **Briefing** and tick or clear **Light Mode**. It switches at once.
 - Light mode turns the panels, buttons, charts, Plot and Debrief light, like a paper chart on a lit plotting table: shallow water is tinted blue and deep water is white, as on printed nautical charts.
 - The sonar screens (waterfall, scope, narrowband, fathometer) and the instrument faces (compass, rudder dial, planes indicator, the small bars in the strip) stay dark in both modes, as real consoles and gauges do: faint echoes and thin needles are easiest to see on a dark face.
-- Your choice lasts until you close the tab. The game never saves it and doesn't look at your computer's own dark or light setting.
+- The **Palette** list under it recolours everything, sonar screens and the Manual's pictures included. Each palette works in dark and light mode:
+
+| Palette       | What It Looks Like                                                                                                                                                        |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Standard      | The game's own colours: sea-green panels, teal sonar, lime orders, coral warnings.                                                                                        |
+| Grayscale     | Standard with the colour taken out, each colour turned into a grey just as bright. Warnings are told apart by their shape and label.                                      |
+| Cool Blue     | Navy and ice-blue panels and sonar screens. A matter of taste.                                                                                                            |
+| High Contrast | Black and white with colours picked to stay apart for colour-blind players. Text contrast is at least 7:1, well above the usual 4.5:1 minimum. Sonar runs blue to yellow. |
+
+- Your choices last until you close the tab. The game never saves them and doesn't look at your computer's own dark or light setting.
+
+Why it works: [[science: Colours Anyone Can Read]]
 
 ### The Ship's Condition Strip
 
@@ -742,6 +753,17 @@ Whether you hear something comes down to one sum:
 - Charts give depths at a low-water level called the **chart datum**. Real water depth = chart depth + the current height of the tide.[^noaa-tidal-datums]
 - **Currents** carry the whole submarine with them. Your speed log measures speed through the water, not over the ground, so a current pushes you off your plotted position without any instrument noticing.
 - The game has a 2 m tide and one steady current per map. Tidal currents come later.
+
+### Colours Anyone Can Read
+
+**About 1 man in 12 of European descent sees red and green as nearly the same colour, so the game never relies on colour alone.**
+
+- About 1 in 12 men of European descent (8%), 1 in 20 Asian men and 1 in 25 African men have red-green colour blindness.[^okabe-ito-2008]
+- Readable text needs contrast between its brightness and the background's. The web's accessibility standard asks for a contrast ratio of at least 4.5:1 for text and 3:1 for lines and symbols, and 7:1 for its highest level. Every look in the game meets 4.5:1 for text; High Contrast meets 7:1.[^wcag-22]
+- The same standard says never to tell things apart by colour alone. On the charts each mark has its own shape, and contacts and vessels carry labels, so they work in every palette, even Grayscale.[^wcag-22]
+- **High Contrast** uses Okabe and Ito's colour-blind-safe set: sky blue, bluish green, yellow, vermillion and reddish purple. Each one is made lighter or darker only as far as needed for 7:1 text.[^okabe-ito-2008][^wong-2011]
+- Its sonar screens use **cividis**, a dark-blue-to-yellow colour map designed so people with and without red-green colour blindness see it nearly the same way, and so that it brightens evenly.[^nunez-2018]
+- To check the palettes, the game's tests simulate how each colour looks with each kind of colour blindness, using a published model of the eye's colour cones. In High Contrast the warning and marker colours stay further apart than in Standard for every kind tested: in dark mode about 3 to 4 times as far for red-green colour blindness.[^machado-2009]
 
 ### Under the Ice (not in the game yet)
 

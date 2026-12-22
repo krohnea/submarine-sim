@@ -16,7 +16,7 @@
 
 import { FULL_PLANES_DEG } from "../world/index.ts";
 import { trackCanvasSize, type SizedCanvas } from "../ui/canvas.ts";
-import { COLORS } from "../ui/palette.ts";
+import { con, rgba } from "../ui/theme.ts";
 import type { Game } from "./game.ts";
 
 const STEP_DEG = 5;
@@ -46,7 +46,7 @@ export class PlanesView {
     const scaleX = 12;
 
     // Scale line and graduations, with numbers every 10 degrees.
-    ctx.strokeStyle = "rgba(230, 238, 240, 0.3)";
+    ctx.strokeStyle = rgba(con.ink, 0.3);
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(scaleX, this.yFor(-FULL_PLANES_DEG));
@@ -58,13 +58,13 @@ export class PlanesView {
     for (let d = -FULL_PLANES_DEG; d <= FULL_PLANES_DEG; d += STEP_DEG) {
       const major = d % 10 === 0;
       const y = this.yFor(d);
-      ctx.strokeStyle = major ? "rgba(230, 238, 240, 0.7)" : "rgba(230, 238, 240, 0.35)";
+      ctx.strokeStyle = major ? rgba(con.ink, 0.7) : rgba(con.ink, 0.35);
       ctx.beginPath();
       ctx.moveTo(scaleX, y);
       ctx.lineTo(scaleX + (major ? 8 : 5), y);
       ctx.stroke();
       if (major) {
-        ctx.fillStyle = COLORS.inkMuted;
+        ctx.fillStyle = rgba(con.muted);
         ctx.fillText(String(Math.abs(d)), scaleX + 11, y);
       }
     }
@@ -72,8 +72,8 @@ export class PlanesView {
     // Ordered angle: solid lime dot when ordered by hand, hollow ring on autopilot.
     const manual = own.orders.planesDeg !== null;
     const oy = this.yFor(own.orderedPlanesDeg);
-    ctx.strokeStyle = COLORS.layerLine;
-    ctx.fillStyle = COLORS.layerLine;
+    ctx.strokeStyle = rgba(con.lime);
+    ctx.fillStyle = rgba(con.lime);
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.arc(scaleX, oy, 4.5, 0, Math.PI * 2);
@@ -82,7 +82,7 @@ export class PlanesView {
 
     // Actual angle: a white pointer touching the scale from the left.
     const ay = this.yFor(own.planesAngleDeg);
-    ctx.fillStyle = COLORS.player;
+    ctx.fillStyle = rgba(con.player);
     ctx.beginPath();
     ctx.moveTo(scaleX - 2, ay);
     ctx.lineTo(scaleX - 11, ay - 5);

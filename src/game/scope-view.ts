@@ -18,7 +18,7 @@
 import { ACTIVE_SONAR, type PingResult } from "../sensors/active-sonar.ts";
 import { degToRad, normalizeHeading } from "../world/index.ts";
 import { trackCanvasSize, type SizedCanvas } from "../ui/canvas.ts";
-import { COLORS } from "../ui/palette.ts";
+import { con, rgba } from "../ui/theme.ts";
 import type { Game } from "./game.ts";
 
 /** Resolution of the echo picture (it is scaled to the canvas). */
@@ -26,10 +26,9 @@ const IMAGE_SIZE = 420;
 /** Each older ping is drawn this much dimmer. */
 const AGE_FADE = 0.45;
 
-/** Echo level above noise (dB) to display colour, dark → teal → white. */
-function shade(levelDb: number): [number, number, number] {
-  const t = Math.min(1, Math.max(0, (levelDb - 3) / 42)) ** 0.75;
-  return [6 + 225 * t ** 1.5, 20 + 235 * t, 24 + 220 * t ** 1.2];
+/** Echo level above noise (dB) to display colour, through the palette's scope map (Standard: dark → teal → white). */
+function shade(levelDb: number): readonly [number, number, number] {
+  return con.scope(Math.min(1, Math.max(0, (levelDb - 3) / 42)) ** 0.75);
 }
 
 export class ScopeView {
@@ -142,7 +141,7 @@ export class ScopeView {
     if (radius < 20) return; // not laid out yet (its tab was hidden): nothing to draw
 
     // Scope face.
-    ctx.fillStyle = "rgb(6, 20, 24)";
+    ctx.fillStyle = rgba(con.face);
     ctx.beginPath();
     ctx.arc(cx, cy, radius, 0, Math.PI * 2);
     ctx.fill();
@@ -156,8 +155,8 @@ export class ScopeView {
     ctx.restore();
 
     // Range rings and labels.
-    ctx.strokeStyle = "rgba(230, 238, 240, 0.16)";
-    ctx.fillStyle = COLORS.inkMuted;
+    ctx.strokeStyle = rgba(con.ink, 0.16);
+    ctx.fillStyle = rgba(con.muted);
     ctx.font = "11px 'IBM Plex Sans', system-ui, sans-serif";
     for (let i = 1; i <= 4; i++) {
       const r = (radius * i) / 4;
@@ -187,7 +186,7 @@ export class ScopeView {
 
     // Own heading line.
     const heading = degToRad(this.game.own.headingDeg);
-    ctx.strokeStyle = "rgba(244, 247, 242, 0.5)";
+    ctx.strokeStyle = rgba(con.player, 0.5);
     ctx.setLineDash([2, 4]);
     ctx.beginPath();
     ctx.moveTo(cx, cy);
@@ -200,7 +199,7 @@ export class ScopeView {
     if (settings.beam === "narrow") {
       const half = degToRad(ACTIVE_SONAR.narrowBeamWidthDeg / 2);
       const steer = degToRad(settings.steerDeg) - Math.PI / 2;
-      ctx.strokeStyle = "rgba(200, 230, 111, 0.6)";
+      ctx.strokeStyle = rgba(con.lime, 0.6);
       ctx.beginPath();
       ctx.moveTo(cx, cy);
       ctx.arc(cx, cy, radius, steer - half, steer + half);
@@ -212,14 +211,14 @@ export class ScopeView {
     const last = this.game.pings[0];
     if (last && this.game.listening && last.settings.rangeMetres === range) {
       const revealed = ((this.game.world.timeSeconds - last.timeSeconds) * ACTIVE_SONAR.soundSpeed) / 2;
-      ctx.strokeStyle = "rgba(111, 211, 193, 0.5)";
+      ctx.strokeStyle = rgba(con.teal, 0.5);
       ctx.beginPath();
       ctx.arc(cx, cy, Math.min(1, revealed / range) * radius, 0, Math.PI * 2);
       ctx.stroke();
     }
 
     // Own ship.
-    ctx.fillStyle = COLORS.player;
+    ctx.fillStyle = rgba(con.player);
     ctx.beginPath();
     ctx.arc(cx, cy, 3, 0, Math.PI * 2);
     ctx.fill();
@@ -230,7 +229,7 @@ export class ScopeView {
       const r = (this.cursor.rangeMetres / range) * radius;
       const x = cx + Math.sin(a) * r;
       const y = cy - Math.cos(a) * r;
-      ctx.strokeStyle = COLORS.layerLine;
+      ctx.strokeStyle = rgba(con.lime);
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.arc(x, y, 7, 0, Math.PI * 2);

@@ -126,6 +126,18 @@ Inside every milestone, items are sorted into three groups (decided 2026-12-15):
 
 - To discuss: in dark mode, chart lines are hard to see over the palest shallow water (below the 3:1 contrast guideline; true before light mode too).
 
+## Between M4 and M5: Colour palettes (v0.4.11)
+
+**Gameplay updates**
+
+- Palette list in the Briefing: Standard, Grayscale, Cool Blue and High Contrast (colour-blind friendly), each in dark and light mode. Sonar screens, charts, panels and the Manual's pictures follow it. High Contrast meets WCAG AAA (7:1) text contrast with Okabe & Ito colours and the cividis sonar map. Never saved.
+- Next: a Settings window (Display, Keyboard and Sound sections) to gather the player's preferences in one place.
+- Next: sonar display polarity (strong signals bright or dark, "white hot / black hot"), as real sonar software offers (SonarWiz, Triton Isis, Raymarine).
+
+**Patches**
+
+- On hold until all looks have been played: chart symbols over the palest shallow water on dark Standard, Grayscale and Cool Blue charts are below 3:1.
+
 ## M5 Ocean environment
 
 **Gameplay updates**

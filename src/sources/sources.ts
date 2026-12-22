@@ -370,6 +370,21 @@ export const SOURCES: readonly Source[] = [
     verdict: "verified",
   },
   {
+    id: "machado-2009",
+    title: "A physiologically-based model for simulation of color vision deficiency",
+    authors: ["Machado, G. M.", "Oliveira, M. M.", "Fernandes, L. A. F."],
+    year: 2009,
+    type: "paper",
+    publishedIn: "IEEE Transactions on Visualization and Computer Graphics, vol. 15, no. 6, pp. 1291-1298",
+    link: "https://doi.org/10.1109/TVCG.2009.113",
+    howGameUses:
+      "Simulates protanopia, deuteranopia and tritanopia (the paper's severity-1.0 matrices) to measure how far apart the colour palettes' warning and marker colours stay for colour-blind players.",
+    changesForGameplay: "None. Used only to choose and test colours, not in the simulation.",
+    whereInCode: "tests/palettes.test.ts; colour choices in src/ui/palettes.ts",
+    checked: "2026-12-22: matrices compared with the authors' page (inf.ufrgs.br, Table 1)",
+    verdict: "verified",
+  },
+  {
     id: "mackenzie-1981",
     title: "Nine-term equation for sound speed in the oceans",
     authors: ["Mackenzie, K. V."],
@@ -515,6 +530,39 @@ export const SOURCES: readonly Source[] = [
     verdict: "verified",
   },
   {
+    id: "nunez-2018",
+    title:
+      "Optimizing colormaps with consideration for color vision deficiency to enable accurate interpretation of scientific data",
+    authors: ["Nuñez, J. R.", "Anderton, C. R.", "Renslow, R. S."],
+    year: 2018,
+    type: "paper",
+    publishedIn: "PLoS ONE, vol. 13, no. 7, e0199239",
+    link: "https://doi.org/10.1371/journal.pone.0199239",
+    howGameUses:
+      "The cividis colour map (dark blue to yellow) on every sonar screen in the High Contrast palette: built to look nearly the same with and without red-green colour blindness, and to brighten evenly.",
+    changesForGameplay:
+      "None. The map is drawn from the polynomial fit published in d3-scale-chromatic (ISC licence), checked to brighten steadily from quiet to loud.",
+    whereInCode: "src/ui/palettes.ts (cividis)",
+    checked: "2026-12-22: paper opened (PMC6070163)",
+    verdict: "verified",
+  },
+  {
+    id: "okabe-ito-2008",
+    title: "Color Universal Design (CUD): how to make figures and presentations that are friendly to colorblind people",
+    authors: ["Okabe, M.", "Ito, K."],
+    year: 2008,
+    type: "web page",
+    publishedIn: "J*Fly data depository for Drosophila researchers (first published 2002, revised 2008)",
+    link: "https://jfly.uni-koeln.de/color/",
+    howGameUses:
+      "The High Contrast palette's accent hues (sky blue, bluish green, yellow, vermillion, reddish purple, orange), chosen to stay distinguishable for all common kinds of colour blindness.",
+    changesForGameplay:
+      "Hues kept; each colour is lightened (dark mode) or darkened (light mode) only as far as needed to reach 7:1 text contrast. RGB values as tabulated by Wong 2011.",
+    whereInCode: "src/ui/palettes.ts (High Contrast)",
+    checked:
+      "2026-12-22: page opened; the colour set is in its Fig. 16 (an image), so the RGB values come from wong-2011",
+    verdict: "verified",
+  },  {
     id: "pamguard-spectrogram",
     title: "Configuring a Spectrogram Display",
     authors: ["PAMGuard"],
@@ -527,6 +575,7 @@ export const SOURCES: readonly Source[] = [
     checked: "2026-12-22: Scales tab sets the min and max amplitude of the colour scale",
     verdict: "verified",
   },
+
   {
     id: "parzen-shiren-1954",
     title: "Analysis of a General System for the Detection of Amplitude-Modulated Noise",
@@ -704,6 +753,22 @@ export const SOURCES: readonly Source[] = [
     verdict: "verified",
   },
   {
+    id: "wcag-22",
+    title: "Web Content Accessibility Guidelines (WCAG) 2.2",
+    authors: ["World Wide Web Consortium (W3C)"],
+    year: 2023,
+    type: "standard",
+    publishedIn: "W3C Recommendation",
+    link: "https://www.w3.org/TR/WCAG22/",
+    howGameUses:
+      "Contrast targets for every look: text 4.5:1 (level AA, 1.4.3), lines and symbols 3:1 (1.4.11), text 7:1 in High Contrast (level AAA, 1.4.6); never colour alone (1.4.1). Contrast ratio and relative luminance use its definitions.",
+    changesForGameplay:
+      "Known gap: on the palest shallow water of the dark Standard, Grayscale and Cool Blue charts some symbols fall below 3:1 (left as is for now).",
+    whereInCode: "tests/theme.test.ts, tests/palettes.test.ts; src/ui/palettes.ts",
+    checked: "2026-12-22",
+    verdict: "verified",
+  },
+  {
     id: "wenz-1962",
     title: "Acoustic ambient noise in the ocean: spectra and sources",
     authors: ["Wenz, G. M."],
@@ -742,6 +807,22 @@ export const SOURCES: readonly Source[] = [
     whereInCode: "src/world/vessel-classes.ts",
     checked: "2026-12-22: replaced in substance by vote-1985, a naval engineering paper",
     verdict: "weak",
+  },
+  {
+    id: "wong-2011",
+    title: "Points of view: Color blindness",
+    authors: ["Wong, B."],
+    year: 2011,
+    type: "paper",
+    publishedIn: "Nature Methods, vol. 8, p. 441",
+    link: "https://doi.org/10.1038/nmeth.1618",
+    howGameUses:
+      "RGB values of the Okabe & Ito colour set (e.g. orange 230, 159, 0; sky blue 86, 180, 233), the starting points of the High Contrast palette.",
+    changesForGameplay: "See okabe-ito-2008: lightened or darkened to reach 7:1.",
+    whereInCode: "src/ui/palettes.ts (High Contrast)",
+    checked:
+      "2026-12-22: table read from a copy of the column. Its yellow came out garbled in that copy; 240, 228, 66 (#F0E442) matches the R colour packages that carry this set.",
+    verdict: "verified",
   },
   {
     id: "zhu-2021",

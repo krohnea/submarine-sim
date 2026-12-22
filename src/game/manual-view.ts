@@ -122,6 +122,8 @@ export class ManualView {
     if (this.isOpen()) return;
     this.returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     this.overlay.hidden = false;
+    // Open topics whose pictures were wiped by a palette or mode switch draw again now.
+    for (const t of this.topics) if (t.open) renderFigures(t);
     this.search.focus();
   }
 

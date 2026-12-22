@@ -13,7 +13,8 @@
 
 import type { World } from "../world/index.ts";
 import { trackCanvasSize, type SizedCanvas } from "../ui/canvas.ts";
-import { COLORS, sideColor } from "../ui/palette.ts";
+import { sideColor } from "../ui/palette.ts";
+import { con, rgba } from "../ui/theme.ts";
 
 interface Series {
   title: string;
@@ -33,9 +34,9 @@ export class WaterView {
   constructor(canvas: HTMLCanvasElement, world: World) {
     this.world = world;
     this.series = [
-      { title: "Temperature", unit: "°C", value: (d) => this.world.water.temperatureAt(d), color: "#ffb38a" },
-      { title: "Salinity", unit: "ppt", value: (d) => this.world.water.salinityAt(d), color: "#c8e66f" },
-      { title: "Sound speed", unit: "m/s", value: (d) => this.world.water.soundSpeedAt(d), color: "#6fd3c1" },
+      { title: "Temperature", unit: "°C", value: (d) => this.world.water.temperatureAt(d), color: rgba(con.peach) },
+      { title: "Salinity", unit: "ppt", value: (d) => this.world.water.salinityAt(d), color: rgba(con.lime) },
+      { title: "Sound speed", unit: "m/s", value: (d) => this.world.water.soundSpeedAt(d), color: rgba(con.teal) },
     ];
     this.surface = trackCanvasSize(canvas, () => this.draw());
   }
@@ -51,7 +52,7 @@ export class WaterView {
 
     // Shared depth scale and the sonic layer line across all three panels.
     ctx.font = "11px system-ui, sans-serif";
-    ctx.fillStyle = COLORS.inkMuted;
+    ctx.fillStyle = rgba(con.muted);
     for (let d = 0; d <= maxDepth; d += 100) ctx.fillText(`${d} m`, 2, sy(d) + 4);
 
     this.series.forEach((s, index) => {
@@ -68,9 +69,9 @@ export class WaterView {
       max += span * 0.08;
       const sx = (v: number) => x0 + ((v - min) / (max - min)) * panelW;
 
-      ctx.fillStyle = "rgba(230, 238, 240, 0.04)";
+      ctx.fillStyle = rgba(con.ink, 0.04);
       ctx.fillRect(x0, MARGIN.top, panelW, plotH);
-      ctx.strokeStyle = COLORS.gridLine;
+      ctx.strokeStyle = rgba(con.ink, 0.1);
       for (let d = 100; d < maxDepth; d += 100) {
         ctx.beginPath();
         ctx.moveTo(x0, sy(d));
@@ -78,7 +79,7 @@ export class WaterView {
         ctx.stroke();
       }
 
-      ctx.strokeStyle = COLORS.layerLine;
+      ctx.strokeStyle = rgba(con.lime);
       ctx.setLineDash([4, 4]);
       ctx.beginPath();
       ctx.moveTo(x0, sy(this.world.water.sonicLayerDepth));
@@ -105,10 +106,10 @@ export class WaterView {
         ctx.fill();
       }
 
-      ctx.fillStyle = COLORS.ink;
+      ctx.fillStyle = rgba(con.ink);
       ctx.font = "600 12px system-ui, sans-serif";
       ctx.fillText(s.title, x0, 13);
-      ctx.fillStyle = COLORS.inkMuted;
+      ctx.fillStyle = rgba(con.muted);
       ctx.font = "11px system-ui, sans-serif";
       ctx.fillText(s.unit, x0, 26);
       const lo = (min + span * 0.08).toFixed(s.unit === "m/s" ? 0 : 1);

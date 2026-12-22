@@ -34,10 +34,12 @@
  *      Briefing button shows the current mission's briefing again. The
  *      contact database (contact-database.ts): Database button or the Esc
  *      menu; it pauses the game too.
- *   8. Dark and light mode (src/ui/theme.ts): every visit starts dark. The
+ *   8. Dark and light mode, and palettes (src/ui/theme.ts): every visit starts dark. The
  *      Briefing has a "Start in Light Mode" box under Take Command (it reads
  *      "Light Mode" once the mission is under way); ticking it switches at
- *      once. The choice lasts until the tab is closed and is never saved.
+ *      once. Below it, a Palette list (Standard, Grayscale, Cool Blue, High
+ *      Contrast; src/ui/palettes.ts) recolours everything, sonar screens
+ *      included. Both choices last until the tab is closed and are never saved.
  *   Warnings on the panel: running aground, and nearing the edge of the
  *   operating area (see map-edge.ts).
  *
@@ -65,7 +67,7 @@ import {
   tideHeight,
   tideTrend,
 } from "../world/index.ts";
-import { currentTheme, setTheme } from "../ui/theme.ts";
+import { currentPaletteName, currentTheme, setLook, setTheme, type PaletteName } from "../ui/theme.ts";
 import { ChartView } from "./chart-view.ts";
 import { CompassView } from "./compass-view.ts";
 import { FathometerView } from "./fathometer-view.ts";
@@ -212,6 +214,7 @@ function showBriefing(): void {
   byId("start").textContent = running ? "Carry on" : "Take Command";
   setText("light-mode-label", running ? "Light Mode" : "Start in Light Mode");
   byId<HTMLInputElement>("light-mode").checked = currentTheme() === "light";
+  byId<HTMLSelectElement>("palette").value = currentPaletteName();
   const giveUp = byId<HTMLButtonElement>("give-up");
   giveUp.hidden = !running;
   giveUp.textContent = "Give Up and Debrief";
@@ -288,6 +291,9 @@ byId("start").addEventListener("click", () => {
 });
 byId("help").addEventListener("click", () => showBriefing());
 // Dark/light mode: switches the moment the box is ticked or cleared, so the Briefing itself previews it.
+byId<HTMLSelectElement>("palette").addEventListener("change", (e) =>
+  setLook(currentTheme(), (e.target as HTMLSelectElement).value as PaletteName),
+);
 byId<HTMLInputElement>("light-mode").addEventListener("change", (e) =>
   setTheme((e.target as HTMLInputElement).checked ? "light" : "dark"),
 );

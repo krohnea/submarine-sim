@@ -31,6 +31,7 @@ import { BEARING_BINS, type SonarSweep } from "../sensors/passive-sonar.ts";
 import { ACOUSTICS } from "../sensors/acoustics.ts";
 import { headingDifference, normalizeHeading } from "../world/index.ts";
 import { trackCanvasSize, type SizedCanvas } from "../ui/canvas.ts";
+import { con, onThemeChange, rgba } from "../ui/theme.ts";
 import { SWEEP_HISTORY, type Game } from "./game.ts";
 
 const AXIS_HEIGHT = 22;
@@ -49,12 +50,14 @@ export interface ListeningSector {
 /** The true bearing in the middle of a sector. */
 export const sectorCentre = (s: ListeningSector) => normalizeHeading(s.fromDeg + s.widthDeg / 2);
 
-/** Maps loudness above noise (dB) to a display colour: dark → teal → white. */
-function shade(levelDb: number): [number, number, number] {
-  // 0 dB (plain background) is near black; about +8 dB is full white.
+/**
+ * Maps loudness above noise (dB) to a display colour through the palette's
+ * waterfall colour map (Standard: dark → teal → white).
+ */
+function shade(levelDb: number): readonly [number, number, number] {
+  // 0 dB (plain background) is the map's darkest colour; about +8 dB is its brightest.
   const t = Math.min(1, Math.max(0, (levelDb - 0.5) / 8));
-  const c = t ** 1.2;
-  return [8 + 200 * c ** 1.6, 22 + 230 * c, 26 + 215 * c ** 1.2];
+  return con.waterfall(t ** 1.2);
 }
 
 export class WaterfallView {
@@ -84,6 +87,8 @@ export class WaterfallView {
     this.row = this.historyCtx.createImageData(BEARING_BINS, 1);
     this.clear();
     this.surface = trackCanvasSize(canvas, () => this.draw());
+    // A new palette repaints the kept sweeps in its colours.
+    onThemeChange(() => this.repaint());
     // Press and release in place = move the cursor; press and drag sideways = shade a sector.
     let pressColumn: number | null = null;
     let pressX = 0;
@@ -157,7 +162,7 @@ export class WaterfallView {
 
   /** Wipe the display (used when a new game starts). */
   clear(): void {
-    this.historyCtx.fillStyle = "rgb(8, 22, 26)";
+    this.historyCtx.fillStyle = rgba(con.waterfall(0));
     this.historyCtx.fillRect(0, 0, BEARING_BINS, SWEEP_HISTORY);
   }
 
@@ -225,9 +230,9 @@ export class WaterfallView {
     const col = (c: number) => (c / 360) * width;
 
     // Baffles strip: where you are deaf right now (behind you).
-    ctx.fillStyle = "#0f2228";
+    ctx.fillStyle = rgba(con.strip);
     ctx.fillRect(0, AXIS_HEIGHT, width, BAFFLE_STRIP);
-    ctx.fillStyle = "rgba(255, 122, 89, 0.55)";
+    ctx.fillStyle = rgba(con.coral, 0.55);
     for (let c = 0; c < 360; c++) {
       const trueBearing = (this.relative ? heading : this.trueCentre) + c - 180 + 0.5;
       if (Math.abs(headingDifference(heading, trueBearing)) > 180 - ACOUSTICS.baffleHalfWidthDeg) {
@@ -236,7 +241,7 @@ export class WaterfallView {
     }
 
     // Bearing scale.
-    ctx.fillStyle = "#0b1a1e";
+    ctx.fillStyle = rgba(con.bg);
     ctx.fillRect(0, 0, width, AXIS_HEIGHT);
     ctx.font = "11px 'IBM Plex Sans', system-ui, sans-serif";
     ctx.textAlign = "center";
@@ -246,13 +251,13 @@ export class WaterfallView {
       // True labels sit on round bearings, wherever the chosen centre puts them.
       const label = this.relative ? normalizeHeading(b - 180) : b;
       const c = this.relative ? b : normalizeHeading(b - this.trueCentre + 180);
-      ctx.fillStyle = "#8fa6ad";
+      ctx.fillStyle = rgba(con.muted);
       ctx.fillText(String(label).padStart(3, "0"), Math.min(width - 12, Math.max(12, col(c))), 14);
-      ctx.fillStyle = "rgba(230, 238, 240, 0.25)";
+      ctx.fillStyle = rgba(con.ink, 0.25);
       ctx.fillRect(col(c), AXIS_HEIGHT - 4, 1, 4);
     }
     // Own heading marker.
-    ctx.fillStyle = "#f4f7f2";
+    ctx.fillStyle = rgba(con.player);
     const hx = x(heading);
     ctx.beginPath();
     ctx.moveTo(hx, AXIS_HEIGHT);
@@ -268,11 +273,11 @@ export class WaterfallView {
     if (this.sector) {
       const a = x(this.sector.fromDeg);
       const span = (this.sector.widthDeg / 360) * width;
-      ctx.fillStyle = "rgba(255, 196, 87, 0.22)";
+      ctx.fillStyle = rgba(con.amber, 0.22);
       // A sector can straddle the display's edge: draw both pieces.
       ctx.fillRect(a, top, Math.min(span, width - a), plotH);
       if (a + span > width) ctx.fillRect(0, top, a + span - width, plotH);
-      ctx.fillStyle = "rgba(255, 196, 87, 0.9)";
+      ctx.fillStyle = rgba(con.amber, 0.9);
       ctx.fillRect(a, AXIS_HEIGHT + BAFFLE_STRIP - 3, Math.min(span, width - a), 3);
       if (a + span > width) ctx.fillRect(0, AXIS_HEIGHT + BAFFLE_STRIP - 3, a + span - width, 3);
     }
@@ -280,7 +285,7 @@ export class WaterfallView {
     // Bearing cursor.
     if (this.cursorBearing !== null) {
       const cx = x(this.cursorBearing + 0.5);
-      ctx.strokeStyle = "rgba(200, 230, 111, 0.85)";
+      ctx.strokeStyle = rgba(con.lime, 0.85);
       ctx.setLineDash([4, 4]);
       ctx.beginPath();
       ctx.moveTo(cx, top);

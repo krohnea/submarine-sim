@@ -33,7 +33,7 @@ import { DEMON_BINS, LOFAR_BINS, NARROWBAND } from "../sensors/narrowband.ts";
 import { ACOUSTICS, thorpAbsorptionDbPerKm, transmissionLossDb } from "../sensors/acoustics.ts";
 import { createRandom, World } from "../world/index.ts";
 import { trackCanvasSize, type SizedCanvas } from "../ui/canvas.ts";
-import { COLORS } from "../ui/palette.ts";
+import { con, onThemeChange, rgba } from "../ui/theme.ts";
 import { drawSoundField, type SoundFieldPicture } from "../ui/sound-field.ts";
 import {
   FISHING_BOAT_SECTOR,
@@ -206,6 +206,21 @@ const FIGURES: Record<string, (art: HTMLElement) => void> = {
   },
 };
 
+/**
+ * A new palette or mode: every picture already drawn is drawn again in the
+ * new colours. Open topics on screen redraw now; the rest redraw when they
+ * next show (a topic opening, or the Manual opening: manual-view.ts). A
+ * hidden picture has no size, so it can't be drawn until it shows.
+ */
+onThemeChange(() => {
+  for (const figure of document.querySelectorAll<HTMLElement>("figure.m-fig[data-drawn]")) {
+    delete figure.dataset.drawn;
+  }
+  for (const topic of document.querySelectorAll<HTMLDetailsElement>("details[open]")) {
+    if (topic.offsetParent !== null && topic.querySelector("figure.m-fig")) renderFigures(topic);
+  }
+});
+
 /** The picture ids the Manual may use (the tests check manual.md uses only these). */
 export const FIGURE_IDS = Object.keys(FIGURES);
 
@@ -234,7 +249,7 @@ export function renderFigures(topic: HTMLElement): void {
 function background(s: SizedCanvas): CanvasRenderingContext2D {
   const { ctx, width, height } = s;
   ctx.clearRect(0, 0, width, height);
-  ctx.fillStyle = "#0c1d22";
+  ctx.fillStyle = rgba(con.well);
   ctx.fillRect(0, 0, width, height);
   ctx.font = FONT;
   return ctx;
@@ -256,8 +271,8 @@ function drawAbsorption(s: SizedCanvas): void {
   const x = (km: number) => pad.l + (km / maxKm) * (W - pad.l - pad.r);
   const y = (db: number) => pad.t + ((db - lossTop) / (lossBottom - lossTop)) * (H - pad.t - pad.b);
   // Grid and axes.
-  ctx.strokeStyle = COLORS.gridLine;
-  ctx.fillStyle = COLORS.inkMuted;
+  ctx.strokeStyle = rgba(con.ink, 0.1);
+  ctx.fillStyle = rgba(con.muted);
   for (let km = 0; km <= maxKm; km += 5) {
     ctx.beginPath();
     ctx.moveTo(x(km), pad.t);
@@ -273,12 +288,12 @@ function drawAbsorption(s: SizedCanvas): void {
     ctx.fillText(`${db} dB`, 4, y(db) + 4);
   }
   const lines: { absorption: number; color: string; label: string; dash: number[] }[] = [
-    { absorption: 0, color: COLORS.inkMuted, label: "spreading only", dash: [5, 4] },
+    { absorption: 0, color: rgba(con.muted), label: "spreading only", dash: [5, 4] },
     ...(
       [
-        [1, COLORS.soundClear],
-        [3.5, COLORS.layerLine],
-        [25, COLORS.enemy],
+        [1, rgba(con.teal)],
+        [3.5, rgba(con.lime)],
+        [25, rgba(con.coral)],
       ] as const
     ).map(([khz, color]) => ({
       absorption: thorpAbsorptionDbPerKm(khz),
@@ -307,7 +322,7 @@ function drawAbsorption(s: SizedCanvas): void {
     ctx.stroke();
     ctx.setLineDash([]);
     ctx.lineWidth = 1;
-    ctx.fillStyle = COLORS.ink;
+    ctx.fillStyle = rgba(con.ink);
     ctx.fillText(line.label, lx + 28, ly);
   });
 }
@@ -326,25 +341,25 @@ function drawBaffles(s: SizedCanvas): void {
   const half = (ACOUSTICS.baffleHalfWidthDeg * Math.PI) / 180;
   // Canvas angles: 0 = east, measured clockwise; astern (down the page) = +90°.
   const astern = Math.PI / 2;
-  ctx.fillStyle = "rgba(111, 211, 193, 0.12)";
+  ctx.fillStyle = rgba(con.teal, 0.12);
   ctx.beginPath();
   ctx.moveTo(cx, cy);
   ctx.arc(cx, cy, r, astern + half, astern - half + 2 * Math.PI);
   ctx.closePath();
   ctx.fill();
-  ctx.fillStyle = "rgba(255, 122, 89, 0.35)";
+  ctx.fillStyle = rgba(con.coral, 0.35);
   ctx.beginPath();
   ctx.moveTo(cx, cy);
   ctx.arc(cx, cy, r, astern - half, astern + half);
   ctx.closePath();
   ctx.fill();
   // Hull: a long rounded shape pointing up.
-  ctx.fillStyle = COLORS.player;
+  ctx.fillStyle = rgba(con.player);
   ctx.beginPath();
   ctx.ellipse(cx, cy, 7, 30, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillRect(cx - 1.5, cy + 28, 3, 8);
-  ctx.fillStyle = COLORS.ink;
+  ctx.fillStyle = rgba(con.ink);
   ctx.textAlign = "center";
   ctx.fillText("bow (000 relative)", cx, cy - r - 6);
   ctx.fillText(
@@ -353,7 +368,7 @@ function drawBaffles(s: SizedCanvas): void {
     cy + r + 16,
   );
   ctx.textAlign = "left";
-  ctx.fillStyle = COLORS.soundClear;
+  ctx.fillStyle = rgba(con.teal);
   ctx.fillText("sonar hears", cx + r * 0.45, cy - r * 0.55);
   ctx.textAlign = "start";
 }
@@ -382,15 +397,15 @@ function drawSonarBudget(s: SizedCanvas): void {
   const bottom = Math.floor((Math.min(received, noiseDb) - 10) / 10) * 10;
   const y = (db: number) => pad.t + ((top - db) / (top - bottom)) * (H - pad.t - pad.b);
   const steps: { label: string; from: number; to: number; color: string }[] = [
-    { label: `source ${sourceDb.toFixed(0)} dB`, from: bottom, to: sourceDb, color: COLORS.neutral },
-    { label: `− path loss ${lossDb.toFixed(0)}`, from: received, to: sourceDb, color: COLORS.enemy },
+    { label: `source ${sourceDb.toFixed(0)} dB`, from: bottom, to: sourceDb, color: rgba(con.neutral) },
+    { label: `− path loss ${lossDb.toFixed(0)}`, from: received, to: sourceDb, color: rgba(con.coral) },
     {
       label: `+ gains ${ACOUSTICS.arrayGainDb + ACOUSTICS.processingGainDb}`,
       from: received,
       to: afterGains,
-      color: COLORS.soundClear,
+      color: rgba(con.teal),
     },
-    { label: `noise ${noiseDb.toFixed(0)} dB`, from: bottom, to: noiseDb, color: COLORS.inkMuted },
+    { label: `noise ${noiseDb.toFixed(0)} dB`, from: bottom, to: noiseDb, color: rgba(con.muted) },
   ];
   const slot = (W - pad.l - pad.r) / steps.length;
   steps.forEach((step, i) => {
@@ -400,19 +415,19 @@ function drawSonarBudget(s: SizedCanvas): void {
     ctx.globalAlpha = 0.75;
     ctx.fillRect(x0, y(Math.max(step.from, step.to)), w, Math.abs(y(step.from) - y(step.to)));
     ctx.globalAlpha = 1;
-    ctx.fillStyle = COLORS.ink;
+    ctx.fillStyle = rgba(con.ink);
     ctx.textAlign = "center";
     ctx.fillText(step.label, x0 + w / 2, H - 14);
   });
   // The signal level after gains, carried across to the noise bar.
-  ctx.strokeStyle = COLORS.layerLine;
+  ctx.strokeStyle = rgba(con.lime);
   ctx.setLineDash([5, 4]);
   ctx.beginPath();
   ctx.moveTo(pad.l + 2 * slot, y(afterGains));
   ctx.lineTo(W - pad.r, y(afterGains));
   ctx.stroke();
   ctx.setLineDash([]);
-  ctx.fillStyle = COLORS.layerLine;
+  ctx.fillStyle = rgba(con.lime);
   ctx.fillText(
     `signal excess ${excess >= 0 ? "+" : ""}${excess.toFixed(0)} dB: ${excess >= 0 ? "it shows on the waterfall" : "buried in noise"}`,
     W / 2,
