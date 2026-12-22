@@ -115,7 +115,8 @@ const PAGES = [
  * these by the build. To add a proof tool: write its page in its own folder
  * under src/, then add one entry here (id = the tab's name in the web
  * address, e.g. proof-suite.html#world-map; label = the tab's text;
- * blurb = the tip shown when you hover over the tab).
+ * blurb = the tip shown when you hover over the tab). Also add a line for it
+ * to the "See How It Works" list on the front page (src/site/index.html).
  */
 const SUITE_TOOLS = [
   {

@@ -15,6 +15,11 @@
     Both are one file that works with no internet. On phones the table
     turns into one block per version, stacked down the page. A future online
     (multiplayer) build gets its own row here.
+    Below that, a "See How It Works" box links to the Proofing and Testing
+    Suite (proof-suite.html), one line per tab (World map, Sound paths,
+    Vessels, Fathometer, Audio bench, Tests; keep it in step with
+    SUITE_TOOLS in scripts/build.mjs), presented as a way to learn how the simulation
+    works (it does show where things are hidden in the missions).
     At the bottom, a "Send feedback" button opens an anonymous Google Form
     in a new tab, with a plain notice of what is and isn't collected. It is
     a link, not an embedded form, so Google is contacted only when a player
@@ -148,17 +153,21 @@
           margin: 4px 14px 4px 0;
         }
       }
-      .feedback {
+      .feedback,
+      .suite {
         margin: 32px 0 20px;
         padding: 16px 18px;
         background: var(--panel);
         border-radius: 8px;
       }
-      .feedback h2 {
+      .feedback h2,
+      .suite h2 {
         margin: 0 0 8px;
         font-size: 20px;
       }
-      .feedback p {
+      .feedback p,
+      .suite p,
+      .suite ul {
         margin: 0 0 10px;
       }
       .button {
@@ -252,6 +261,36 @@
           the menu with the full key list; the Manual explains it all.
         </li>
       </ul>
+      <!-- The developer Proofing and Testing Suite (dist/proof-suite.html), offered as a way to learn. -->
+      <section class="suite" aria-labelledby="suite-title">
+        <h2 id="suite-title">See How It Works</h2>
+        <p>
+          Everything the instruments show comes from a real simulated ocean that the game keeps hidden. The
+          <b>Proofing and Testing Suite</b> lets you look behind the panel and learn how sonar really works:
+        </p>
+        <ul class="small">
+          <li>
+            <b>World map:</b> the hidden ocean from above and side-on, with every ship, the water layers and true
+            depths.
+          </li>
+          <li>
+            <b>Sound paths:</b> how sound bends through the water layers, and how loud a ship is at every range and
+            depth.
+          </li>
+          <li><b>Vessels:</b> every ship in a mission and what it sounds like right now.</li>
+          <li><b>Fathometer:</b> what the echo sounder's beam really measures over wrecks, rocks and slopes.</li>
+          <li>
+            <b>Audio bench:</b> one ship and your sub in an empty ocean, to hear how distance, depth, speed and terrain
+            change the sound.
+          </li>
+          <li><b>Tests:</b> every automated check the game must pass before each release, in plain words.</li>
+        </ul>
+        <p class="small muted">
+          The world map shows where things are hidden in the missions, so you may want to play them first. Like the
+          game, the suite works offline and stores nothing on your computer.
+        </p>
+        <p><a class="button" href="proof-suite.html">Open the Suite</a></p>
+      </section>
       <!-- Feedback: a plain link to the Google Form (not embedded), so nothing loads from Google
            unless the player clicks. rel="noreferrer" also stops this page's address being sent along. -->
       <section class="feedback" aria-labelledby="feedback-title">
@@ -275,8 +314,6 @@
         </p>
       </section>
       <p class="small muted">
-        <a href="proof-suite.html">Proofing and Testing Suite</a> (developer tools: the hidden-truth world map, a
-        spoiler for the missions; the audio test bench; and every automated test) ·
         <a href="https://github.com/krohnea/submarine-sim">Source Code</a>
       </p>
     </main>

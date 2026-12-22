@@ -190,7 +190,7 @@ My sub at 200 m, crossing uncharted rock A heading north. The fathometer trace s
 
 ## The Proofing and testing suite
 
-The suite is one developer page that holds every proofing tool as a tab. Players never see it, and it shows spoilers. It is published at krohnea.github.io/submarine-sim/proof-suite.html and linked from the bottom of the front page. Like the game, it is one file that never connects to the internet, so a downloaded copy works offline too.
+The suite is one developer page that holds every proofing tool as a tab. Players never see it, and it shows spoilers. It is published at krohnea.github.io/submarine-sim/proof-suite.html and linked from the front page’s “See How It Works” box. Like the game, it is one file that never connects to the internet, so a downloaded copy works offline too.
 
 | Tab | What it shows | Use it to check |
 | --- | --- | --- |
