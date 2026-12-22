@@ -111,15 +111,16 @@ export const FISHING_BOAT_PERFORMANCE: HullPerformance = {
 };
 
 /**
- * Merchant ship: about 161 dB in our band at 12 kn (see above), so 142 dB at
- * the 5 kn reference using the same 50 dB-per-tenfold-speed rule as the subs.
+ * Merchant ship: about 161 dB in our band at 12 kn (see above), so 138.2 dB at
+ * the 5 kn reference using the same 60 dB-per-tenfold-speed rule as the subs
+ * (161 - 60 log10(12/5); SPEED_NOISE_DB_PER_DECADE in vessel.ts).
  * Big slow-turning propeller (about 90 rpm at 12 kn, 5 blades) driven
  * directly by a 6-cylinder two-stroke diesel, and 60 Hz generators (the usual
  * shipboard electrical frequency). Its propeller cavitates at any normal
  * speed; that noise is already inside the measured level, so no extra is added.
  */
 export const MERCHANT_NOISE: NoiseProfile = {
-  broadbandAt5KnotsDb: 142,
+  broadbandAt5KnotsDb: 138.2,
   machineryFloorDb: 135,
   cavitationOnsetSurfaceKnots: 5,
   cavitationExtraDb: 0,
@@ -130,14 +131,14 @@ export const MERCHANT_NOISE: NoiseProfile = {
 };
 
 /**
- * Fishing boat: about 141 dB in our band at 8 kn (see above), so 131 dB at
- * 5 kn. A small, fast-turning diesel through a gearbox: the propeller (4 blades)
+ * Fishing boat: about 141 dB in our band at 8 kn (see above), so 128.8 dB
+ * at 5 kn (141 - 60 log10(8/5)). A small, fast-turning diesel through a gearbox: the propeller (4 blades)
  * turns about 35 rpm per knot, and the engine runs at a steady 1,500 rpm whatever
  * the boat's speed, so its firing hum (6 cylinders, four-stroke: 75 Hz) stays
  * put. 50 Hz generator. It cavitates early: small, heavily loaded propeller.
  */
 export const FISHING_BOAT_NOISE: NoiseProfile = {
-  broadbandAt5KnotsDb: 131,
+  broadbandAt5KnotsDb: 128.8,
   machineryFloorDb: 126,
   cavitationOnsetSurfaceKnots: 3,
   cavitationExtraDb: 0,

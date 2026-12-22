@@ -580,7 +580,7 @@ The sea is never silent. This background noise is what every contact must stand 
 | Rain                    | A few hundred Hz to over 20 kHz | Heavy rain can add up to 35 dB.                                               |
 | Sea life                | Varies                          | Whales, snapping shrimp, fish choruses. Can dominate some places and seasons. |
 
-The game models wind noise by sea state (the Knudsen curves) and distant shipping. Rain and sea life come later.
+The game models wind noise from a 2021 model built on 291 long ocean recordings (Hildebrand and others), set by the wind speed of each sea state, plus distant shipping. Rain and sea life come later.
 
 ### Where Ship Noise Comes From
 
@@ -703,7 +703,9 @@ Checked when this Manual was written:
 Also used by the game's code:
 
 - R. J. Urick, _Principles of Underwater Sound_, 3rd ed. (1983): sonar equations, array gain, target strength, reverberation.
-- G. M. Wenz, "Acoustic ambient noise in the ocean: spectra and sources", JASA 34 (1962); Knudsen sea-state noise curves.
+- G. M. Wenz, "Acoustic ambient noise in the ocean: spectra and sources", JASA 34 (1962): distant-shipping noise.
+- J. A. Hildebrand, K. E. Frasier, S. Baumann-Pickering and S. M. Wiggins, "An empirical model for wind-generated ocean noise", JASA 149 (2021): wind and wave noise.
+- A. MacGillivray and C. de Jong, "A reference spectrum model for estimating source levels of marine shipping based on Automated Identification System data", _Journal of Marine Science and Engineering_ 9 (2021), and D. Ross, _Mechanics of Underwater Noise_ (1976): ship noise rises 60 dB for every tenfold rise in speed.
 - National Research Council, _Ocean Noise and Marine Mammals_ (2003), Table 2-3: ship noise levels.
 - Fofonoff and Millard, UNESCO Technical Paper 44 (1983): depth from pressure.
 - NOAA, _Tidal Datums_: chart datum and tide.

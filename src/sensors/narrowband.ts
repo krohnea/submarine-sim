@@ -33,8 +33,9 @@
  *   (J. Electr. Eng. Technol., 2022, https://link.springer.com/article/10.1007/s42835-022-01167-3).
  *
  *   Simplified, with the reason:
- *     - Sea noise at these low pitches: the Knudsen wind-and-wave curve
- *       stops rising below about 500 Hz, and distant shipping takes over.
+ *     - Sea noise at these low pitches: the wind-and-wave noise
+ *       (Hildebrand et al. 2021, see world/surface.ts) is held flat below
+ *       400 Hz, and distant shipping takes over.
  *       We add a flat "moderate shipping" level of 70 dB re 1 µPa²/Hz up to
  *       100 Hz, falling 20 dB per tenfold rise in pitch above that, read off
  *       Wenz's ambient-noise curves (Wenz 1962, J. Acoust. Soc. Am. 34:1936;
@@ -72,8 +73,6 @@ export const NARROWBAND = {
   flickerDb: 1.5,
   /** Distant-shipping noise per hertz up to 100 Hz (Wenz "moderate shipping"), dB re 1 µPa²/Hz. */
   shippingNoiseDb: 70,
-  /** Below this pitch the wind-and-wave (Knudsen) noise stops rising, hertz. */
-  windNoiseFlatBelowHz: 500,
   /** Width of the hiss band used to work out "hiss per hertz" (the passive sonar band). */
   hissBandHz: ACOUSTICS.bandHighHz - ACOUSTICS.bandLowHz,
 } as const;
@@ -122,7 +121,7 @@ export class NarrowbandSonar {
 
   /** Background noise per hertz at a pitch: sea noise plus our own hiss, dB re 1 µPa²/Hz. */
   noisePerHzDb(hz: number): number {
-    const wind = this.world.surface.ambientNoiseDb(Math.max(NARROWBAND.windNoiseFlatBelowHz, hz));
+    const wind = this.world.surface.ambientNoiseDb(hz, this.own.depth);
     const shipping = NARROWBAND.shippingNoiseDb - 20 * Math.log10(Math.max(1, hz / 100));
     const sea = addDecibels(wind, shipping);
     const self = this.sonar.noiseBudget().selfNoiseDb - 10 * Math.log10(NARROWBAND.hissBandHz);

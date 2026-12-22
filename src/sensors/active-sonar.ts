@@ -145,7 +145,7 @@ export class ActiveSonar {
   effectiveNoiseDb(band: PingBand): number {
     const b = ACTIVE_SONAR.bands[band];
     const bandwidth = 1 / b.pulseSeconds;
-    const ambient = this.world.surface.ambientNoiseDb(b.frequencyHz) + 10 * Math.log10(bandwidth);
+    const ambient = this.world.surface.ambientNoiseDb(b.frequencyHz, this.own.depth) + 10 * Math.log10(bandwidth);
     const self = this.own.noiseSignature(this.world.water).broadbandDb - ACOUSTICS.hullIsolationDb;
     return addDecibels(ambient, self) - b.arrayGainDb;
   }

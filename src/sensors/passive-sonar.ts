@@ -55,20 +55,32 @@ export class PassiveSonar {
   private readonly world: World;
   private readonly own: Vessel;
   private readonly random: () => number;
-  private readonly ambientDb: number;
+  /** Sea noise across the band, by whole metres of own depth (worked out once per depth). */
+  private readonly ambientByDepth = new Map<number, number>();
 
   constructor(world: World, ownVesselId: string, random: () => number = Math.random) {
     this.world = world;
     this.own = world.getVessel(ownVesselId);
     this.random = random;
-    this.ambientDb = ambientBandLevelDb(world);
   }
 
   /** The noise we have to listen through, including our own. */
   noiseBudget(): NoiseBudget {
     const selfNoiseDb = this.own.noiseSignature(this.world.water).broadbandDb - ACOUSTICS.hullIsolationDb;
-    const totalDb = addDecibels(this.ambientDb, selfNoiseDb);
-    return { ambientDb: this.ambientDb, selfNoiseDb, totalDb, selfDeafeningDb: totalDb - this.ambientDb };
+    const ambientDb = this.ambientAtOwnDepthDb();
+    const totalDb = addDecibels(ambientDb, selfNoiseDb);
+    return { ambientDb, selfNoiseDb, totalDb, selfDeafeningDb: totalDb - ambientDb };
+  }
+
+  /** Sea noise across the listening band at our current depth (sea noise is a little quieter deeper down). */
+  private ambientAtOwnDepthDb(): number {
+    const key = Math.round(this.own.depth);
+    let level = this.ambientByDepth.get(key);
+    if (level === undefined) {
+      level = ambientBandLevelDb(this.world, key);
+      this.ambientByDepth.set(key, level);
+    }
+    return level;
   }
 
   /**

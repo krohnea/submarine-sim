@@ -142,7 +142,7 @@ function updateEnvironment(world: World): void {
   const s = world.surface;
   const c = world.water.currentVelocity;
   set("env-sea", `${s.seaState} (${s.description}), waves ~${s.waveHeightM} m, wind ~${s.windKnots} kn`);
-  set("env-ambient", `${s.ambientNoiseDb(1000).toFixed(1)} dB at 1 kHz`);
+  set("env-ambient", `${s.ambientNoiseDb(1000).toFixed(1)} dB at 1 kHz (100 m deep)`);
   set(
     "env-current",
     `${mpsToKnots(Math.hypot(c.east, c.north)).toFixed(1)} kn toward ${pad3(world.scenario.water.currentTowardDeg)}`,

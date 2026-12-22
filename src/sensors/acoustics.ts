@@ -70,17 +70,18 @@ export function transmissionLossDb(path: SoundPathInfo, frequencyHz: number = BA
 }
 
 /**
- * Background sea noise across our whole listening band (dB), found by adding
- * up the sea-noise curve slice by slice from the low to the high pitch.
+ * Background sea noise across our whole listening band (dB) at a listening
+ * depth (m), found by adding up the sea-noise curve slice by slice from the
+ * low to the high pitch.
  */
-export function ambientBandLevelDb(world: World): number {
+export function ambientBandLevelDb(world: World, depthM: number): number {
   const steps = 60;
   const ratio = ACOUSTICS.bandHighHz / ACOUSTICS.bandLowHz;
   let power = 0;
   for (let i = 0; i < steps; i++) {
     const f0 = ACOUSTICS.bandLowHz * ratio ** (i / steps);
     const f1 = ACOUSTICS.bandLowHz * ratio ** ((i + 1) / steps);
-    power += 10 ** (world.surface.ambientNoiseDb((f0 + f1) / 2) / 10) * (f1 - f0);
+    power += 10 ** (world.surface.ambientNoiseDb((f0 + f1) / 2, depthM) / 10) * (f1 - f0);
   }
   return 10 * Math.log10(power);
 }

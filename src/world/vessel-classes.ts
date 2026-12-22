@@ -35,8 +35,9 @@
  *     bulk carriers    ~185.7 dB at ~14 kn (184.2-187.4)
  *     vehicle carriers ~180.3 dB at ~16.5 kn (178.1-182.2)
  * Each range below is about +/-2 dB, the spread McKenna measured within a type.
- * Levels are turned into a "level at 5 knots" with the same 50 dB per tenfold
- * speed rule the subs use (vessel.ts).
+ * Levels are turned into a "level at 5 knots" with the same 60 dB per tenfold
+ * speed rule the subs use (SPEED_NOISE_DB_PER_DECADE in vessel.ts), so each
+ * class still makes its measured level at its measured speed.
  */
 
 import {
@@ -233,8 +234,9 @@ export const BULK_CARRIER_CLASS: VesselClass = {
  * Container ship: faster, single shaft, longer two-stroke engine (7-8
  * cylinders, 85-108 rpm at service speed in MAN's 2,200-3,000 TEU study,
  * 5-bladed propeller at 21 kn). McKenna: about as loud at 21 kn as a bulk
- * carrier at 14 kn, so in our band ~161 dB at 21 kn -> 161 - 50 log10(21/5)
- * = ~130 dB at 5 kn.
+ * carrier at 14 kn, so in our band ~161 dB at 21 kn -> 161 - 60 log10(21/5)
+ * = ~123.6 dB at 5 kn. Machinery floor 123 dB (unchanged when the speed rule
+ * went from 50 to 60 dB per tenfold speed).
  */
 export const CONTAINER_SHIP_CLASS: VesselClass = {
   id: "container-ship",
@@ -248,8 +250,8 @@ export const CONTAINER_SHIP_CLASS: VesselClass = {
   // 21 kn at 85-108 rpm.
   shaftSpeed: { kind: "per-knot", rpmPerKnot: { min: 4.0, max: 5.1 } },
   directDriveCylinders: 7,
-  broadbandAt5KnotsDb: around(130, 2),
-  machineryFloorBelowBroadbandDb: 7,
+  broadbandAt5KnotsDb: around(123.6, 2),
+  machineryFloorBelowBroadbandDb: 0.6,
   cavitationOnsetSurfaceKnots: fixed(8),
   cavitationExtraDb: 0,
   machineryTonals: [{ hz: fixed(60), levelDb: around(141, 2), label: "ship's generators (60 Hz)" }],
@@ -264,7 +266,8 @@ export const CONTAINER_SHIP_CLASS: VesselClass = {
  * four-stroke diesels (8 cylinders at ~576-600 rpm: firing rate = 576/60 x
  * 8/2 = 38.4 Hz). Generators at 750 rpm give 50 Hz. Level placed like
  * McKenna's vehicle carriers (similar hull and speed): ~5 dB below the bulk
- * carriers, so ~156 dB in our band at 17 kn -> ~130 dB at 5 kn.
+ * carriers, so ~156 dB in our band at 17 kn -> 156 - 60 log10(17/5) = ~124.1 dB at 5 kn.
+ * Machinery floor 122 dB.
  */
 export const ROPAX_FERRY_CLASS: VesselClass = {
   id: "ropax-ferry",
@@ -277,8 +280,8 @@ export const ROPAX_FERRY_CLASS: VesselClass = {
   propellerBlades: 4,
   shaftSpeed: { kind: "constant", rpm: { min: 110, max: 120 } },
   secondShaftOffset: { min: 0.01, max: 0.02 },
-  broadbandAt5KnotsDb: around(130, 2),
-  machineryFloorBelowBroadbandDb: 8,
+  broadbandAt5KnotsDb: around(124.1, 2),
+  machineryFloorBelowBroadbandDb: 2.1,
   cavitationOnsetSurfaceKnots: fixed(9),
   cavitationExtraDb: 0,
   machineryTonals: [

@@ -31,6 +31,7 @@ No 3D graphics are drawn, so the work is sound-path math plus flat 2D displays, 
 | The layer (thermocline): a sharp temperature change below a mixed surface layer | One main layer per area at first. Later it can be sharp, fuzzy or missing, and shift with weather and season. | [Underwater sound propagation](https://www.arc.id.au/UWAcoustics.html) |
 | Seafloor terrain and materials | Ridges, canyons, seamounts and wrecks. Rock, mud, sand and metal each have their own echo strength. | General knowledge |
 | Sea surface | Reflects sound and adds wave and weather noise. | [Underwater sound propagation](https://www.arc.id.au/UWAcoustics.html) |
+| Wind and wave noise | Sea noise follows the 2021 measured wind-noise model: its 1 kHz level by wind speed and listening depth (louder near the surface), flat below 400 Hz and falling 15 dB per tenfold rise in pitch above 1 kHz. Since v0.4.5; before that the game used Knudsen's 1948 table. Simplified: one smooth curve, no low-frequency peak shape. | [Hildebrand et al. 2021](https://pubmed.ncbi.nlm.nih.gov/34241440/) |
 | Currents | Steady currents per area push your sub off its estimated track. | General knowledge |
 | Sea life | Whales, shrimp beds and fish schools as sound sources with typical pitches and patterns. They create false contacts. | General knowledge |
 | Imperfect charts | The chart shows known features only; some ridges, rocks and wrecks are missing. | General knowledge |
@@ -106,7 +107,7 @@ Real sonar operators listen as well as watch. The game will let players hear wha
 
 | Real-world concept | How we simulate it (and what's simplified) | Source |
 | --- | --- | --- |
-| Radiated noise | Every source on your sub adds to a noise level that other vessels can hear, just as you hear them. | [FAS](https://man.fas.org/dod-101/sys/ship/deep.htm) |
+| Radiated noise | Every source on your sub adds to a noise level that other vessels can hear, just as you hear them. Propeller and flow noise rises 60 dB for every tenfold rise in speed (sound power grows with the sixth power of speed), the standard ship-noise model. Since v0.4.5; before that the game used 50 dB. | [FAS](https://man.fas.org/dod-101/sys/ship/deep.htm), [MacGillivray & de Jong 2021](https://www.mdpi.com/2077-1312/9/4/369), Ross 1976 |
 | Self-noise and flow noise | Your own noise and water rushing past the array make your sonar deafer at higher speed. | [FAS](https://man.fas.org/dod-101/sys/ship/deep.htm) |
 | Cavitation | Fast propellers form vapor bubbles that collapse loudly; it's a sub's loudest normal noise. Lower pressure near the surface makes it start at lower speeds, so your quiet top speed rises with depth. Other subs cavitate too. | [FAS](https://man.fas.org/dod-101/sys/ship/deep.htm), [TU Delft](https://ocw.tudelft.nl/wp-content/uploads/Chapter_4.pdf) |
 | Tactical speed vs. burst speed | A quiet speed for hunting and a maximum speed that ignores noise. | [FAS](https://man.fas.org/dod-101/sys/ship/deep.htm) |
@@ -169,14 +170,14 @@ Decided 2026-12-15. Real ships of the same class are never quite identical, so t
 - **Contact database.** The in-game database lists each class's ranges, not single numbers. The player identifies a contact by checking that what they measure fits inside a class's range, as real crews do.
 - **Offline.** Class data is built into the game file.
 
-Built in M4 (src/world/vessel-classes.ts). Each ship’s values are picked from these ranges using the mission seed and the ship’s name. Levels are in the game’s 300–3,000 Hz passive band, at 5 knots.
+Built in M4 (src/world/vessel-classes.ts). Each ship’s values are picked from these ranges using the mission seed and the ship’s name. Levels are in the game’s 300–3,000 Hz passive band, at 5 knots. The civilian levels at 5 knots are worked back from each type's measured level at its normal speed with the 60 dB rule (v0.4.5), so each ship is still as loud as measured at its normal speed.
 
 | Class (fictional name, real type) | Shafts and blades | Shaft rate | Engine and generator lines | Hiss at 5 kn | Sources |
 | --- | --- | --- | --- | --- | --- |
-| Bulk carrier, about 190 m | 1 shaft, 5 blades, fixed pitch | 80–100 rpm at 12 kn | 6-cylinder two-stroke bolted to shaft (firing = 6 × shaft rate); 60 Hz | 140–144 dB | [NRC 2003](https://nap.nationalacademies.org/catalog/10564/ocean-noise-and-marine-mammals), [McKenna 2012](https://www.cetus.ucsd.edu/docs/publications/McKennaJASA2012.pdf), [MAN engine programme](https://man-es.com/docs/default-source/document-sync-archive/marine-engine-programme-eng.pdf) |
-| Container ship, about 250 m | 1 shaft, 5 blades, fixed pitch | 85–108 rpm at 21 kn | 7-cylinder two-stroke bolted to shaft; 60 Hz | 128–132 dB | [McKenna 2012](https://www.cetus.ucsd.edu/docs/publications/McKennaJASA2012.pdf), [MAN 2,200–3,000 TEU study](https://man-es.com/docs/default-source/document-sync/propulsion-of-2-200---3-000-teu-container-vessels-eng.pdf) |
-| Ro-pax ferry, about 200 m | 2 shafts, 4 blades, variable pitch | constant 110–120 rpm; second shaft 1–2 % faster (assumed) | geared medium-speed diesel, firing about 38 Hz; 50 Hz | 128–132 dB | [Finnstar propulsion study](https://hrcak.srce.hr/file/381875), [McKenna 2012](https://www.cetus.ucsd.edu/docs/publications/McKennaJASA2012.pdf) |
-| Fishing boat, about 25 m | 1 shaft, 4 blades, geared | 32–38 rpm per knot | diesel firing 70–80 Hz; 50 Hz | 129–133 dB | [NRC 2003](https://nap.nationalacademies.org/catalog/10564/ocean-noise-and-marine-mammals) |
+| Bulk carrier, about 190 m | 1 shaft, 5 blades, fixed pitch | 80–100 rpm at 12 kn | 6-cylinder two-stroke bolted to shaft (firing = 6 × shaft rate); 60 Hz | 136–140 dB | [NRC 2003](https://nap.nationalacademies.org/catalog/10564/ocean-noise-and-marine-mammals), [McKenna 2012](https://www.cetus.ucsd.edu/docs/publications/McKennaJASA2012.pdf), [MAN engine programme](https://man-es.com/docs/default-source/document-sync-archive/marine-engine-programme-eng.pdf) |
+| Container ship, about 250 m | 1 shaft, 5 blades, fixed pitch | 85–108 rpm at 21 kn | 7-cylinder two-stroke bolted to shaft; 60 Hz | 122–126 dB | [McKenna 2012](https://www.cetus.ucsd.edu/docs/publications/McKennaJASA2012.pdf), [MAN 2,200–3,000 TEU study](https://man-es.com/docs/default-source/document-sync/propulsion-of-2-200---3-000-teu-container-vessels-eng.pdf) |
+| Ro-pax ferry, about 200 m | 2 shafts, 4 blades, variable pitch | constant 110–120 rpm; second shaft 1–2 % faster (assumed) | geared medium-speed diesel, firing about 38 Hz; 50 Hz | 122–126 dB | [Finnstar propulsion study](https://hrcak.srce.hr/file/381875), [McKenna 2012](https://www.cetus.ucsd.edu/docs/publications/McKennaJASA2012.pdf) |
+| Fishing boat, about 25 m | 1 shaft, 4 blades, geared | 32–38 rpm per knot | diesel firing 70–80 Hz; 50 Hz | 127–131 dB | [NRC 2003](https://nap.nationalacademies.org/catalog/10564/ocean-noise-and-marine-mammals) |
 | Type A attack submarine (older) | 1 shaft, 5 blades | 8.6–9.4 rpm per knot | 60 Hz generator; 204–216 Hz coolant pump (securable) | 134–136 dB | [Silent running](<https://en.wikipedia.org/wiki/Silent_running_(submarine)>) |
 
 **Quiet state.** Real submarines cut noise by shutting down nonessential machinery ([silent running](<https://en.wikipedia.org/wiki/Silent_running_(submarine)>)). A class marks which machinery lines are securable. In the quiet state those lines stop and the machinery floor drops; for the Type A submarine the drop is 6 dB, an assumed figure. The broadband hiss only falls when the boat is slow enough for machinery, not flow, to set it.
@@ -312,3 +313,6 @@ Everything runs inside the game file with no internet.
 - [Eastern Arctic ambient noise on a drifting vertical array (arXiv)](https://arxiv.org/pdf/1702.01356)
 - [MIT Climate Portal: Navigating beneath Arctic ice](https://climate.mit.edu/posts/navigating-beneath-arctic-ice)
 - [GEBCO gridded bathymetry data](https://www.gebco.net/data-products/gridded-bathymetry-data)
+- [Hildebrand, Frasier, Baumann-Pickering & Wiggins 2021: An empirical model for wind-generated ocean noise, JASA 149(6):4516](https://pubmed.ncbi.nlm.nih.gov/34241440/)
+- [MacGillivray & de Jong 2021: A reference spectrum model for estimating source levels of marine shipping based on AIS data, JMSE 9(4):369](https://www.mdpi.com/2077-1312/9/4/369)
+- Ross, D. 1976: Mechanics of Underwater Noise (book, Pergamon)

@@ -124,6 +124,18 @@ export interface NoiseSignature {
   tonals: Tonal[];
 }
 
+/**
+ * How fast a vessel's broadband noise grows with speed: dB per tenfold rise
+ * in speed (60 = sound power grows with the sixth power of speed).
+ * Source: the JOMOPANS-ECHO ship source-level model, MacGillivray & de Jong
+ * (2021), J. Mar. Sci. Eng. 9(4):369, whose speed term 60 log10(v / v_ref)
+ * comes from Ross (1976), "Mechanics of Underwater Noise". The model is meant
+ * for speeds above where the propeller starts to cavitate; field measurements
+ * of single merchant ships often show a gentler rise (Veirs et al. 2016,
+ * PeerJ 4:e1657). Design rule: physics from the standard model, not tuned.
+ */
+export const SPEED_NOISE_DB_PER_DECADE = 60;
+
 /** Rudder angle (degrees) that gives the fastest turn. Real subs use about 30-35. */
 export const FULL_RUDDER_DEG = 30;
 /** Diving-plane angle (degrees) that gives the fastest depth change. */
@@ -355,8 +367,10 @@ export class Vessel implements Position {
   noiseSignature(water: WaterColumn): NoiseSignature {
     const n = this.noise;
     const knots = this.speedKnots;
-    // Flow and propeller noise rise about 50 dB for every tenfold speed increase.
-    const flowDb = knots > 0.1 ? n.broadbandAt5KnotsDb + 50 * Math.log10(knots / 5) : -Infinity;
+    // Flow and propeller noise rise 60 dB for every tenfold speed increase
+    // (sound power grows with the sixth power of speed); see SPEED_NOISE_DB_PER_DECADE.
+    const flowDb =
+      knots > 0.1 ? n.broadbandAt5KnotsDb + SPEED_NOISE_DB_PER_DECADE * Math.log10(knots / 5) : -Infinity;
     const onset = this.cavitationOnsetKnots(water);
     const cavitating = knots > onset;
     const floorDb = n.machineryFloorDb - (this.quiet ? (n.quietFloorReductionDb ?? 0) : 0);
