@@ -247,7 +247,7 @@ function draw() {
   const s = scene;
   if (!s) return;
   drawScale(s);
-  const marks: FieldMark[] = [{ range: 0, depth: s.sourceDepth, color: "#ff7a59", label: "source" }];
+  const marks: FieldMark[] = [{ range: 0, depth: s.sourceDepth, label: "source" }];
   if (s.marker) marks.push({ ...s.marker, color: "#f4f7f2", label: "your sub (start)" });
   const onMarker = listener && s.marker && listener.range === s.marker.range && listener.depth === s.marker.depth;
   if (listener && !onMarker) marks.push({ ...listener, color: "#9ecbff", label: "listener" });

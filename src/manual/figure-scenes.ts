@@ -265,7 +265,7 @@ export function layerPicture(): SoundFieldPicture {
     // A narrower loudness scale than the suite's, so the 10-15 dB step
     // between the duct and the shadow below the layer shows clearly.
     lossRange: [55, 100],
-    marks: [{ range: 0, depth: source.depth, color: "#ff7a59", label: "" }],
+    marks: [{ range: 0, depth: source.depth, label: "" }],
   };
 }
 
@@ -296,7 +296,7 @@ export function deepPicture(): SoundFieldPicture {
     fan,
     layer: [],
     lossRange: [60, 125],
-    marks: [{ range: 0, depth: 300, color: "#ff7a59", label: "" }],
+    marks: [{ range: 0, depth: 300, label: "" }],
   };
 }
 
@@ -350,6 +350,6 @@ export function bouncePicture(floor: keyof typeof BOUNCE_FLOORS): SoundFieldPict
       [length, sld],
     ],
     lossRange: [55, 100],
-    marks: [{ range: 0, depth: sourceDepth, color: "#ff7a59", label: `Over ${floor}` }],
+    marks: [{ range: 0, depth: sourceDepth, label: `Over ${floor}` }],
   };
 }

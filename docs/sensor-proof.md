@@ -45,6 +45,8 @@ Yes. Every sensor in the game takes its readings from the hidden simulated ocean
 
 **Update, 23 Dec 2026 (v0.4.12, Manual seafloor picture and unsourced marks):** all **186 of 186** automated tests pass, 2 of them new. The Manual’s seafloor bounce topic now draws the same sea over sand and over mud, and claims with no source yet carry a **?** mark that opens a Not Sourced Yet list (proof 43).
 
+**Update, 23 Dec 2026 (v0.4.13, readable labels on the sound-path pictures):** all **186 of 186** automated tests pass (test 56 gained a check). Labels beside a source dot in the Manual's sound-path pictures and the suite's Sound paths tool are now light text on a dark plate, readable on every palette (proof 43).
+
 ## How the game is built
 
 The program has three layers, and information only flows one way: **hidden world → sensors → your screens**.
@@ -761,7 +763,20 @@ Claims without a source are now marked in the Manual. A claim with no source yet
 - **0 page errors and 0 network requests** in the game file while opening the picture, pressing a **?** and going back.
 - Each game file grew by 6,086 bytes over v0.4.11 (lite 438,981 to 445,067 B; standard font 539,223 to 545,309 B).
 
-**Known, not fixed:** on High Contrast the orange “Over sand” and “Over mud” labels sit on yellow near the source and are hard to read. The other pictures’ source dots share that colour.
+**History (v0.4.12):** on High Contrast the orange “Over sand” and “Over mud” labels sat on yellow near the source and were hard to read. The other pictures’ source dots share that colour.
+
+**Fixed in v0.4.13:** the labels were hard to read on every palette, not only High Contrast, because a source sits in the loudest, brightest part of every colour map. Label text is now light on a dark plate; dots take the palette's coral with a dark ring. Measured in Chromium on 23 Dec 2026 (label text against the colour under it, WCAG 2.2 contrast ratio; 4.5:1 is the minimum for text):
+
+| Palette | v0.4.12 | v0.4.13 |
+| --- | --- | --- |
+| Standard | 2.1:1 | 9.9:1 |
+| Grayscale | 2.1:1 | 9.9:1 |
+| Cool Blue | 2.1:1 | 10.0:1 |
+| High Contrast | 2.0:1 | 15.8:1 |
+
+The v0.4.12 figures compare the label colour with the brightest colour inside its box; the v0.4.13 figures compare the light text with the plate behind it. The suite's Sound paths tool uses the same drawing code, so its “source” label changed the same way. The distance labels along the top and side of these pictures are still faint over the loudest colours.
+
+**Check it yourself:** open the Manual, The Real Science, *Bounces off the Seafloor and Surface*, then switch the Palette list in the Briefing; the “Over sand” and “Over mud” labels should read clearly on all four.
 
 **Not checked:** Firefox (the container has Chromium only).
 
@@ -819,7 +834,7 @@ In experiment 7 my sub, heading east, ended up 26.8 km east, past the 24 km edge
 
 ## Automated tests: what each one checks
 
-The game has **186 automated tests in 28 files**, and on 23 Dec 2026 (version 0.4.12) all 186 passed. They run with `npm test`, and the website only updates when every one passes. Numbers match the suite’s Tests tab; test names are as written in the code.
+The game has **186 automated tests in 28 files**, and on 23 Dec 2026 (version 0.4.13) all 186 passed. They run with `npm test`, and the website only updates when every one passes. Numbers match the suite’s Tests tab; test names are as written in the code.
 
 ### active-sonar (Mission 1 map)
 
@@ -920,7 +935,7 @@ The game has **186 automated tests in 28 files**, and on 23 Dec 2026 (version 0.
 | 53 | fathometer picture: the seafloor rises from about 400 m to about 150 m and falls again | The fathometer picture really crosses the ridge its caption describes. |
 | 54 | layer picture: below the layer, a few km out, the sound is 10-15 dB or more quieter | The shadow zone in the layer picture is real: at least 10 dB quieter below the layer at 6 km. |
 | 55 | deep picture: a convergence zone comes back near the surface 55-60 km out | The deep-ocean picture’s convergence zone is where the caption says. |
-| 56 | bounce picture: the same sea over mud is about 9 dB quieter 4 km out than over sand | The seafloor bounce picture traces the same 120 m sea twice, once over sand and once over mud. Averaged over depths 20 to 100 m, 4 km out, the sound over mud is 7 to 11 dB quieter, because mud absorbs more at every bounce. It also checks that both seas have the same depths and only the seafloor type differs. |
+| 56 | bounce picture: the same sea over mud is about 9 dB quieter 4 km out than over sand; its labelled dot follows the palette | The seafloor bounce picture traces the same 120 m sea twice, once over sand and once over mud. Averaged over depths 20 to 100 m, 4 km out, the sound over mud is 7 to 11 dB quieter, because mud absorbs more at every bounce. It also checks that both seas have the same depths and only the seafloor type differs, and that the source dot has no fixed colour, so it takes the palette's. |
 | 57 | sonar budget picture: the fishing boat 4 km away shows with a positive signal excess | The sonar budget picture uses the same sum as the game’s own sonar, and the boat 4 km away is heard. |
 
 ### manual-sources (Manual footnotes and Sources tab, v0.4.7)

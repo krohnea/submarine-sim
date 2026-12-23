@@ -119,7 +119,7 @@ test("deep picture: a convergence zone comes back near the surface 55-60 km out"
   assert.ok(loss(best) < loss(30_000) - 10, "the zone is much louder than the gap before it");
 });
 
-test("bounce picture: the same sea over mud is about 9 dB quieter 4 km out than over sand", () => {
+test("bounce picture: the same sea over mud is about 9 dB quieter 4 km out than over sand; its labelled dot follows the palette", () => {
   const sand = bouncePicture("sand");
   const mud = bouncePicture("mud");
   // Average over the water column at 4 km, as the eye reads the picture.
@@ -133,6 +133,15 @@ test("bounce picture: the same sea over mud is about 9 dB quieter 4 km out than 
   // Only the seafloor differs between the two.
   assert.deepEqual([...sand.env.bottomDepths], [...mud.env.bottomDepths]);
   assert.ok(sand.env.bottomTypes.every((t) => t === 1) && mud.env.bottomTypes.every((t) => t === 0));
+  // No fixed colour on the dot: the drawing code then uses the palette's coral
+  // (src/ui/sound-field.ts), so it changes with the look picked.
+  assert.deepEqual(
+    [...sand.marks, ...mud.marks].map((m) => [m.color, m.label]),
+    [
+      [undefined, "Over sand"],
+      [undefined, "Over mud"],
+    ],
+  );
 });
 
 test("sonar budget picture: the fishing boat 4 km away shows with a positive signal excess", () => {

@@ -15,7 +15,8 @@
  *     - thin white lines are the flatter bent sound paths
  *     - the seafloor is coloured by material (mud, sand, rock)
  *     - the dashed lime line is the sonic layer depth (top of the "layer")
- *     - labelled dots mark the source and any listeners
+ *     - labelled dots mark the source and any listeners; labels are light
+ *       text on a dark plate so they read on every palette
  */
 
 import type { EnergyGrid, SliceEnvironment } from "../world/index.ts";
@@ -47,7 +48,9 @@ export function rampColor(t: number): [number, number, number] {
 export interface FieldMark {
   range: number;
   depth: number;
-  color: string;
+  /** Dot colour; left out, it is the palette's coral, so it follows the look picked. */
+  color?: string;
+  /** Text beside the dot ("" for none). */
   label: string;
 }
 
@@ -138,14 +141,28 @@ export function drawSoundField(surface: SizedCanvas, s: SoundFieldPicture, optio
     ctx.setLineDash([]);
   }
 
-  // Source and listener dots.
+  // Source and listener dots. A dark ring keeps each dot visible on the
+  // bright, loud colours near the source.
   for (const m of s.marks) {
-    ctx.fillStyle = m.color;
+    ctx.fillStyle = m.color ?? rgba(con.coral);
+    ctx.strokeStyle = rgba(con.bg);
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.arc(sx(m.range), sy(m.depth), 5, 0, Math.PI * 2);
     ctx.fill();
+    ctx.stroke();
+    if (!m.label) continue;
+    // The label is light text on a dark backing plate: the loud area around a
+    // source is the brightest part of every palette's colour map, so coloured
+    // text there could not be read (measured near 2:1 before; WCAG 2.2 asks
+    // 4.5:1 for text, 1.4.3).
     ctx.font = "12px system-ui, sans-serif";
-    ctx.fillText(m.label, Math.min(W - 90, sx(m.range) + 8), Math.max(12, sy(m.depth) - 8));
+    const x = Math.min(W - 90, sx(m.range) + 8);
+    const y = Math.max(12, sy(m.depth) - 8);
+    ctx.fillStyle = rgba(con.bg, 0.85);
+    ctx.fillRect(x - 3, y - 11, ctx.measureText(m.label).width + 6, 15);
+    ctx.fillStyle = rgba(con.ink);
+    ctx.fillText(m.label, x, y);
   }
 
   // Axes: range ticks along the top, depth ticks down the side.
