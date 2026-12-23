@@ -587,7 +587,7 @@ The game works out sound speed at every depth with the Mackenzie (1981) equation
 - **Deep water:** cold and nearly constant in temperature.
 - The bottom of the mixed layer is called **the layer** or **layer depth**. It changes with season, weather and place: deep and well mixed in winter, shallow with a strong thermocline after summer heating.[^fas-seasonal-variations]
 - In both missions the mixed layer ends at about 60 m (a little deeper in the east, shallower in the west) and the thermocline at 180 m. The wind keeps stirring, so the mixed layer slowly deepens, by about 4 m an hour.
-- **Afternoon effect:** on sunny days the sun warms the top few metres. Warm water is faster, so near-surface sound bends down instead of staying trapped: the surface duct weakens in the afternoon and returns at night. Both missions start in the evening, after it has faded.[^urick-1983] The game warms the top 15 m by 0.8 °C, a little less than the 1-2 °C sources give for the top few metres.[?]
+- **Afternoon effect:** on sunny days the sun warms the top few metres. Warm water is faster, so near-surface sound bends down instead of staying trapped: the surface duct weakens in the afternoon and returns at night. Both missions start in the evening, after it has faded.[^urick-1983] **Differs from its source:** the game warms the top 15 m by 0.8 °C, while the source gives 1-2 °C in the top few metres, so the game's warming is milder and spread deeper.[^dosits-history-1930s]
 - A sensor called an expendable bathythermograph (XBT) measures the temperature profile so a crew knows where the layer is. **(not in the game yet)**
 
 ### How Sound Bends
@@ -617,6 +617,7 @@ The game works out sound speed at every depth with the Mackenzie (1981) equation
 - **Absorption:** seawater turns a little sound energy into heat. It's negligible at low frequencies and grows roughly with the square of frequency: about 2 dB per km at 15 kHz, and much more above that.[^collins-arc]
 - That's why low-frequency sonar reaches far but sees blurry shapes, and high-frequency sonar sees sharp shapes but only close by. The game's 3.5 kHz and 25 kHz pings show exactly this trade-off.
 - The game doesn't pick a spreading rule: it comes out of the traced paths. Close in it's spherical; in shallow water, sound bouncing between surface and seafloor spreads more slowly. Absorption uses Thorp's formula.[^thorp-1967]
+- **Differs from its source:** Thorp's formula fades 10-23% more than later measurements at sea (1-10 kHz). Over 24 km that is under 0.3 dB extra at 1-2 kHz, but about 5.4 dB at 10 kHz.[^francois-garrison-1982]
 
 ### Bounces off the Seafloor and Surface
 
@@ -741,7 +742,7 @@ Whether you hear something comes down to one sum:
 - **Reverberation:** the sea surface, the seafloor and life in the water all scatter some of every ping back. It fills the scope with grainy clutter, strongest close in, and can hide a weak echo.
   - **Bottom:** the seafloor's own echoes, everywhere the ping reaches it.
   - **Surface:** waves echo the ping, more in strong wind.[^chapman-harris-1962]
-  - **Volume:** tiny animals with gas-filled swim bladders and other plankton. They gather in a **deep scattering layer**: a few hundred metres down by day, rising near the surface at night.[^dosits-scattering-layers][^smailes-1975] Pings into the layer come back hazier.[^morency-2022] The faint haze outside the layer, how fast haze grows with pitch, and the layer's night depth (80 m), thickness (100 m) and 3-hour moves are the game's own choices; real layers rise and sink faster.[?]
+  - **Volume:** tiny animals with gas-filled swim bladders and other plankton. They gather in a **deep scattering layer**: a few hundred metres down by day, rising near the surface at night.[^dosits-scattering-layers][^smailes-1975] Pings into the layer come back hazier.[^morency-2022] The faint haze outside the layer, how fast haze grows with pitch, and the layer's night depth (80 m) and thickness (100 m) are the game's own choices.[?] **Differs from its source:** the game's layer takes 3 hours to rise or sink (about 3 cm a second); measured layers move 5-12 cm a second, 2 to 4 times faster.[^dosits-scattering-layers]
 - Natural features are rounded and irregular. Long straight edges and right angles usually mean something man-made.
 
 ### Pressure and Depth

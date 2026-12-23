@@ -2,11 +2,11 @@
 
 _Snapshot of the project's working document, published with the code. Kept in step by hand, so the working copy may be newer._
 
-The game’s sensors read a simulated ocean built on real physics. This doc holds the measured proofs, the science behind them, every source, and every test, as of v0.4.13.
+The game’s sensors read a simulated ocean built on real physics. This doc holds the measured proofs, the science behind them, every source, and every test, as of v0.4.14.
 
 | Part | What it answers |
 | --- | --- |
-| [Proofs](#proofs) | Does the game really do it? 43 numbered proofs with measured numbers and steps to check them yourself |
+| [Proofs](#proofs) | Does the game really do it? 44 numbered proofs with measured numbers and steps to check them yourself |
 | [Physics](#physics) | What is the real science, how does the game simulate it, and what is simplified? Includes features not built yet |
 | [Sources](#sources) | Where does each number come from, how well was it checked, and what was tuned for gameplay? |
 | [Tests](#tests) | What does each of the 186 automated tests check, in plain words? |
@@ -84,6 +84,8 @@ Yes. Every sensor in the game takes its readings from the hidden simulated ocean
 **Update, 23 Dec 2026 (v0.4.12, Manual seafloor picture and unsourced marks):** all **186 of 186** automated tests pass, 2 of them new. The Manual’s seafloor bounce topic now draws the same sea over sand and over mud, and claims with no source yet carry a **?** mark that opens a Not Sourced Yet list (proof 43).
 
 **Update, 23 Dec 2026 (v0.4.13, readable labels on the sound-path pictures):** all **186 of 186** automated tests pass (test 56 gained a check). Labels beside a source dot in the Manual’s sound-path pictures and the suite’s Sound paths tool are now light text on a dark plate, readable on every palette (proof 43).
+
+**Update, 23 Dec 2026 (v0.4.14, Manual only):** all **186 of 186** automated tests pass, none new. The Manual now says where the game differs from its sources, in three Real Science topics (proof 44).
 
 ### How the game is built
 
@@ -904,6 +906,20 @@ This is a living document. Every build that adds or changes a feature also updat
 When the physics or a source changes, update the Physics and Sources parts in the same change too.
 
 Next up: milestone 5 (see the Roadmap).
+
+#### 44. The Manual says where the game differs from its sources
+
+The source audit found three places where the game's numbers differ from what their sources say. The decision was to leave the game as it is for now and say so in the Manual. The Real Science now has a line starting **Differs from its source:** in each of the three topics, citing the source it differs from. Nothing in the simulation changed.
+
+| Topic | Game | Source | Cited |
+| --- | --- | --- | --- |
+| Spreading and Absorption | Thorp's formula: 0.069 dB/km at 1 kHz, 0.135 at 2 kHz, 1.187 at 10 kHz | Francois and Garrison 1982, Table IV (10 °C, salinity 35, pH 8): 0.060, 0.123, 0.963 | francois-garrison-1982 |
+| Layers in the Water (afternoon effect) | 0.8 °C warming over the top 15 m | DOSITS: 1-2 °C in the top few metres | dosits-history-1930s |
+| Echoes (deep scattering layer) | 3 hours to rise or sink, about 3 cm a second | DOSITS: measured moves of 5-12 cm a second | dosits-scattering-layers |
+
+The Thorp figures were worked out with the game's own function on 23 Dec 2026: it fades 15% more at 1 kHz, 10% at 2 kHz and 23% at 10 kHz. Over 24 km that is 0.22, 0.29 and 5.38 dB more loss. The afternoon-effect line no longer carries a ? mark, because a source now backs it, so the Manual has 11 ? marks. Citing Francois and Garrison and the DOSITS history page in The Real Science renumbers the Sources tab from source 6 onward. The Manual text doc was checked against the game's own numbering: all 78 footnotes and the order of the 57 sources match.
+
+**Check it yourself:** open the Manual, The Real Science, *Spreading and Absorption*, *Layers in the Water* and *Echoes: What Active Sonar Sees*, and look for the line that begins **Differs from its source:**.
 
 ## Physics
 
@@ -2077,7 +2093,7 @@ Every link in the source tables was opened on 18 Dec 2026 unless its row says �
 
 ### Automated tests: what each one checks
 
-The game has **186 automated tests in 28 files**, and on 23 Dec 2026 (version 0.4.13) all 186 passed. They run with `npm test`, and the website only updates when every one passes. Numbers match the suite’s Tests tab; test names are as written in the code.
+The game has **186 automated tests in 28 files**, and on 23 Dec 2026 (version 0.4.14) all 186 passed. They run with `npm test`, and the website only updates when every one passes. Numbers match the suite’s Tests tab; test names are as written in the code.
 
 #### active-sonar (Mission 1 map)
 
