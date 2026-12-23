@@ -14,7 +14,7 @@
  *
  * Rules (project standing rules): real-world academic, technical or
  * professional sources only, never other games; no personal names of
- * project members.
+ * project members. Sources come from openly readable institutions.
  * When the original can't be opened, checked names the open source that
  * confirmed the game's use of it. Offline builds bundle this data; nothing
  * is fetched.
@@ -94,7 +94,7 @@ export const SOURCES: readonly Source[] = [
     publishedIn: "Journal of the Acoustical Society of America, vol. 34, no. 10, pp. 1592-1597",
     link: "https://www.ioa.org.uk/system/files/publications/MA%20AINSLIE%20CH%20HARRISON%20PW%20BURNS%20REVERBERATION%20MODELLING%20WITH%20INSIGHT.pdf",
     howGameUses: "Surface reverberation: waves echo a ping, more in strong wind.",
-    changesForGameplay: "None known. The code takes wind in knots, pitch in Hz and angle in degrees and treats the result as dB per square metre. A 1969 Navy reprint gives it per square yard (would make surface echo about 0.8 dB louder), but that reprint can't be used (see checked), so the unit is still open.",
+    changesForGameplay: "None known. The code takes wind in knots, pitch in Hz and angle in degrees and treats the result as dB per square metre. Whether the original formula gives dB per square metre or per square yard (about 0.8 dB apart) is not yet confirmed from the paper itself.",
     whereInCode: "src/world/boundaries.ts (surfaceBackscatterDb)",
     checked: "2026-12-22: original not open; citation confirmed in Ainslie, Harrison & Burns 1994 (the link).",
     verdict: "weak",
@@ -108,7 +108,7 @@ export const SOURCES: readonly Source[] = [
     howGameUses: "Manual text on the surface duct, shadow zone, convergence zones at 50-70 km, spreading and absorption.",
     changesForGameplay: "None (Manual text only).",
     whereInCode: "src/manual/manual.md",
-    checked: "2026-12-22: still weak: a personal website.",
+    checked: "2026-12-22: still weak: a personal website; a stronger source is still to be found.",
     verdict: "weak",
   },
   {
@@ -213,7 +213,7 @@ export const SOURCES: readonly Source[] = [
     publishedIn: "Journal of the Acoustical Society of America, vol. 72, no. 6, pp. 1879-1890",
     link: "https://data-ww3.ifremer.fr/BIB/Francois_Garrison_JASA1982.pdf",
     howGameUses: "Check on the Thorp formula: measured-based fading at 10 °C, salinity 35, pH 8 (Table IV): 0.060 dB/km at 1 kHz, 0.123 at 2 kHz, 0.963 at 10 kHz.",
-    changesForGameplay: "The game (Thorp) fades 10-23% more than these values; see thorp-1967.",
+    changesForGameplay: "The game (Thorp) fades 10-23% more than these values; see Thorp (1967).",
     whereInCode: "src/sensors/acoustics.ts (thorpAbsorptionDbPerKm)",
     checked: "2026-12-22: Table IV read and compared",
     verdict: "verified",
@@ -227,7 +227,7 @@ export const SOURCES: readonly Source[] = [
     publishedIn: "Journal of the Acoustical Society of America, vol. 68, no. 5, p. 1313 onward",
     link: "https://data-ww3.ifremer.fr/BIB/Hamilton_JASA1980.pdf",
     howGameUses: "Sound speed and density of mud and sand, which set how much sound bounces off the seafloor.",
-    changesForGameplay: "Game uses rounded values from a course reader (next table): mud 1,515 m/s and 1.50 g/cm³ vs Hamilton clayey silt 1,549 and 1.488 (lab, 23 °C); sand 1,725 and 1.95 vs fine sand 1,749 and 1.941. Differences 1-2%.",
+    changesForGameplay: "Game uses rounded values from a TU Delft course reader: mud 1,515 m/s and 1.50 g/cm³ vs Hamilton clayey silt 1,549 and 1.488 (lab, 23 °C); sand 1,725 and 1.95 vs fine sand 1,749 and 1.941. Differences 1-2%.",
     whereInCode: "src/world/boundaries.ts",
     checked: "2026-12-18, Table I compared",
     verdict: "verified",
@@ -283,7 +283,7 @@ export const SOURCES: readonly Source[] = [
     publishedIn: "ITU, Geneva",
     link: "https://www.itu.int/dms_pubrec/itu-r/rec/p/R-REC-P.526-16-202511-I!!PDF-E.pdf",
     howGameUses: "A little sound still bends over a ridge that blocks the straight line.",
-    changesForGameplay: "None to the formula: J(v) and v match eq. 26 and 31. It is a radio-wave formula applied to sound (same wave physics; see finding 9).",
+    changesForGameplay: "None to the formula: J(v) and v match eq. 26 and 31. It is a radio-wave formula applied to sound (same wave physics).",
     whereInCode: "src/world/propagation.ts (knifeEdgeLossDb)",
     checked: "2026-12-22: re-read: eq. 31 J(v) = 6.9 + 20 log10(√((v−0.1)²+1) + v − 0.1) for v > −0.78, and eq. 26 for v; code identical",
     verdict: "verified",
@@ -421,7 +421,7 @@ export const SOURCES: readonly Source[] = [
     publishedIn: "Journal of the Acoustical Society of America, vol. 131, no. 1, pp. 92-103",
     link: "https://doi.org/10.1121/1.3664100",
     howGameUses: "How loud container ships, bulk carriers and car carriers are compared with each other, and the ±2 dB spread within a type.",
-    changesForGameplay: "None. Table I: container ships about 185.5 dB at about 21 kn, bulk carriers 185.7 dB at 14 kn, vehicle carriers 180.3 dB at 16.5 kn, all match the code’s notes.",
+    changesForGameplay: "None. Table I: container ships about 185.5 dB at about 21 kn, bulk carriers 185.7 dB at 14 kn, vehicle carriers 180.3 dB at 16.5 kn, all match the game.",
     whereInCode: "src/world/vessel-classes.ts, hulls.ts",
     checked: "2026-12-22: re-read Table I: container ships 185.5 dB (6 ships, spread 1.5 dB), bulk carriers 185.7 (1.2), vehicle carriers 180.3 (1.7)",
     verdict: "verified",
@@ -499,7 +499,7 @@ export const SOURCES: readonly Source[] = [
     publishedIn: "National Academies Press, Washington DC; Table 2-3, p. 56",
     link: "https://nap.nationalacademies.org/catalog/10564/ocean-noise-and-marine-mammals",
     howGameUses: "Loudness of merchant ships (137 dB per Hz at 300 Hz, 84-122 m, 10-15 kn) and fishing boats (117 dB, 15-46 m, 7-10 kn). Table values come from the RANDI ship-noise model.",
-    changesForGameplay: "None to the measured numbers. The game adds them up over its 300-3,000 Hz band (+24 dB, arithmetic checked), then converts to 5 knots with the unsourced 50-dB rule (finding 2).",
+    changesForGameplay: "None to the measured numbers. The game adds them up over its 300-3,000 Hz band (+24 dB, arithmetic checked), then converts to 5 knots with the standard 60 dB per tenfold speed rule (MacGillivray and de Jong 2021).",
     whereInCode: "src/world/hulls.ts, vessel-classes.ts",
     checked: "2026-12-18, table values match",
     verdict: "verified",
@@ -748,7 +748,7 @@ export const SOURCES: readonly Source[] = [
     authors: ["Vote, R. M."],
     year: 1985,
     type: "paper",
-    publishedIn: "Journal of Naval Engineering, vol. 29, no. 2 (December 1985); open in the IMarEST digital library, no classification or release marking on the article",
+    publishedIn: "Journal of Naval Engineering, vol. 29, no. 2 (December 1985); open in the IMarEST digital library",
     link: "https://library.imarest.org/record/8813/files/v29b2p07a.pdf",
     howGameUses: "Quiet state: below propeller cavitation speed, machinery noise matters more than propeller noise, so ships run their quieter machinery. Tones give a contact away for classification, broadband hiss for detection.",
     changesForGameplay: "The 6 dB drop for the Type A submarine is assumed (no figure published).",
@@ -822,7 +822,7 @@ export const SOURCES: readonly Source[] = [
     link: "https://doi.org/10.1038/nmeth.1618",
     howGameUses:
       "RGB values of the Okabe & Ito colour set (e.g. orange 230, 159, 0; sky blue 86, 180, 233), the starting points of the High Contrast palette.",
-    changesForGameplay: "See okabe-ito-2008: lightened or darkened to reach 7:1.",
+    changesForGameplay: "See Okabe and Ito (2008): lightened or darkened to reach 7:1.",
     whereInCode: "src/ui/palettes.ts (High Contrast)",
     checked:
       "2026-12-22: table read from a copy of the column. Its yellow came out garbled in that copy; 240, 228, 66 (#F0E442) matches the R colour packages that carry this set.",

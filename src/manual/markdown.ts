@@ -46,11 +46,13 @@
  *                                 which lists every topic that has one.
  *                                 Allowed in any section.
  *     a line "[[sources]]"     -> the whole source list, one topic per
- *                                 source: full citation, address,
- *                                 what the game uses it for,
- *                                 any change made for gameplay, how it was
- *                                 checked, and buttons back to every topic
- *                                 that cites it; then "Not Sourced Yet".
+ *                                 source: full citation, address, what the
+ *                                 game uses it for, any change made for
+ *                                 gameplay, a one-line status (the verdict
+ *                                 only; the detailed checking notes live in
+ *                                 docs/sources-and-proofs.md), and buttons
+ *                                 back to every topic that cites it; then
+ *                                 "Not Sourced Yet".
  *   A Real Science topic that other topics point to gets a line of buttons
  *   back to them. All jumps are <button>s handled by
  *   src/game/manual-view.ts, never web links. An unknown source id or
@@ -289,7 +291,9 @@ function sourceTopic(s: Source, n: number, citedIn: Place[]): string {
     s.link ? `<p><b>Where to find it:</b> <span class="m-url">${escapeHtml(s.link)}</span></p>` : "",
     `<p><b>How the game uses it:</b> ${escapeHtml(s.howGameUses)}</p>`,
     s.changesForGameplay ? `<p><b>Changes made for gameplay:</b> ${escapeHtml(s.changesForGameplay)}</p>` : "",
-    `<p><b>Status:</b> ${VERDICT_TEXT[s.verdict]}${s.checked ? ` (${escapeHtml(s.checked)})` : ""}</p>`,
+    // One plain line: the checking notes (s.checked) are working notes for
+    // the project, kept in docs/sources-and-proofs.md, not shown to players.
+    `<p><b>Status:</b> ${VERDICT_TEXT[s.verdict]}</p>`,
     backButtons("Cited in", citedIn),
   ];
   return `<details class="m-topic m-src" id="m-src-${s.id}" data-n="${n}"><summary>${n}. ${escapeHtml(shortCitation(s))}</summary><div class="m-body">${rows.join("")}</div></details>`;

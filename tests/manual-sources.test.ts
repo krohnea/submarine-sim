@@ -147,3 +147,14 @@ test("a [?] mark on an unsourced claim jumps to Not Sourced Yet, which lists eve
   // Without marks there is no such topic.
   assert.doesNotMatch(manualToHtml(md.replaceAll("[?]", ""), [one]).html, /Not Sourced Yet/);
 });
+
+test("the Sources tab shows a one-line status, never the working notes", () => {
+  const md = ["## The Real Science", "### Sound", "**Sound.**", "- Fast.[^a-1]", "## Sources", "[[sources]]"].join("\n");
+  const one: Source = {
+    id: "a-1", title: "T", authors: [], type: "paper", howGameUses: "u", verdict: "weak",
+    checked: "2026-12-22: working note for the project",
+  };
+  const { html } = manualToHtml(md, [one]);
+  assert.match(html, /<p><b>Status:<\/b> A weaker source \(second-hand or unattributed\), to be replaced with a stronger one\.<\/p>/);
+  assert.doesNotMatch(html, /working note/);
+});
