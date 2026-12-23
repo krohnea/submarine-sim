@@ -2,7 +2,7 @@
  * Shared source list: every published source behind the game's numbers,
  * formulas and models, in one place.
  *
- * Built from the source audit (Sources tab of the "Sources and Proofs" doc).
+ * Built from the source audit (Sources part of docs/sources-and-proofs.md).
  * Each entry carries the same fields as the audit's per-source tables, so the
  * Manual's footnotes and its Sources tab read from one list.
  *

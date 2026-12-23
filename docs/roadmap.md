@@ -4,7 +4,7 @@ Dec 17, 2026
 
 _Snapshot of the project's working document, published with the code. Kept in step by hand, so the working copy may be newer._
 
-This is the one place that says what gets built when. Read it by milestone, M1 to M10. What each feature is lives in the [Design doc](design-doc.md); how the physics works and its sources live in [Physics and sources](physics-and-sources.md).
+This is the one place that says what gets built when. Read it by milestone, M1 to M10. What each feature is lives in the [Design doc](design-doc.md); how the physics works and its sources live in [Sources and Proofs](sources-and-proofs.md#physics).
 
 Inside every milestone, items are sorted into three groups (decided 2026-12-15):
 

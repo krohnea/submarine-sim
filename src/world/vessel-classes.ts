@@ -23,8 +23,8 @@
  *   (https://en.wikipedia.org/wiki/Silent_running_(submarine)).
  *
  * Sources for each class are listed in the class itself (`sources`, ids from
- * the shared list in src/sources/sources.ts) and in the Physics and
- * sources doc. Class names are fictional on purpose; the
+ * the shared list in src/sources/sources.ts) and in the Physics part of
+ * docs/sources-and-proofs.md. Class names are fictional on purpose; the
  * ship TYPES and their numbers are real.
  *
  * Sound levels: civilian levels are in our 300-3,000 Hz passive band and

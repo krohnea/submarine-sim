@@ -22,7 +22,7 @@
  *   every sounding is recorded in the world as a (small) loud sound that
  *   others could hear.
  *
- * Sources for the beam width (see also the Physics and sources doc):
+ * Sources for the beam width (see also docs/sources-and-proofs.md):
  *   - Navigation echo sounders use roughly 6 to 35 degrees: the Furuno
  *     FE-700 is 35 deg at 50 kHz and 6 deg at 200 kHz
  *     (https://www.instructionsmanuals.com/sites/default/files/2019-06/Furuno-FE700-en.pdf).

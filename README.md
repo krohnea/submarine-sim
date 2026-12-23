@@ -34,10 +34,11 @@ plain text, how to find the front page.
 
 **Read about it:** the [roadmap](docs/roadmap.md) (what gets built in each
 milestone, M1 to M10), the [design doc](docs/design-doc.md) (what each feature
-is), [physics and sources](docs/physics-and-sources.md) (the real-world science
-behind each feature, with sources), the [in-game Manual's text](src/manual/manual.md) (how to play, the real science, and how to run the
-submarine), the [shared source list](src/sources/sources.ts) (every published source the game relies on, how it is used and how well it was checked; the Manual's footnotes cite it by id) and the [sensor proof](docs/sensor-proof.md) (experiments showing
-the sensors read the real simulation, with screenshots).
+is), [Sources and Proofs](docs/sources-and-proofs.md) (experiments showing the
+sensors read the real simulation, with screenshots; the real-world science
+behind each feature; the audit of every source; and every automated test in
+plain language), the [in-game Manual's text](src/manual/manual.md) (how to play, the real science, and how to run the
+submarine) and the [shared source list](src/sources/sources.ts) (every published source the game relies on, how it is used and how well it was checked; the Manual's footnotes cite it by id).
 
 This repository holds:
 
@@ -213,7 +214,7 @@ tab is first opened; switching away turns the Audio bench's sound off. The
 build also writes `dist/proof-suite.txt` (the same file as plain text), and the
 front page offers both as downloads, saved as `proof-suite-v<version>`.
 
-The [sensor proof](docs/sensor-proof.md) document says, for each feature, how
+The [Sources and Proofs](docs/sources-and-proofs.md) document says, for each feature, how
 to check it yourself in these tabs, and explains every automated test in plain
 language. It is kept up to date with each build.
 

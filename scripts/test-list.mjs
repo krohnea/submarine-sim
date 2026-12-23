@@ -105,8 +105,8 @@ export function testListHtml(files) {
     `or a rule the physics must obey. The website only updates when every one passes, so this version ` +
     `passed all ${total}. This list is read from the test files (folder <code>tests/</code>) each time ` +
     `the game is built, so it is always complete.</p>` +
-    `<p>Each test is explained in plain language at the bottom of the proof document ` +
-    `(<code>docs/sensor-proof.md</code> in the repository).</p></div>` +
+    `<p>Each test is explained in plain language at the bottom of the Sources and Proofs document ` +
+    `(<code>docs/sources-and-proofs.md</code> in the repository).</p></div>` +
     groups.join("")
   );
 }
