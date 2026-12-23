@@ -10,8 +10,8 @@
  *      only heading, speed and depth with under keel, as numbers); tabs for passive sonar (waterfall), active sonar (scope),
  *      narrowband (LOFAR and DEMON, trained on the shaded listening sector
  *      or else the waterfall cursor), fathometer (with keel depth, chart
- *      depth and tide), a detailed chart, and the helm (compass, rudder
- *      dial, engine, depth and planes); and a small chart always on the
+ *      depth and tide), a detailed chart, the helm (compass, rudder
+ *      dial, engine, depth and planes) and the water probes; and a small chart always on the
  *      right. Only the open tab's displays are redrawn.
  *   3. Connects the controls: engine telegraph (speed), depth orders or
  *      manual diving planes, course orders or manual rudder, ping settings,
@@ -60,6 +60,7 @@
 import { DebriefView } from "./debrief-view.ts";
 import type { PingBand, PingBeam, PingPower } from "../sensors/active-sonar.ts";
 import { ACOUSTICS } from "../sensors/acoustics.ts";
+import type { ProbeKind } from "../sensors/water-probe.ts";
 import { DEMON_BINS, LOFAR_BINS, NARROWBAND } from "../sensors/narrowband.ts";
 import { echoTrace, listenScene } from "../sensors/sonar-audio-model.ts";
 import { paintCentredSlider, setCentredSlider } from "../ui/centred-slider.ts";
@@ -101,6 +102,7 @@ import { SettingsView } from "./settings-view.ts";
 import { DatabaseView } from "./contact-database.ts";
 import { ContactsView } from "./contacts-view.ts";
 import { PlotView } from "./plot-view.ts";
+import { WaterView, type WaterQuantity } from "./water-view.ts";
 import { finishArea, type ChartTool } from "./plot-marks.ts";
 import { ScopeView } from "./scope-view.ts";
 import { MAX_SECTOR_DEG, WaterfallView, sectorCentre, type ListeningSector } from "./waterfall-view.ts";
@@ -150,6 +152,7 @@ buildNarrowbandControls(byId("lofar-controls"), lofar, "LOFAR");
 buildNarrowbandControls(byId("demon-controls"), demon, "DEMON");
 const contactsView = new ContactsView(byId("contacts-list"), game);
 const plotView = new PlotView(byId<HTMLCanvasElement>("plot-canvas"), game);
+const waterView = new WaterView(byId<HTMLCanvasElement>("water-graph"), game);
 /** The Debrief (made the first time a mission ends). */
 let debrief: DebriefView | null = null;
 
@@ -187,6 +190,11 @@ function startMission(definition: MissionDefinition): void {
   chartBig.setGame(game);
   contactsView.game = game;
   plotView.game = game;
+  waterView.game = game;
+  waterView.shallow = false;
+  setText("layer-result", "");
+  byId("report-layer").hidden = !definition.layerGoal;
+  refreshWater();
   game.contacts.onChange = refreshContacts;
   pickContact(null);
   refreshChartTools();
@@ -328,6 +336,14 @@ function showDebrief(): void {
   const m = game.mission;
   const d = game.definition;
   const navError = Math.hypot(game.own.x - game.navigation.x, game.own.y - game.navigation.y);
+  const goal = d.layerGoal;
+  const layer = m.layerReports.find((r) => r.confirmed) ?? m.layerReports.at(-1);
+  const layerText = !goal
+    ? ""
+    : layer
+      ? `You put the layer at ${layer.depth} m; where ${layer.probe} fell it was really at ${layer.trueDepth} m ` +
+        `(within ${goal.toleranceMetres} m counts). `
+      : `You never reported the layer; it was at ${game.world.waterAt(game.own.x, game.own.y).sonicLayerDepth} m where you ended. `;
   const drift = `Your navigation estimate had drifted ${navError.toFixed(0)} m from your true position, because of the current.`;
   if (m.state === "gaveUp") {
     const target = m.targetPosition();
@@ -340,6 +356,7 @@ function showDebrief(): void {
         (nearest === null
           ? "You made no reports. "
           : `Your closest report was ${nearest.toFixed(0)} m away (within ${d.successRadiusMetres} m counts). `) +
+        layerText +
         drift,
     );
     showOverlay("debrief");
@@ -348,15 +365,16 @@ function showDebrief(): void {
     return;
   }
   setText("debrief-title", "Contact Found");
-  const found = m.reports.at(-1)!;
+  const found = m.reports.find((r) => r.found)!;
   const effort =
     d.target.kind === "wreck"
       ? `using ${game.pingCount} ping${game.pingCount === 1 ? "" : "s"}`
       : `using ${m.marks.length} bearing mark${m.marks.length === 1 ? "" : "s"}`;
   setText(
     "debrief-text",
-    `Found ${d.targetName} in ${clock(found.timeSeconds)} of mission time, on report ${m.reports.length}, ${effort}. ` +
+    `Found ${d.targetName} in ${clock(found.timeSeconds)} of mission time, on report ${m.reports.indexOf(found) + 1}, ${effort}. ` +
       `Your report was ${found.errorMetres.toFixed(0)} m from ${d.targetName} (within ${d.successRadiusMetres} m counts). ` +
+      layerText +
       drift,
   );
   showOverlay("debrief");
@@ -367,7 +385,7 @@ function showDebrief(): void {
 
 // ---- tabs: sensors, fathometer, chart, helm ---------------------------------------------
 
-const TABS = ["passive", "active", "narrowband", "fathometer", "chart", "plot", "helm"] as const;
+const TABS = ["passive", "active", "narrowband", "fathometer", "chart", "plot", "helm", "water"] as const;
 type TabName = (typeof TABS)[number];
 function showTab(which: TabName): void {
   for (const name of TABS) {
@@ -709,9 +727,11 @@ byId("clear-pin").addEventListener("click", clearPin);
 byId("report").addEventListener("click", () => {
   if (!chart.pin || game.mission.state !== "running") return;
   const result = game.mission.report(chart.pin.x, chart.pin.y);
-  if (result.found) {
+  if (game.mission.state !== "running") {
     setText("report-result", "Contact confirmed!");
     showDebrief();
+  } else if (result.found) {
+    setText("report-result", "Contact confirmed! Now report the layer's depth: launch a probe on the Water tab.");
   } else {
     setText(
       "report-result",
@@ -719,6 +739,101 @@ byId("report").addEventListener("click", () => {
     );
   }
 });
+
+// ---- water probes: the Water tab -----------------------------------------------------
+
+/** Pick a probe's reading for the graph. */
+function pickProbe(label: string | null): void {
+  waterView.selected = label;
+  refreshWater();
+}
+const launchButtons = [...document.querySelectorAll<HTMLButtonElement>("[data-probe]")];
+for (const b of launchButtons) {
+  b.addEventListener("click", () => {
+    const reading = game.launchProbe(b.dataset.probe as ProbeKind);
+    if (reading) pickProbe(reading.label);
+  });
+}
+for (const b of document.querySelectorAll<HTMLButtonElement>("[data-water]")) {
+  b.addEventListener("click", () => {
+    waterView.quantity = b.dataset.water as WaterQuantity;
+    refreshWater();
+  });
+}
+for (const b of document.querySelectorAll<HTMLButtonElement>("[data-water-depth]")) {
+  b.addEventListener("click", () => {
+    waterView.shallow = b.dataset.waterDepth === "shallow";
+    refreshWater();
+  });
+}
+const probePick = byId<HTMLSelectElement>("probe-pick");
+probePick.addEventListener("change", () => pickProbe(probePick.value || null));
+waterView.onMark = refreshWater;
+byId("report-layer").addEventListener("click", () => {
+  const reading = waterView.reading();
+  const depth = waterView.mark;
+  if (!reading || depth === null || game.mission.state !== "running") return;
+  const result = game.mission.reportLayer(reading, depth);
+  if (game.mission.state !== "running") return showDebrief();
+  setText(
+    "layer-result",
+    result.confirmed
+      ? `Layer confirmed at about ${depth} m. Now go below it and find ${game.definition.targetName}.`
+      : `${depth} m doesn't match the water. Look for the depth where the sound-speed line turns back.`,
+  );
+});
+
+/** Update the Water tab's words, buttons and probe list (the graph itself is drawn every frame). */
+function refreshWater(): void {
+  const { probes, navigation, world } = game;
+  const names: Record<ProbeKind, string> = { temperature: "Temperature", soundSpeed: "Sound-Speed" };
+  for (const b of launchButtons) {
+    const kind = b.dataset.probe as ProbeKind;
+    b.disabled = !probes.canLaunch(kind);
+    const text = `Launch ${names[kind]} Probe (${probes.stock[kind]} left)`;
+    if (b.textContent !== text) b.textContent = text;
+  }
+  for (const b of document.querySelectorAll<HTMLButtonElement>("[data-water]"))
+    b.setAttribute("aria-pressed", String(b.dataset.water === waterView.quantity));
+  for (const b of document.querySelectorAll<HTMLButtonElement>("[data-water-depth]"))
+    b.setAttribute("aria-pressed", String((b.dataset.waterDepth === "shallow") === waterView.shallow));
+  // Rebuild the list only when a probe was launched (or a new mission emptied it), so it can stay open.
+  if (probePick.dataset.count !== String(probes.readings.length)) {
+    probePick.dataset.count = String(probes.readings.length);
+    const options = probes.readings.map(
+      (r) => new Option(`${r.label}: ${names[r.kind]}, launched ${clock(r.launchedSeconds)}`, r.label),
+    );
+    probePick.replaceChildren(...(options.length ? options : [new Option("none yet", "")]));
+  }
+  probePick.value = waterView.selected ?? "";
+  const r = waterView.reading();
+  const reached = r ? r.samples.length - 1 : 0;
+  setText(
+    "probe-status",
+    !r
+      ? "no probe launched"
+      : r.phase === "rising"
+        ? "rising to the surface"
+        : r.phase === "falling"
+          ? `sinking, ${reached} m so far`
+          : r.endedBy === "seafloor"
+            ? `done: hit the seafloor at ${reached} m`
+            : `done: end of the wire at ${reached} m`,
+  );
+  // Old or far-off readings can be out of date: say how old and how far.
+  const minutes = r ? Math.floor((world.timeSeconds - r.launchedSeconds) / 60) : 0;
+  const km = r ? Math.hypot(navigation.x - r.estimatedX, navigation.y - r.estimatedY) / 1000 : 0;
+  setText("probe-age", r ? `${minutes} min ago, ${km.toFixed(1)} km away` : "-");
+  const mark = waterView.mark;
+  const above = mark === null ? 0 : mark - game.depthGauge.hullCentreDepth();
+  setText(
+    "layer-mark",
+    mark === null
+      ? "click the graph"
+      : `${mark} m (you are ${Math.abs(above).toFixed(0)} m ${above >= 0 ? "above" : "below"} it)`,
+  );
+  byId<HTMLButtonElement>("report-layer").disabled = mark === null || game.mission.layerFound;
+}
 
 // ---- active sonar: ping settings, ping, scope cursor ---------------------------------
 
@@ -918,6 +1033,7 @@ keyboard.registerCanvas(byId<HTMLCanvasElement>("lofar"), { press: (x) => lofar.
 keyboard.registerCanvas(byId<HTMLCanvasElement>("demon"), { press: (x) => demon.pressAt(x) });
 keyboard.registerCanvas(byId<HTMLCanvasElement>("chart"), { press: (x, y) => chart.pressAt(x, y) });
 keyboard.registerCanvas(byId<HTMLCanvasElement>("chart-big"), { press: (x, y) => chartBig.pressAt(x, y) });
+keyboard.registerCanvas(byId<HTMLCanvasElement>("water-graph"), { press: (_x, y) => waterView.pressAt(y) });
 keyboard.registerCanvas(byId<HTMLCanvasElement>("rudder-dial"), { press: (x, y) => rudderDial.pressAt(x, y) });
 keyboard.registerCanvas(byId<HTMLCanvasElement>("debrief-map"), {
   press: (x, y) => debrief?.describe(x, y),
@@ -1234,6 +1350,7 @@ function updateInstruments(): void {
   setCentredSlider(planesSlider, o.planesDeg ?? 0);
   if (!byId("side-contacts-view").hidden) contactsView.render();
   if (tabOpen("plot")) plotView.refresh();
+  if (tabOpen("water")) refreshWater();
 }
 
 // ---- main loop -----------------------------------------------------------------------
@@ -1255,6 +1372,7 @@ function frame(now: number): void {
   }
   if (tabOpen("fathometer")) fathometerView.draw();
   if (tabOpen("chart")) chartBig.draw();
+  if (tabOpen("water")) waterView.draw();
   if (tabOpen("helm")) {
     compass.draw();
     rudderDial.draw();

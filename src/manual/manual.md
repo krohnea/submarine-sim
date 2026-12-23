@@ -64,7 +64,7 @@ You command a submarine you can never see from outside. Everything you know come
 
 - **Top bar:** mission name, sound controls, the mission clock, pause and time speed, Briefing, Manual, Database and Missions.
 - **Ship's condition strip:** always in view, whatever tab is open. It shows how your ship is moving right now.
-- **Tabs:** Passive sonar, Active sonar, Narrowband, Fathometer, Chart, Plot and Helm. Only one is open at a time.
+- **Tabs:** Passive sonar, Active sonar, Narrowband, Fathometer, Chart, Plot, Helm and Water. Only one is open at a time.
 - **Side panel (right side):** always in view. Switch it between **Chart** (a small chart, so you can drive and plot at the same time) and **Contacts** (your contact log).
 - **On a phone:** the strip shrinks to heading, speed, depth and under keel, and the panels stack.
 
@@ -217,6 +217,20 @@ Why it works: [[science: LOFAR: Reading Machinery Tones]] [[science: DEMON: Read
 
 Why it works: [[science: Pressure and Depth]] [[science: Tides and Currents]]
 
+### Water Probes
+
+**Launch a probe to find out how deep the layer is, here and now.**
+
+- **Launch Temperature Probe** measures temperature down to 760 m and works out sound speed from it. **Launch Sound-Speed Probe** measures sound speed itself, down to 850 m, but you carry fewer. The buttons show how many are left.
+- The probe first floats up to the surface, then sinks and draws its line on the graph. That takes 2 to 3 minutes. Only one can be in the water at a time.
+- **Finding the layer:** depth runs down the side. From the surface the sound-speed line creeps to the right, then turns back sharply to the left. That turning point is the layer. **Top 200 m** gives a closer look.
+- **Click the graph** to put your layer mark there. The game never marks the layer for you. Under the graph you can see how far above or below your mark you are.
+- **Solid or dashed:** a solid line was **measured** by the probe. A dashed line was **calculated**: a temperature probe measures only temperature, so its sound speed is worked out from that. The key in the corner of the graph lists each probe.
+- Old probes stay on the graph as faint lines, and the chart shows where you launched each one (P1, P2...). **Taken** says how old and how far away the reading is: the layer changes with time and place.
+- If a probe hits the seafloor it stops there, which also tells you how deep the water is.
+
+Why it works: [[science: Water Probes and Sound Speed Profiles]] [[science: Layers in the Water]]
+
 ### The Chart and Reporting
 
 **The chart shows where you think you are, never where you really are.**
@@ -322,7 +336,7 @@ All the key sets work at once, so there's nothing to set up. Keep your left hand
 | Mark Bearing                        | T         | P          | Num 0      |                |
 | New Contact on the Sonar Cursor     | B         | N          | Num Enter  |                |
 | Next Display Tab                    | V         | /          | Num +      |                |
-| Display Tabs 1 to 7                 |           |            |            | 1 to 7         |
+| Display Tabs 1 to 8                 |           |            |            | 1 to 8         |
 | Pause / Carry On                    |           |            | Num .      | Space          |
 | Menu / Close a Window               |           |            | Num −      | Esc            |
 
@@ -401,12 +415,13 @@ Why it works: [[science: Where Ship Noise Comes From]] [[science: How Sound Bend
 
 **The layer changes what you can hear more than almost anything else.**
 
+- **Find it first.** Launch a water probe when you arrive, and again if you've travelled far or hours have passed. At least 100 m below the layer is a good place to listen for a deep contact.
 - Above the layer you hear surface ships and shallow contacts well.
 - Below it you're harder to hear from above, and you may hear deep contacts better.
 - **When a contact fades, first ask: did I change depth?** Crossing the layer changes what you can hear more than almost anything else.
 - A surface ship is always above the layer. If one fades while you stay on the same side, something else changed: its range, terrain in the way, or its own speed.
 
-Why it works: [[science: Layers in the Water]] [[science: How Sound Bends]]
+Why it works: [[science: Layers in the Water]] [[science: How Sound Bends]] [[science: Water Probes and Sound Speed Profiles]]
 
 ### Searching
 
@@ -562,7 +577,7 @@ The game simulates real ocean physics, simplified and sped up for play. This sec
 
 **Warmer, saltier or deeper water carries sound faster.**
 
-[[figure: sound-speed | Drawn live by the game (the same chart as its testing tools): temperature, salinity and sound speed against depth in the training missions' water. The dashed line is the layer depth; the dot is a sub at 60 m, just above it. Below the layer the temperature drops (the thermocline) and sound slows.]]
+[[figure: sound-speed | Drawn live by the game (the same chart as its testing tools): temperature, salinity and sound speed against depth in the water of Missions 1 and 2. The dashed line is the layer depth; the dot is a sub at 60 m, just above it. Below the layer the temperature drops (the thermocline) and sound slows.]]
 
 Sound speed in seawater depends on three things:[^dosits-speed-tutorial]
 
@@ -589,9 +604,21 @@ The game works out sound speed at every depth with the Mackenzie (1981) equation
 - **Thermocline:** below it, temperature drops quickly with depth.
 - **Deep water:** cold and nearly constant in temperature.
 - The bottom of the mixed layer is called **the layer** or **layer depth**. It changes with season, weather and place: deep and well mixed in winter, shallow with a strong thermocline after summer heating.[^stewart-ipo]
-- In both missions the mixed layer ends at about 60 m (a little deeper in the east, shallower in the west) and the thermocline at 180 m. The wind keeps stirring, so the mixed layer slowly deepens, by about 4 m an hour.
-- **Afternoon effect:** on sunny days the sun warms the top few metres. Warm water is faster, so near-surface sound bends down instead of staying trapped: the surface duct weakens in the afternoon and returns at night. Both missions start in the evening, after it has faded.[^urick-1983] **Differs from its source:** the game warms the top 15 m by 0.8 °C, while the source gives 1-2 °C in the top few metres, so the game's warming is milder and spread deeper.[^dosits-history-1930s]
-- A sensor called an expendable bathythermograph (XBT) measures the temperature profile so a crew knows where the layer is. **(not in the game yet)**
+- In the game the layer is a little deeper in the east of each area than in the west, and each mission has its own. The wind keeps stirring, so it slowly deepens, by about 4 m an hour. Measure it with a water probe (see Water Probes in How to Play).
+- **Afternoon effect:** on sunny days the sun warms the top few metres. Warm water is faster, so near-surface sound bends down instead of staying trapped: the surface duct weakens in the afternoon and returns at night. Every mission starts in the evening, after it has faded.[^urick-1983] **Differs from its source:** the game warms the top 15 m by 0.8 °C, while the source gives 1-2 °C in the top few metres, so the game's warming is milder and spread deeper.[^dosits-history-1930s]
+- A throwaway sensor called an expendable bathythermograph (XBT) measures the temperature profile, so a crew knows where the layer is. The next topic explains how.
+
+### Water Probes and Sound Speed Profiles
+
+**A probe falls at a known speed, so the time since it left the surface gives its depth.**
+
+- **From a submarine**, the probe leaves through the signal ejector. A float carries it to the surface and lets it go, and it sinks while sending its readings back along a thin wire.[^lockheed-ssxbt-2013]
+- **Temperature probe (XBT):** the submarine version measures temperature down to 760 m.[^lockheed-ssxbt-2013] Sound speed is then worked out from it, assuming ordinary saltiness (the game assumes 35 parts per thousand).
+- **Sound-speed probe (XSV):** measures the speed of sound itself. The submarine version reaches 850 m.[^lockheed-ssxbt-2013]
+- **Depth comes from a clock.** The probe has no depth sensor. The game uses the published formula: depth = 6.691 t − 0.00225 t², with t in seconds since it left the surface. That takes about 2 minutes to 760 m.[^hanawa-1994][^kizu-2011]
+- **Errors:** up to 0.1 °C, 0.25 m/s and 2% of depth.[^lockheed-xbt-xsv-2013] Each probe in the game gets its own small errors inside those limits, so two probes in the same water differ slightly. **Differs from its source:** independent tests quote 0.2 °C and at least 5 m of depth error, so real readings near the surface can be a little worse than the game's.[^kizu-2011]
+- **Our guesses:** the float rises at 3 m/s,[?] and the sound-speed probe falls just like the temperature probe.[?] No published figure was found for either.
+- Left out: the sound the launch makes, and wires that break early.
 
 ### How Sound Bends
 

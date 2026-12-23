@@ -4,14 +4,20 @@
  * Plain-language summary:
  *   Each mission says which map to load (a scenario), what the player is
  *   looking for (a vessel or a wreck), how close a report must be to count,
- *   and a few presentation details. Adding a mission means adding an entry
+ *   whether the player must also measure the water's layer first, and a few
+ *   presentation details. Adding a mission means adding an entry
  *   here and its briefing text in index.html.
  */
 
-import { CIRCLING_SUB_SCENARIO, TREASURE_HUNT_SCENARIO, type Scenario } from "../world/index.ts";
+import {
+  CIRCLING_SUB_SCENARIO,
+  LAYER_TRAINING_SCENARIO,
+  TREASURE_HUNT_SCENARIO,
+  type Scenario,
+} from "../world/index.ts";
 
 /** The missions on the menu. */
-export type MissionId = "treasure" | "circling";
+export type MissionId = "treasure" | "circling" | "layer";
 
 export interface MissionDefinition {
   /** A menu mission's id, or "bench" for the developer audio test bench (src/bench/). */
@@ -23,6 +29,12 @@ export interface MissionDefinition {
   target: { kind: "vessel" | "wreck"; id: string };
   /** A report within this distance of the target counts as found. */
   successRadiusMetres: number;
+  /**
+   * Set for missions where the player must also report the depth of the
+   * layer (from a water probe): how close counts, in metres. The mission
+   * ends when both the layer and the target are found, in either order.
+   */
+  layerGoal?: { toleranceMetres: number };
   /** Area marked on the chart as "search here" (map metres), if any. */
   searchArea?: { x0: number; y0: number; x1: number; y1: number };
   /** Which sonar screen is shown first. */
@@ -53,5 +65,17 @@ export const MISSIONS: Record<MissionId, MissionDefinition> = {
     successRadiusMetres: 1_000,
     startSonar: "passive",
     targetName: "the enemy",
+  },
+  layer: {
+    id: "layer",
+    number: 3,
+    title: "Below the Layer",
+    scenario: LAYER_TRAINING_SCENARIO,
+    target: { kind: "vessel", id: "enemy" },
+    successRadiusMetres: 1_000,
+    // A probe's own depth error is up to 2% (2 m here); the rest is for reading the graph.
+    layerGoal: { toleranceMetres: 15 },
+    startSonar: "passive",
+    targetName: "the submarine",
   },
 };

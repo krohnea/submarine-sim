@@ -32,7 +32,7 @@ The game, its look and its missions are original.
 
 **Decided: the first missions aim for about 15 minutes each.** Distances, speeds and time compression are tuned to fit.
 
-**Built for generation later (decided 2026-12-17).** Procedural maps stay in M8, but every environment system built before then is made ready for them. Water layers, seafloor materials, sea state, sea life and currents all read their values from the map’s data instead of being written into the code. That way the M8 generator can drive each of them without rebuilding it. Every new environment system also gets a view in the proofing suite, so it can be checked against the truth.
+**Built for generation later (decided 2026-12-17).** Procedural maps come as the last step of M5 (moved from M8 on 2026-12-23), and every environment system built before then is made ready for them. Water layers, seafloor materials, sea state, sea life and currents all read their values from the map’s data instead of being written into the code. That way the generator can drive each of them without rebuilding it. Every new environment system also gets a view in the proofing suite, so it can be checked against the truth.
 
 ### Core principle: many data streams, cross-checked
 
@@ -46,7 +46,7 @@ No single instrument tells the whole story. Each one answers part of the questio
 | Nautical chart | Known seafloor, depths and charted wrecks | Your true position, other subs, anything uncharted | Built |
 | Navigation instruments (compass, speed, depth, dead reckoning) | Your own heading, speed, depth and estimated position | How far currents have pushed you off | Built |
 | Narrowband display (LOFAR, DEMON) | What a contact is, from its machinery and propeller sounds | Where it is | Later |
-| XBT and sound speed profile | Where the layer is, and how sound will bend | Anything about contacts | Later |
+| Water probes and sound speed profile | Where the layer is, and how sound will bend | Anything about contacts | v0.5.0 |
 | Target motion analysis plot | A contact's range, course and speed, from bearings over time | Anything, until you've run at least two legs | Later |
 
 Example of a cross-check: a soft echo on the active scope lines up with a ridge on the chart, so it's probably rock. A sharp echo where the chart shows flat seafloor is worth a closer look: maybe the wreck.
@@ -103,7 +103,9 @@ Anything a player could notice and reason about gets modeled. Anything they coul
 
 **Fuller sound physics (M4, decided 2026-12-17).** Sound will follow bent paths through the water layers instead of straight lines. Paths that hit the seafloor lose energy by material (rock reflects well, mud poorly), and paths that hit the surface lose more in rough seas. Ridges block only the paths that really hit them. In deep water, sound comes back up in convergence zones tens of kilometres away. After a ping, reverberation (scatter from the bottom, the surface and sea life) can hide a real echo. Sources and the browser-cost plan are in [Sources and Proofs](sources-and-proofs.md#physics).
 
-**Measuring the water: XBT probe (M5).** The player can launch a small expendable probe (an XBT, or expendable bathythermograph) from a signal tube. The submarine version floats up to the surface, sends readings back along a thin wire, and measures water temperature as it sinks (to 760 m for the real one). The game turns that into a sound speed profile: a graph of sound speed by depth. It shows where the layer line is, so the player can decide to hide below it or listen across it.
+**Measuring the water: probes (M5, built in v0.5.0).** The player can launch a small expendable probe (an XBT, or expendable bathythermograph) from a signal tube. The submarine version floats up to the surface, sends readings back along a thin wire, and measures water temperature as it sinks (to 760 m for the real one). The game turns that into a sound speed profile: a graph of sound speed by depth. It shows where the layer line is, so the player can decide to hide below it or listen across it. Two kinds: temperature (4 aboard) and sound speed (2 aboard, measured directly, to 850 m). The graph is on the Water tab. The game never marks the layer: the player reads it off the bend and places their own mark. The chart shows where each probe was launched.
+
+**Mission 3, Below the Layer (M5, built in v0.5.0).** A training mission for the new tools. The player measures the layer (about 100 m there), reports it within 15 m, then dives below it to hear a submarine that is too faint from above, and reports its position within 1 km. The towed array joins it in the next step. Hand-built and fixed, like Missions 1 and 2.
 
 **Cavitation works both ways.** Your own sub cavitates if it goes too fast, especially when shallow (see Own noise). Other subs do too: a sudden wash of broad hissing noise on the display means a contact is sprinting near the surface, which can be heard from far away.
 
@@ -142,7 +144,7 @@ In plain words: the broadband waterfall says **where** a sound is coming from; t
 
 **Decided: players can hear sonar.** It arrives with M3 (narrowband and stealth). Most sound is generated live from the simulation, with recordings only for natural sounds like whales and ice. Details are under "Listening by ear" in [Sources and Proofs](sources-and-proofs.md#physics).
 
-**Neutral traffic (M3).** Fishing boats, merchant ships and tankers fill the sonar picture. They're harmless, but they hide the real threats, and they can hide you too. The player sorts them out by their tones, propeller beat and movement. A busy shipping lane makes the escort hunt in Mission 3 much harder.
+**Neutral traffic (M3).** Fishing boats, merchant ships and tankers fill the sonar picture. They're harmless, but they hide the real threats, and they can hide you too. The player sorts them out by their tones, propeller beat and movement. A busy shipping lane makes the escort hunt in Mission 4 much harder.
 
 ## Contacts and target motion analysis (M4)
 
@@ -208,7 +210,7 @@ Optional for the first prototype, planned for later: propeller RPM, prop pitch (
 
 ## Weapons (M6)
 
-Torpedoes are steered by a wire after launch, then home on their own using a search depth and pattern the player sets. A fire control panel turns the player’s target solution into torpedo orders. Mission 3 (hunt a surface ship guarded by an enemy sub) is the first mission that fights back. Depth charges appear only in historical scenarios. The right-side panel can switch from the mini chart to a combat helm.
+Torpedoes are steered by a wire after launch, then home on their own using a search depth and pattern the player sets. A fire control panel turns the player’s target solution into torpedo orders. Mission 4 (hunt a surface ship guarded by an enemy sub; called Mission 3 before 2026-12-23) is the first mission that fights back. Depth charges appear only in historical scenarios. The right-side panel can switch from the mini chart to a combat helm.
 
 ## Threats from above (M7)
 
@@ -271,13 +273,13 @@ An enemy sub drives a steady circle somewhere in the area, making constant noise
 
 **Full version: the stealth and passive sonar mission.** In the finished game this becomes the second training mission. Active sonar is off-limits, because a ping would alert the target. The enemy listens too: if your noise rises above what it can hear (too fast, cavitating, sudden sounds), it detects you, breaks its circle and slips away. The player learns to track by listening alone, close in slowly and quietly, and use the waterfall display to judge the target's movement.
 
-**Decided: Mission 2 stays a training mission.** Threats that fight back start in Mission 3.
+**Decided: Mission 2 stays a training mission.** Threats that fight back start in Mission 4 (Mission 3 is the layer training mission).
 
-## Map editor and generated maps (M8)
+## Map editor (M8) and generated maps (M5)
 
 Players can build their own maps in a browser editor, like a simple paint program for the ocean: paint the seafloor or import real seafloor data, choose the water profile, draw ice, set currents, place wrecks and vessels, decide what the chart hides, and set up the mission. A reveal button lets creators test the true world before playing blind. Each map is one shareable file. Full details are in [Sources and Proofs](sources-and-proofs.md#physics).
 
-**Procedurally generated maps (M8, decided 2026-12-15).** The game can also build a fresh map from a random seed. It combines real seafloor features (shelf, slope, ridges, seamounts, canyons, plains) sized from published survey data, and varies the water layers inside realistic ranges. The player's chart is made from sparse simulated soundings, so it's imperfect like a real one. The same seed always gives the same map. Fairness checks make sure objectives are reachable and missions fit about 15 minutes. All of it runs offline.
+**Procedurally generated maps (M5, decided 2026-12-15; moved from M8 on 2026-12-23).** The game can also build a fresh map from a random seed. It combines real seafloor features (shelf, slope, ridges, seamounts, canyons, plains) sized from published survey data, and varies the water layers inside realistic ranges. The player's chart is made from sparse simulated soundings, so it's imperfect like a real one. The same seed always gives the same map. Fairness checks make sure objectives are reachable and missions fit about 15 minutes. All of it runs offline.
 
 **Seeds (decided 2026-12-17).** A seed is a number that the generator turns into a world. The same seed always makes the same world.
 
@@ -328,7 +330,7 @@ Multiplayer is not in the prototype, but one early choice keeps the door open: t
 
 With the recommended option, you'll play each new version by opening a web page. The code will be kept in a private GitHub repository (an online folder that tracks every change, so nothing is lost and any step can be undone).
 
-### Mission 3 idea: Hunt an escorted surface ship
+### Mission 4 idea: Hunt an escorted surface ship
 
 The first mission where the enemy fights back. Find and track a surface ship protected by an escorting enemy sub. The ship is loud and easy to hear; the escort is quiet and listening for you. The player has to stay hidden from the escort while closing on the ship, using the layer, terrain and slow speed. This opens the door to surface vessels and their anti-submarine weapons. Real-world details are in [Sources and Proofs](sources-and-proofs.md#physics).
 

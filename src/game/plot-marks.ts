@@ -14,10 +14,13 @@
  *       sound to come back to
  *     - a SEARCH AREA: a shape the player draws from the brief and works
  *       through
+ *   Water probes are marked too (P1, P2...), by the game: a small diamond
+ *   where you thought you were when you launched each one.
  *   Marks are kept only in the open tab (never saved) and carry over into
  *   the Debrief at the end of the mission.
  */
 
+import type { ProbeReading } from "../sensors/water-probe.ts";
 import { rgba, ui } from "../ui/theme.ts";
 
 export type PlotMarkKind = "fix" | "dr" | "ep" | "object";
@@ -141,6 +144,30 @@ export function finishArea(state: PlotState): boolean {
   if (!d || d.points.length < 3) return false;
   state.areas.push(d);
   return true;
+}
+
+/** Draw a small diamond where each water probe was launched (your estimated position), with its label. */
+export function drawProbeMarks(
+  ctx: CanvasRenderingContext2D,
+  probes: readonly ProbeReading[],
+  toScreen: (x: number, y: number) => [number, number],
+): void {
+  ctx.save();
+  ctx.strokeStyle = ctx.fillStyle = rgba(ui.teal, 0.95);
+  ctx.lineWidth = 1.5;
+  ctx.font = "11px 'IBM Plex Sans', system-ui, sans-serif";
+  for (const p of probes) {
+    const [sx, sy] = toScreen(p.estimatedX, p.estimatedY);
+    ctx.beginPath();
+    ctx.moveTo(sx, sy - 5);
+    ctx.lineTo(sx + 5, sy);
+    ctx.lineTo(sx, sy + 5);
+    ctx.lineTo(sx - 5, sy);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.fillText(p.label, sx + 8, sy + 12);
+  }
+  ctx.restore();
 }
 
 /**

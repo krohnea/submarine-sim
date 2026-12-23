@@ -17,6 +17,7 @@
  *       puts the contact now, with a short line for its course and speed
  *       (dotted while the solution is weak, solid once it is good)
  *     - your hand-plotted marks and search areas (plot-marks.ts)
+ *     - where you launched each water probe (P1, P2...)
  *   Clicking the chart does what the chosen chart tool says: move the
  *   report pin (the default), plot a mark, add a search-area corner, move
  *   or erase a mark.
@@ -34,7 +35,7 @@ import { trackCanvasSize, type SizedCanvas } from "../ui/canvas.ts";
 import { onThemeChange, rgba, ui } from "../ui/theme.ts";
 import { fitScore, legCount, ownAt, solutionPosition, type Contact } from "./contacts.ts";
 import type { Game } from "./game.ts";
-import { applyTool, drawPlotMarks, emptyPlotState, type PlotState } from "./plot-marks.ts";
+import { applyTool, drawPlotMarks, drawProbeMarks, emptyPlotState, type PlotState } from "./plot-marks.ts";
 
 const LINE_LENGTH_METRES = 40_000;
 
@@ -230,6 +231,8 @@ export class ChartView {
 
     // Hand-plotted marks and search areas.
     drawPlotMarks(ctx, this.marks.plot, (x, y) => this.toScreen(x, y), this.detailed);
+
+    drawProbeMarks(ctx, this.game.probes.readings, (x, y) => this.toScreen(x, y));
 
     // Contacts from the contact log.
     for (const c of this.game.contacts.contacts) this.drawContact(c);

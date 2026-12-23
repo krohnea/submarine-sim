@@ -155,6 +155,13 @@ const SUITE_TOOLS = [
     template: "src/sounder/index.html",
   },
   {
+    id: "water-probes",
+    label: "Water probes",
+    blurb: "Launch the game's water probe anywhere: what it reports against the true water and the true layer depth.",
+    entry: "src/probes/main.ts",
+    template: "src/probes/index.html",
+  },
+  {
     id: "manual",
     label: "Manual",
     blurb: "The game's full Manual, the same as in the game: how to play, the real science, and its sources.",

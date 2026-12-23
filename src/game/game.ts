@@ -5,7 +5,7 @@
  * Plain-language summary:
  *   Bundles together the world (the hidden truth) for the chosen mission,
  *   your sensors (passive sonar, active sonar, narrowband, fathometer, the
- *   pressure depth gauge), your dead
+ *   pressure depth gauge, the water probes), your dead
  *   reckoning navigation, the mission score, and the recent sensor history
  *   the screens show. Starting a new game builds a fresh one of these.
  *
@@ -17,6 +17,7 @@
  *     - takes a passive sonar sweep every 2 simulated seconds, and at the
  *       same moment a narrowband line on the trained bearing or sector, if any
  *     - takes a fathometer sounding every 2 seconds, if switched on
+ *     - moves on the water probe, if one is in the water
  *     - sends an active ping when asked, or automatically if auto-ping is on
  *       (every autoPingIntervalSeconds, never more often than once per
  *       2 real seconds, and never before the last echoes are back)
@@ -29,6 +30,7 @@ import { DepthGauge } from "../sensors/depth-gauge.ts";
 import { DeadReckoning } from "../sensors/navigation.ts";
 import { NarrowbandSonar, type NarrowbandLine } from "../sensors/narrowband.ts";
 import { PassiveSonar, type SonarSweep } from "../sensors/passive-sonar.ts";
+import { WaterProbes, type ProbeKind, type ProbeReading } from "../sensors/water-probe.ts";
 import { World, type Vessel } from "../world/index.ts";
 import { ContactLog } from "./contacts.ts";
 import { Mission } from "./mission.ts";
@@ -55,6 +57,8 @@ export class Game {
   /** The pressure depth gauge: what the crew reads as "depth". */
   readonly depthGauge: DepthGauge;
   readonly narrowband: NarrowbandSonar;
+  /** The expendable water probes aboard and what they have measured. */
+  readonly probes: WaterProbes;
   /** Newest narrowband line first; cleared whenever the trained bearing changes. */
   readonly narrowbandLines: NarrowbandLine[] = [];
   /** Called whenever a new narrowband line is added (the narrowband displays listen for this). */
@@ -113,6 +117,7 @@ export class Game {
     this.fathometer = new Fathometer(this.world, "player");
     this.depthGauge = new DepthGauge(this.world, this.own);
     this.narrowband = new NarrowbandSonar(this.world, this.own, this.sonar, random);
+    this.probes = new WaterProbes(this.world, this.own, random);
     // The mission starts with an accurate position fix, as if just surveyed.
     this.navigation = new DeadReckoning({ x: this.own.x, y: this.own.y }, this.world.terrain.sizeMetres);
     this.mission = new Mission(this.world, definition);
@@ -157,6 +162,11 @@ export class Game {
     this.pingRequested = true;
   }
 
+  /** Launch a water probe from here (null if none is left, or one is still in the water). */
+  launchProbe(kind: ProbeKind): ProbeReading | null {
+    return this.probes.launch(kind, this.navigation);
+  }
+
   /** True while echoes from the last ping are still coming in. */
   get listening(): boolean {
     const last = this.pings[0];
@@ -165,6 +175,7 @@ export class Game {
 
   private tick(dt: number): void {
     this.navigation.update(dt, this.own);
+    this.probes.update(dt);
 
     this.sinceSweep += dt;
     if (this.sinceSweep >= SWEEP_INTERVAL_SECONDS - 1e-9) {

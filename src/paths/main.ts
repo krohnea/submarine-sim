@@ -24,6 +24,8 @@
 
 import {
   CIRCLING_SUB_SCENARIO,
+  LAYER_TRAINING_SCENARIO,
+  type Scenario,
   DEEP_TEST_DEPTH,
   PROPAGATION,
   SeaSurface,
@@ -63,7 +65,8 @@ const worlds = new Map<string, World>();
 function worldFor(map: string): World {
   let w = worlds.get(map);
   if (!w) {
-    w = new World(map === "treasure" ? TREASURE_HUNT_SCENARIO : CIRCLING_SUB_SCENARIO);
+    const scenarios: Record<string, Scenario> = { treasure: TREASURE_HUNT_SCENARIO, layer: LAYER_TRAINING_SCENARIO };
+    w = new World(scenarios[map] ?? CIRCLING_SUB_SCENARIO);
     worlds.set(map, w);
   }
   return w;
@@ -132,7 +135,7 @@ function buildScene(): Scene {
   let source: Position;
   let far: Position;
   let marker: Scene["marker"] = null;
-  const useEnemy = lineSelect.value === "enemy" && map === "circling";
+  const useEnemy = lineSelect.value === "enemy" && (map === "circling" || map === "layer");
   if (useEnemy) {
     const enemy = world.getVessel("enemy");
     source = { x: enemy.x, y: enemy.y, depth: sourceDepthWanted };
@@ -302,7 +305,7 @@ function showValues() {
   const sea = new SeaSurface(Number(seaInput.value));
   $("sea-value").textContent = `${sea.seaState} (${sea.description}, waves ${sea.waveHeightM} m)`;
   const deep = mapSelect.value === "deep";
-  const custom = lineSelect.value === "custom" || mapSelect.value !== "circling";
+  const custom = lineSelect.value === "custom" || !["circling", "layer"].includes(mapSelect.value);
   lineSelect.disabled = deep;
   bearingInput.disabled = deep || !custom;
   lengthInput.disabled = deep || !custom;

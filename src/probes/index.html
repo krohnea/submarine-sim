@@ -1,0 +1,181 @@
+<!doctype html>
+<!--
+  index.html — page layout for the "Water probes" tool of the Proofing and
+  testing suite.
+
+  Plain-language summary:
+    Launches one of the game's water probes at a chosen map, place and time
+    and draws its reading over the true water there, with the errors in
+    numbers. This file only describes WHERE things go and how they look;
+    behaviour is in main.ts next to it. The build pastes the code in at
+    APP_SCRIPT.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Water probes</title>
+    <!-- FONT_FACE: the build puts nothing here (lite). No web fonts are fetched. -->
+    <style>
+      /*
+  VOICE: a calm engineering instrument; exact numbers, little decoration.
+  IDEA: the same graph a crew reads, with the hidden truth drawn on top.
+  COLOUR: teal = what the probe reported; white dashes = the true water; lime = the true layer.
+  LAYOUT: controls on top, one graph with its numbers beside it (below it when narrow).
+*/
+      :root {
+        color-scheme: dark;
+        --bg: #0b1a1e;
+        --panel: #10252b;
+        --line: rgba(230, 238, 240, 0.12);
+        --ink: #e6eef0;
+        --muted: #8fa6ad;
+        --teal: #5fd4c4;
+        --lime: #c8e66f;
+        --coral: #ff8a7a;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          14px/1.45 "IBM Plex Sans",
+          system-ui,
+          "Segoe UI",
+          Roboto,
+          "Helvetica Neue",
+          Arial,
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: end;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 17px;
+        margin: 0 12px 0 0;
+      }
+      label {
+        display: flex;
+        flex-direction: column;
+        font-size: 12px;
+        color: var(--muted);
+        gap: 2px;
+      }
+      select,
+      button,
+      input {
+        font: inherit;
+        color: var(--ink);
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        min-height: 34px;
+        padding: 0 8px;
+      }
+      .views {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        gap: 12px;
+        padding: 0 12px 12px;
+      }
+      .views figure {
+        margin: 0;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 8px;
+      }
+      .views figcaption {
+        color: var(--muted);
+        font-size: 12px;
+        margin-bottom: 4px;
+      }
+      canvas {
+        width: 100%;
+        aspect-ratio: 4 / 3;
+        display: block;
+      }
+      table {
+        border-collapse: collapse;
+        margin: 0 12px 12px;
+        font-size: 13px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 2px 12px 2px 0;
+      }
+      th {
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .note {
+        padding: 0 12px 8px;
+        color: var(--muted);
+        font-size: 12px;
+        margin: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Water Probes</h1>
+      <label
+        >Map
+        <select id="map">
+          <option value="layer">Mission 3: below the layer</option>
+          <option value="treasure">Mission 1: treasure hunt</option>
+          <option value="circling">Mission 2: circling sub</option>
+        </select>
+      </label>
+      <label
+        >Probe
+        <select id="kind">
+          <option value="temperature">temperature (to 760 m)</option>
+          <option value="soundSpeed">sound speed (to 850 m)</option>
+        </select>
+      </label>
+      <label
+        >Show
+        <select id="show">
+          <option value="soundSpeed">sound speed</option>
+          <option value="temperature">temperature</option>
+        </select>
+      </label>
+      <label>East (m) <input id="x" type="number" min="0" max="24000" step="500" style="width: 100px" /></label>
+      <label>North (m) <input id="y" type="number" min="0" max="24000" step="500" style="width: 100px" /></label>
+      <label
+        >Mission time (minutes)
+        <input id="minutes" type="number" min="0" max="1440" step="30" value="0" style="width: 90px"
+      /></label>
+      <label>Launch depth (m) <input id="depth" type="number" min="0" max="400" step="10" style="width: 90px" /></label>
+      <button type="button" id="another">Launch Another</button>
+    </header>
+    <p class="note">
+      The probe reads the simulated water where it falls, then adds the small errors real probes have
+      (src/sensors/water-probe.ts). Move east or let hours pass and the true layer changes: the probe follows it.
+    </p>
+    <div class="views">
+      <figure>
+        <figcaption>What the probe reported (teal), the true water (white dashes) and the true layer (lime)</figcaption>
+        <canvas id="graph" width="880" height="660"></canvas>
+      </figure>
+      <figure>
+        <figcaption>In numbers</figcaption>
+        <table>
+          <tbody id="numbers"></tbody>
+        </table>
+      </figure>
+    </div>
+    <!-- APP_SCRIPT -->
+  </body>
+</html>

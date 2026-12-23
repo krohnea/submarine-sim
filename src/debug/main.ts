@@ -3,7 +3,7 @@
  *
  * Plain-language summary:
  *   1. Builds the hidden world of the chosen mission's map (Mission 2, the
- *      circling sub, unless you pick Mission 1 in the Map menu).
+ *      circling sub, unless you pick another in the Map menu).
  *   2. Connects the views (map, cross-section, water charts, readouts).
  *   3. Connects the developer controls: map choice, time speed, restart, and a simple
  *      helm for your sub (heading, speed, depth sliders, or click the map).
@@ -19,6 +19,7 @@
 
 import {
   CIRCLING_SUB_SCENARIO,
+  LAYER_TRAINING_SCENARIO,
   TREASURE_HUNT_SCENARIO,
   World,
   bearingTo,
@@ -37,7 +38,11 @@ const byId = <T extends HTMLElement>(id: string) => {
 };
 
 /** The maps the Map menu can show, by its option values. */
-const MAPS: Record<string, Scenario> = { treasure: TREASURE_HUNT_SCENARIO, circling: CIRCLING_SUB_SCENARIO };
+const MAPS: Record<string, Scenario> = {
+  treasure: TREASURE_HUNT_SCENARIO,
+  circling: CIRCLING_SUB_SCENARIO,
+  layer: LAYER_TRAINING_SCENARIO,
+};
 const mapPicker = byId<HTMLSelectElement>("scenario");
 const chosenMap = () => MAPS[mapPicker.value] ?? CIRCLING_SUB_SCENARIO;
 

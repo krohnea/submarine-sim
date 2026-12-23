@@ -8,10 +8,11 @@
  *   another scenario object with different numbers. Every value here is in
  *   the units described in units.ts (metres, seconds, compass degrees).
  *
- * Both maps also carry civilian traffic: a bulk carrier on a shipping lane
+ * The first two maps also carry civilian traffic: a bulk carrier on a shipping lane
  * across the south of the area and two fishing boats working their own
  * patches; Mission 1 adds a container ship on the lane and Mission 2 a
- * twin-screw ferry on a crossing to the west. They are harmless, but they
+ * twin-screw ferry on a crossing to the west. Mission 3 (the layer training
+ * mission) is a quieter patch of sea of its own. They are harmless, but they
  * fill the sonar picture, as real traffic does. Every vessel names its class
  * (vessel-classes.ts) and the world builds a slightly different ship from
  * the class's ranges, seeded by the scenario seed.
@@ -231,6 +232,11 @@ export interface Scenario {
    * for typical open-ocean values (DEFAULT_SCATTERING).
    */
   scattering?: ScatteringSpec;
+  /**
+   * Optional: how many water probes the player's sub carries (see
+   * src/sensors/water-probe.ts). Leave out for the usual load.
+   */
+  probes?: { temperature: number; soundSpeed: number };
   vessels: VesselSpec[];
 }
 
@@ -445,5 +451,55 @@ export const TREASURE_HUNT_SCENARIO: Scenario = {
     routeShip(CONTAINER_SHIP_CLASS, "container", "Container ship", SHIPPING_LANE_WESTBOUND, 12_000, 20),
     fishingBoat("fishing-1", "Fishing boat 1", 7_500, 16_500, 1_500, 303),
     fishingBoat("fishing-2", "Fishing boat 2", 16_000, 19_000, 2_000, 404),
+  ],
+};
+
+/**
+ * Mission 3 map ("Below the Layer"): a training patch of its own, with a
+ * deeper layer than Missions 1 and 2, so the player has to measure it.
+ * You start 50 m deep, inside the surface duct. A sub patrols a small circle
+ * (small, so two bearings a while apart still cross close to it)
+ * about 7.5 km away at 280 m, well below the layer: from the start its sound
+ * is a few dB too faint to see, and from below the layer it is about 10 dB
+ * louder and clear. That comes only from where everything is placed and how
+ * fast it moves (tests/water-probe.test.ts checks it); the sound rules and
+ * the sonar are the same as everywhere else.
+ */
+export const LAYER_TRAINING_SCENARIO: Scenario = {
+  ...CIRCLING_SUB_SCENARIO,
+  name: "Mission 3: Below the Layer",
+  seed: 5150,
+  baseDepthWest: 420,
+  baseDepthEast: 620,
+  ridges: [{ start: { x: 0, y: 3_000 }, end: { x: 7_000, y: 24_000 }, crestDepth: 220, halfWidth: 900 }],
+  seamounts: [{ x: 20_000, y: 19_000, summitDepth: 150, radius: 1_500 }],
+  canyons: [],
+  water: {
+    ...CIRCLING_SUB_SCENARIO.water,
+    surfaceTemperature: 15,
+    // Stirred deeper than in Missions 1 and 2 (about 60 m there).
+    mixedLayerDepth: 100,
+    thermoclineBottomDepth: 220,
+  },
+  vessels: [
+    {
+      ...CIRCLING_SUB_SCENARIO.vessels[0],
+      x: 10_000,
+      y: 9_500,
+      depth: 50,
+      headingDeg: 0,
+      speedKnots: 4,
+    },
+    {
+      ...CIRCLING_SUB_SCENARIO.vessels[1],
+      x: 13_500,
+      y: 16_500,
+      depth: 280,
+      speedKnots: 5,
+      controller: { kind: "circle", centerX: 13_500, centerY: 16_000, radius: 500, clockwise: true },
+    },
+    // One ship leaving to the east, and one fishing boat to the west: enough to practise telling them apart.
+    merchantShip("merchant", "Merchant ship", 36_000, 12),
+    fishingBoat("fishing-1", "Fishing boat 1", 3_500, 17_000, 1_500, 505),
   ],
 };

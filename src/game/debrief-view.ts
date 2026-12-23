@@ -8,7 +8,7 @@
  *     - Your chart: what you had to work with. The charted seafloor (with its
  *       gaps), where you THOUGHT you were (dead reckoning), your bearing
  *       lines, your contacts' bearings and solutions, your plotting marks,
- *       search areas and reports.
+ *       search areas, water probes and reports.
  *     - True map: the real seafloor (optionally coloured by bottom type),
  *       rocks your chart didn't show, wrecks, and every vessel's real track.
  *       Your own marks and dead-reckoning track are drawn on top, fainter,
@@ -29,7 +29,7 @@ import { renderBathymetry } from "../ui/bathymetry.ts";
 import { BOTTOM_COLORS } from "../ui/palette.ts";
 import { onThemeChange, rgba, sideRgb, ui } from "../ui/theme.ts";
 import { drawScaleAndNorth, drawUnchartedRocks, drawVesselMarker, drawWrecks } from "../ui/map-layers.ts";
-import { drawPlotMarks, type PlotState } from "./plot-marks.ts";
+import { drawPlotMarks, drawProbeMarks, type PlotState } from "./plot-marks.ts";
 import { solutionPosition, type Contact } from "./contacts.ts";
 import { identifyContacts, positionAt, trackUpTo, trueTrack, type ContactTruth, type RecordedTrack } from "./replay.ts";
 import type { Game } from "./game.ts";
@@ -349,6 +349,12 @@ export class DebriefView {
       };
       drawPlotMarks(ctx, visible, (x, y) => this.toScreen({ x, y }), true);
     }
+
+    drawProbeMarks(
+      ctx,
+      game.probes.readings.filter((p) => p.launchedSeconds <= t),
+      (x, y) => this.toScreen({ x, y }),
+    );
 
     // Contacts: latest bearing heard by time t, and the solution (if one was set by then).
     for (const c of game.contacts.contacts) this.drawContactPlot(c, t, line);

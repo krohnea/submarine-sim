@@ -2,14 +2,14 @@
 
 _Snapshot of the project's working document, published with the code. Kept in step by hand, so the working copy may be newer._
 
-The game’s sensors read a simulated ocean built on real physics. This doc holds the measured proofs, the science behind them, every source, and every test, as of v0.4.17.
+The game’s sensors read a simulated ocean built on real physics. This doc holds the measured proofs, the science behind them, every source, and every test, as of v0.5.0.
 
 | Part | What it answers |
 | --- | --- |
-| [Proofs](#proofs) | Does the game really do it? 46 numbered proofs with measured numbers and steps to check them yourself |
+| [Proofs](#proofs) | Does the game really do it? 47 numbered proofs with measured numbers and steps to check them yourself |
 | [Physics](#physics) | What is the real science, how does the game simulate it, and what is simplified? Includes features not built yet |
 | [Sources](#sources) | Where does each number come from, how well was it checked, and what was tuned for gameplay? |
-| [Tests](#tests) | What does each of the 190 automated tests check, in plain words? |
+| [Tests](#tests) | What does each of the 202 automated tests check, in plain words? |
 
 ### Find a topic
 
@@ -90,6 +90,8 @@ Yes. Every sensor in the game takes its readings from the hidden simulated ocean
 **Update, 23 Dec 2026 (v0.4.15, Settings window and sonar display polarity):** all **190 of 190** automated tests pass, 4 of them new (tests 100 to 103; later tests renumbered). A Settings window gathers mode, palette, the new Sonar Polarity (Bright or Dark Signals), the keyboard switches and sound (proof 45).
 
 **Update, 23 Dec 2026 (v0.4.17, Manual only):** all **190 of 190** automated tests pass: 1 new (test 68) and 1 removed (the automatic source link check; sources are now checked by hand). Later tests renumbered. The Manual's Sources tab now gives each source a one-line status; the detailed checking notes stay here, in the Sources part under Checking notes (proof 46). A few source entries were reworded to drop project-internal references. Game behaviour unchanged.
+
+**Update, 23 Dec 2026 (v0.5.0, water probes and Mission 3):** all **202 of 202** automated tests pass, 12 of them new (tests 169 to 180; later tests renumbered). The player can launch probes that measure the water, and a new training mission teaches finding the layer and listening below it. Missions 1 and 2 behave exactly as before (proof 47).
 
 ### How the game is built
 
@@ -951,6 +953,35 @@ Each source in the Manual's **Sources** tab ends with one plain line: **Status:*
 
 **Check it yourself:** open the Manual (in the game or the suite's Manual tab), go to **Sources**, and open any source: its last line before **Cited in** is a single Status sentence.
 
+#### 47. Water probes, and Mission 3 (v0.5.0)
+
+The **Water** tab (key 8) launches two kinds of probe. A float takes the probe up to the surface; then it sinks and draws the water on a graph, about 2 minutes to 760 m. The probe reads the hidden water where and when it was launched and adds its own small error, inside the limits the maker gives: 0.1 °C, 0.25 m/s and 2% of depth. The game never marks the layer; the player reads it off the bend. A solid line was measured; a dashed line was calculated (a temperature probe’s sound speed).
+
+**The probe follows the real water** (measured 23 Dec 2026, tests 170 to 173): over five different probes every temperature reading stays inside those limits at every depth; the layer read off the graph is within 5 m of the true layer in the west, in the east (more than 10 m deeper there) and 4 hours later.
+
+**Mission 3 teaches what it says.** The submarine's sound compared with what the sonar needs (0 dB is just visible), from the starting place, averaged over 10 minutes:
+
+| Your depth | Submarine on the waterfall |
+| --- | --- |
+| 50 m, above the layer (100 m) | -2.9 dB: too faint |
+| 250 m, below the layer | +8.6 dB: clear |
+
+Nothing in the physics or the sonar was changed to get this: it comes from where the submarine is and how fast it goes. A scripted player using only the probe, the waterfall and the chart wins the mission (test 178).
+
+**Missions 1 and 2 are unchanged.** The same scripted 40 minutes of each, with the same random noise, gives exactly the same waterfall, ping echoes and ship positions before and after. The Mission 2 briefing no longer says how deep the layer is; the player measures it.
+
+| | Before (v0.4.16) | After (v0.5.0) |
+| --- | --- | --- |
+| Mission 2 submarine heard | 64% of the time | 64% |
+| Mission 1 container ship heard | 100% | 100% |
+| Fingerprint of everything heard, Mission 1 / Mission 2 | 34bec420 / 907a5385 | 34bec420 / 907a5385 |
+
+**Our guesses, marked ? in the Manual:** the float rises at 3 m/s, and the sound-speed probe falls like the temperature probe. No published figure was found for either. Left out: the sound the launch makes, and wires that break early.
+
+**Check it yourself:** in the suite, open **Water probes**. The teal line is the probe, the white dashes are the true water. Change East, or Mission time to 240 minutes, and the true layer moves; the probe follows. **Launch Another** gives a probe with different small errors.
+
+**Not checked by me:** Firefox (only Chromium is available here).
+
 ## Physics
 
 First written 10 Dec 2026
@@ -1043,8 +1074,8 @@ Terms: "waterfall" means the broadband bearing-time display; "narrowband display
 | DEMON processing | Pulls out the propeller's beat to show shaft count, shaft rate and blade rate. A class database turns that into an estimated speed, with error. | [LOFAR and DEMON](https://yaoqs.github.io/20240410/lofar-and-demon-analysis-technical-description) |
 | Contact database | Reference book of fictional vessel classes and their sound signatures. | General knowledge |
 | Towed array | A long cable behind the sub. Hears farther and away from own-ship noise, can hang below the layer, can't tell left from right until you turn, and limits speed and turning. | [Towed array](https://en.wikipedia.org/wiki/Towed_array_sonar), [JHU APL](https://secwww.jhuapl.edu/techdigest/Content/techdigest/pdf/V16-N03/16-03-Allensworth.pdf) |
-| Submarine-launched temperature probe (SSXBT) | Launched from a signal tube, floats up, then profiles temperature from the surface to 760 m over a thin wire. The game turns it into a sound speed graph, with salinity assumed. Limited supply. | [Lockheed Martin SSXBT](https://www.lockheedmartin.com/content/dam/lockheed-martin/rms/documents/oceanographic-instrumentation/20050053_SSXBT_Aug2013.pdf), [NOAA](https://oceanexplorer.noaa.gov/technology/xbts/xbts.html) |
-| Sound velocity probe (SSXSV) | Same launch, measures sound speed directly to 850 m. Could be an upgrade to the temperature probe. | [Lockheed Martin SSXBT](https://www.lockheedmartin.com/content/dam/lockheed-martin/rms/documents/oceanographic-instrumentation/20050053_SSXBT_Aug2013.pdf) |
+| Submarine-launched temperature probe (SSXBT) | Launched from a signal tube, floats up, then profiles temperature from the surface to 760 m over a thin wire. Built in v0.5.0: the game turns it into a sound speed graph, with salinity assumed (35 ppt). Falls by the published formula, depth = 6.691 t − 0.00225 t² (Hanawa et al. 1994). Limited supply (4 aboard). | [Lockheed Martin SSXBT](https://www.lockheedmartin.com/content/dam/lockheed-martin/rms/documents/oceanographic-instrumentation/20050053_SSXBT_Aug2013.pdf), [NOAA](https://oceanexplorer.noaa.gov/technology/xbts/xbts.html) |
+| Sound velocity probe (SSXSV) | Same launch, measures sound speed directly to 850 m. Built in v0.5.0, 2 aboard. | [Lockheed Martin SSXBT](https://www.lockheedmartin.com/content/dam/lockheed-martin/rms/documents/oceanographic-instrumentation/20050053_SSXBT_Aug2013.pdf) |
 
 #### Listening by ear (audio)
 
@@ -1162,7 +1193,7 @@ Built in M4 (src/world/vessel-classes.ts). Each ship’s values are picked from 
 | Hull-mounted active sonar | Escorts ping to search. You hear their pings far beyond the range at which they can detect you, which is your warning. Going below the layer can hide you in their shadow zone. | [Underwater sound propagation](https://www.arc.id.au/UWAcoustics.html) |
 | Ship-launched torpedoes | Surface ships, helicopters and aircraft can launch torpedoes at a submarine. | [Lockheed Martin: MK 48](https://lockheedmartin.com/en-us/news/features/2025/5-fast-facts-about-the-mk-48-heavyweight-torpedo.html) |
 | Depth charges | Explosives set to go off at a depth. Mainly a historical weapon; modern navies rely mostly on torpedoes. Could appear in historical scenarios. Needs a source before it's built. | General knowledge |
-| Escort screens | A valuable ship protected by escorts and subs. The core of Mission 3. | General knowledge |
+| Escort screens | A valuable ship protected by escorts and subs. The core of Mission 4. | General knowledge |
 
 #### Neutral traffic
 
@@ -1240,9 +1271,9 @@ A browser page, like a simple paint program for the ocean, that saves a map as o
 
 **Testing:** a reveal button shows the true world, like the debug map, so creators can check a map before playing it blind. **Sharing:** one file per map; an online map library could come later with multiplayer.
 
-#### Procedurally generated maps (M8)
+#### Procedurally generated maps (M5)
 
-Decided 2026-12-15. Alongside hand-made maps, the game can build a new map from a random seed.
+Decided 2026-12-15; moved from M8 to M5 on 2026-12-23. Alongside hand-made maps, the game can build a new map from a random seed.
 
 | Part | How it's generated |
 | --- | --- |
@@ -1322,14 +1353,18 @@ The game's Manual shows only a one-line status for each source. The full note on
 | fofonoff-millard-1983 | Verified | 2026-12-18, against the NODC page |
 | francois-garrison-1982 | Verified | 2026-12-22: Table IV read and compared |
 | hamilton-1980 | Verified | 2026-12-18, Table I compared |
+| hanawa-1994 | Verified | 2026-12-23: opened; formula and its mean error (about 1 m over 0-800 m) read in the report |
 | hashmi-raza-2023 | Verified | 2026-12-22: full paper read (open copy at UCL Discovery): shaft rpm = fm × 60, blade count = fh / fm |
 | hildebrand-2021 | Verified | 2026-12-21, Table IV values compared with the code by test |
 | humminbird-561 | Verified | 2026-12-23: page read; both quotes word for word. The manual is the maker's; the copy is on a third-party manuals site. |
 | itu-r-p526-16 | Verified | 2026-12-22: re-read: eq. 31 J(v) = 6.9 + 20 log10(√((v−0.1)²+1) + v − 0.1) for v > −0.78, and eq. 26 for v; code identical |
 | jensen-2011 | Verified | Book not opened (no open copy). The ray and beam equations it holds are confirmed in Porter 2019 and the BELLHOP manual (porter-2019, bellhop-manual-2019). |
 | kibblewhite-hampton-1980 | Verified | 2026-12-22: read; the attribution and units are legible, the printed equation only in part |
+| kizu-2011 | Verified | 2026-12-23: opened; fall coefficients 6.691 and 0.00225 and the error figures read in the paper |
 | korlak-2021 | Verified | 2026-12-22: re-read: four Wärtsilä 8L46F (600 rpm max, 576 rpm normal), two 4-bladed controllable-pitch propellers at 115 rpm |
 | lampert-2010 | Verified | 2026-12-22: thesis read: TPSW takes a local mean over 2W+1 bins, clips peaks and repeats; machinery and propeller sources make the tracks |
+| lockheed-ssxbt-2013 | Verified | 2026-12-23: opened; depths and launch sequence read in the sheet |
+| lockheed-xbt-xsv-2013 | Verified | 2026-12-23: opened; the three accuracy figures read in the sheet |
 | macgillivray-dejong-2021 | Verified | 2026-12-21, speed term read in the paper |
 | machado-2009 | Verified | 2026-12-22: matrices compared with the authors' page (inf.ufrgs.br, Table 1) |
 | mackenzie-1981 | Verified | 2026-12-22: all nine coefficients and the valid range re-checked against the NPL copy |
@@ -1447,6 +1482,68 @@ The before-and-after table of these measurements is in proof 36, in the Proofs p
 | Changes made for gameplay | None. Coefficients and gravity term match; check value 9,712.653 m at 10,000 dbar, 30° latitude. Gauge set for 45° latitude (game choice). |
 | Where in the code | src/sensors/depth-gauge.ts |
 | Checked | 2026-12-18, against the NODC page |
+| Verdict | Verified |
+
+#### Hanawa et al. (1994): how fast a probe falls
+
+| Field | Entry |
+| --- | --- |
+| Title | Calculation of new depth equations for expendable bathythermographs using a temperature-error-free method (application to Sippican/TSK T-7, T-6 and T-4 XBTs) |
+| Author(s) | Hanawa, K., Rual, P., Bailey, R., Sy, A., Szabados, M. |
+| Year | 1994 |
+| Type | report |
+| Published in | UNESCO Technical Papers in Marine Science 67 |
+| DOI / link | [www.jodc.go.jp](https://www.jodc.go.jp/info/ioc_doc/UNESCO_tech/102227e.pdf) |
+| How the game uses it | How fast a water probe falls: depth = 6.691 t - 0.00225 t squared, t in seconds since it left the surface. |
+| Changes made for gameplay | None for the temperature probe. No fall figures were found for the sound-speed probe, so the game uses the same formula for it. |
+| Where in the code | src/sensors/water-probe.ts (probeDepthAt) |
+| Checked | 2026-12-23: opened; formula and its mean error (about 1 m over 0-800 m) read in the report |
+| Verdict | Verified |
+
+#### Kizu, Sukigara & Hanawa (2011): probe fall speed and errors
+
+| Field | Entry |
+| --- | --- |
+| Title | Comparison of the fall rate and structure of recent T-7 XBT manufactured by Sippican and TSK |
+| Author(s) | Kizu, S., Sukigara, C., Hanawa, K. |
+| Year | 2011 |
+| Type | paper |
+| Published in | Ocean Science, vol. 7, pp. 231-244 |
+| DOI / link | [doi.org](https://doi.org/10.5194/os-7-231-2011) |
+| How the game uses it | Second source for the water probe's fall formula, and for how far out its readings can be. |
+| Changes made for gameplay | It quotes errors of 0.2 °C and 2% of depth or 5 m, whichever is larger. The game uses the maker's 0.1 °C and 2% with no 5 m minimum, so game readings near the surface are a little better than real ones. |
+| Where in the code | src/sensors/water-probe.ts (PROBES) |
+| Checked | 2026-12-23: opened; fall coefficients 6.691 and 0.00225 and the error figures read in the paper |
+| Verdict | Verified |
+
+#### Lockheed Martin (2013): submarine-launched probes
+
+| Field | Entry |
+| --- | --- |
+| Title | Submarine-Launched Expendable Bathythermograph (SSXBT) and Submarine-Launched Expendable Sound Velocimeter (SSXSV) |
+| Author(s) | Lockheed Martin |
+| Year | 2013 |
+| Type | product sheet |
+| DOI / link | [www.lockheedmartin.com](https://www.lockheedmartin.com/content/dam/lockheed-martin/rms/documents/oceanographic-instrumentation/20050053_SSXBT_Aug2013.pdf) |
+| How the game uses it | The two water probes: launched from the signal ejector, carried to the surface by a float, then sinking to 760 m (temperature) or 850 m (sound speed). |
+| Changes made for gameplay | The sheet doesn't say how fast the float rises; the game uses 3 m/s. The number carried (4 and 2 unless a map says otherwise) is a game choice. |
+| Where in the code | src/sensors/water-probe.ts (PROBES) |
+| Checked | 2026-12-23: opened; depths and launch sequence read in the sheet |
+| Verdict | Verified |
+
+#### Lockheed Martin (2013): probe accuracy
+
+| Field | Entry |
+| --- | --- |
+| Title | Expendable Bathythermograph (XBT) and Expendable Sound Velocimeter (XSV) |
+| Author(s) | Lockheed Martin |
+| Year | 2013 |
+| Type | product sheet |
+| DOI / link | [lockheedmartin.com](https://lockheedmartin.com/content/dam/lockheed-martin/rms/documents/oceanographic-instrumentation/20050054_XBT_XSV_reader_page.pdf) |
+| How the game uses it | How far out a water probe's readings can be: 0.1 °C, 0.25 m/s and 2% of depth. |
+| Changes made for gameplay | None. The sheet covers ship-, air- and submarine-launched probes together. |
+| Where in the code | src/sensors/water-probe.ts (PROBES) |
+| Checked | 2026-12-23: opened; the three accuracy figures read in the sheet |
 | Verdict | Verified |
 
 #### Iselin & Woodcock (1942): the afternoon effect
@@ -2217,7 +2314,7 @@ Every link in the source tables was opened on 18 Dec 2026 unless its row says �
 
 ### Automated tests: what each one checks
 
-The game has **190 automated tests in 28 files**, and on 23 Dec 2026 (version 0.4.17) all 190 passed. They run with `npm test`, and the website only updates when every one passes. Numbers match the suite’s Tests tab; test names are as written in the code.
+The game has **202 automated tests in 29 files**, and on 23 Dec 2026 (version 0.5.0) all 202 passed. They run with `npm test`, and the website only updates when every one passes. Numbers match the suite’s Tests tab; test names are as written in the code.
 
 #### active-sonar (Mission 1 map)
 
@@ -2517,34 +2614,51 @@ The game has **190 automated tests in 28 files**, and on 23 Dec 2026 (version 0.
 | 167 | every class cites at least one source from the shared list | Every vessel class names its sources from the shared source list, which the Database shows as numbers. |
 | 168 | the contact database lists every class with its LOFAR lines | The in-game Database lists every class, what to expect on LOFAR and DEMON, and has no clickable links. |
 
+#### water-probe (water probes and Mission 3, v0.5.0)
+
+| # | Test | What it checks, in plain words |
+| --- | --- | --- |
+| 169 | a probe falls by the published formula: 760 m in about two minutes | A probe sinks as fast as real ones do (proof 47). |
+| 170 | the temperature probe reports the true water, within the errors real probes have | Five different probes: every reading is the hidden water, wrong by no more than a real probe is. |
+| 171 | the sound-speed probe measures sound speed directly and gives no temperature | The second kind of probe reads the speed of sound itself. |
+| 172 | a probe stops at the seafloor, or at the end of its wire in deep water | It can’t measure below the bottom, or deeper than 760 m or 850 m. |
+| 173 | the layer read off a probe follows the real layer from place to place and hour to hour | Measure somewhere else, or later, and the graph changes with the real water. |
+| 174 | one probe in the water at a time, and the stock comes from the map and runs out | Probes are limited, and each map decides how many you carry. |
+| 175 | a probe's chart mark is where you thought you were, not where you were | The chart doesn’t give away your true position. |
+| 176 | Mission 3: the submarine is too faint above the layer and clear below it | The training mission really teaches what it says. |
+| 177 | Mission 3 ends only when both the layer and the submarine are found, in either order | Both jobs must be done; the order is up to you. |
+| 178 | a player using only the probe, the sonar and the chart can win Mission 3 | A robot player wins Mission 3 using only what the player sees. |
+| 179 | the graph's scales use round steps | The graph’s numbers are easy to read. |
+| 180 | the graph says which lines were measured and which were calculated | A temperature probe’s sound speed is worked out, not measured, and the graph shows that with a dashed line. |
+
 #### world (the hidden ocean)
 
 | # | Test | What it checks, in plain words |
 | --- | --- | --- |
-| 169 | sound speed matches Mackenzie’s published check value | Sound speed from temperature, saltiness and depth matches Mackenzie (1981). |
-| 170 | water pressure grows about 1 bar per 10 m of depth | Pressure rises with depth as in real seawater. |
-| 171 | water has a mixed layer, a thermocline, and sound speed peaks at the layer | The water column has the real layered shape. |
-| 172 | the same seed always builds the same seafloor | A map can be rebuilt exactly. |
-| 173 | a different seed changes the small bumps but keeps the big features | Random detail varies; the ridge, seamount and canyon stay put. |
-| 174 | seafloor features are where the scenario puts them | The map matches its description. |
-| 175 | a ridge or seamount blocks a straight line; open water does not | Line-of-sight through the seafloor works. |
-| 176 | the enemy sub keeps driving its circle for two hours | The enemy stays on its circle for a whole mission. |
-| 177 | a sub turns, changes depth and speed toward its orders at realistic rates | Subs can’t turn, dive or speed up instantly. |
-| 178 | a fixed rudder turns the sub at a rate set by rudder angle and speed | More rudder or more speed turns faster. |
-| 179 | left and right rudder turn equally fast | Turning is symmetrical. |
-| 180 | diving planes change depth both ways at a rate set by angle and speed | Planes work like the rudder, up and down. |
-| 181 | the rudder and planes swing to their orders at 2.5° per second, not instantly | The control surfaces take time to move. |
-| 182 | on autopilot the rudder and planes also lag, and a 90° turn still ends without overshoot | The autopilot steers smoothly with real lag. |
-| 183 | holding a steady course, the autopilot leaves the rudder still (no hunting) | No needless rudder swinging on a steady course. |
-| 184 | the current pushes a stopped sub along | Currents move everything in the water. |
-| 185 | driving into the seamount runs aground and logs it | The seafloor is solid. |
-| 186 | going faster is louder, and deep water delays cavitation | Speed makes noise, and depth pressure delays propeller cavitation, as on real subs. |
-| 187 | sound path reports bearing, range, layer and travel time | The sensors get complete sound-path answers. |
-| 188 | simulation runs identically regardless of how time is chopped up | Running at 1× or 300× gives the same result. |
-| 189 | a snapshot is plain data that survives a trip through JSON | The world can be saved and restored exactly (for replays later). |
+| 181 | sound speed matches Mackenzie’s published check value | Sound speed from temperature, saltiness and depth matches Mackenzie (1981). |
+| 182 | water pressure grows about 1 bar per 10 m of depth | Pressure rises with depth as in real seawater. |
+| 183 | water has a mixed layer, a thermocline, and sound speed peaks at the layer | The water column has the real layered shape. |
+| 184 | the same seed always builds the same seafloor | A map can be rebuilt exactly. |
+| 185 | a different seed changes the small bumps but keeps the big features | Random detail varies; the ridge, seamount and canyon stay put. |
+| 186 | seafloor features are where the scenario puts them | The map matches its description. |
+| 187 | a ridge or seamount blocks a straight line; open water does not | Line-of-sight through the seafloor works. |
+| 188 | the enemy sub keeps driving its circle for two hours | The enemy stays on its circle for a whole mission. |
+| 189 | a sub turns, changes depth and speed toward its orders at realistic rates | Subs can’t turn, dive or speed up instantly. |
+| 190 | a fixed rudder turns the sub at a rate set by rudder angle and speed | More rudder or more speed turns faster. |
+| 191 | left and right rudder turn equally fast | Turning is symmetrical. |
+| 192 | diving planes change depth both ways at a rate set by angle and speed | Planes work like the rudder, up and down. |
+| 193 | the rudder and planes swing to their orders at 2.5° per second, not instantly | The control surfaces take time to move. |
+| 194 | on autopilot the rudder and planes also lag, and a 90° turn still ends without overshoot | The autopilot steers smoothly with real lag. |
+| 195 | holding a steady course, the autopilot leaves the rudder still (no hunting) | No needless rudder swinging on a steady course. |
+| 196 | the current pushes a stopped sub along | Currents move everything in the water. |
+| 197 | driving into the seamount runs aground and logs it | The seafloor is solid. |
+| 198 | going faster is louder, and deep water delays cavitation | Speed makes noise, and depth pressure delays propeller cavitation, as on real subs. |
+| 199 | sound path reports bearing, range, layer and travel time | The sensors get complete sound-path answers. |
+| 200 | simulation runs identically regardless of how time is chopped up | Running at 1× or 300× gives the same result. |
+| 201 | a snapshot is plain data that survives a trip through JSON | The world can be saved and restored exactly (for replays later). |
 
 #### writes-nothing (privacy)
 
 | # | Test | What it checks, in plain words |
 | --- | --- | --- |
-| 190 | no page stores or exports anything (no browser storage, cookies, downloads or clipboard) | No page in the game or the suite stores anything on your computer or offers a save or export. |
+| 202 | no page stores or exports anything (no browser storage, cookies, downloads or clipboard) | No page in the game or the suite stores anything on your computer or offers a save or export. |

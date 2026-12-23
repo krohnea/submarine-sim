@@ -73,7 +73,7 @@ Inside every milestone, items are sorted into three groups (decided 2026-12-15):
 
 **Build order (decided 2026-12-17):** Physics first, as its own step. Then Gameplay and Patches.
 
-**Built for generation later (decided 2026-12-17):** every environment system from M4 on (layers, seafloor materials, sea state, sea life, currents) reads its values from map data, never hard-coded, so the M8 map generator can drive it without a rebuild. Each new system also gets a view in the proofing suite.
+**Built for generation later (decided 2026-12-17):** every environment system from M4 on (layers, seafloor materials, sea state, sea life, currents) reads its values from map data, never hard-coded, so the map generator (M5, step 4) can drive it without a rebuild. Each new system also gets a view in the proofing suite.
 
 **Physics updates**
 
@@ -139,29 +139,39 @@ Inside every milestone, items are sorted into three groups (decided 2026-12-15):
 
 - On hold until all looks have been played: chart symbols over the palest shallow water on dark Standard, Grayscale and Cool Blue charts are below 3:1.
 
-## M5 Ocean environment
+## M5 Ocean environment and random maps (in progress)
+
+**Build order (decided 2026-12-23):** four steps, with a release after each. 1 Water probes, plus a new training mission. 2 Towed array. 3 Sea life, weather and currents. 4 Random maps (moved here from M8). Missions 1 and 2 stay as they are, apart from the Mission 2 briefing no longer giving away the layer’s depth.
 
 **Gameplay updates**
 
-- Temperature and sound-speed probes the player launches.
-- Towed array controls.
+- Step 1 (built, v0.5.0): temperature and sound-speed probes the player launches, in limited supply, with a graph of sound speed by depth on a new Water tab.
+- Step 1 (built, v0.5.0): Mission 3, Below the Layer, a new training mission for the new tools; the towed array joins it in step 2.
+- Step 2: towed array controls.
+- Step 3: whales, snapping shrimp and fish to tell apart from vessels, listed in the contact database.
+- Step 4: procedurally generated maps from a seed, with fairness checks (objectives reachable, about 15-minute missions). Press a button for a new random map, as often as you like, until you find one to play.
+- Step 4: New game uses a fresh random seed, shown on screen; type in a seed to replay or share a world. Hand-built missions stay fixed as training. No save files: a seed recreates the world, not the player’s actions.
+- Step 4: the seed also sets surface vessels’ tracks and behaviour, varying by type: little for container ships (steady lanes), much more for fishing boats.
 
 **Physics updates**
 
-- Towed array behaviour (longer range, left/right ambiguity, speed and turn limits).
-- Sea life and currents.
-- Weather noise at the surface.
+- Step 2: towed array behaviour (longer range, left/right ambiguity, speed and turn limits).
+- Step 3: sea life that makes sound, and currents that vary by place and depth. (Echoes from sea life and one steady current per map are already built.)
+- Step 3: the sea-life layer rises and sinks at its measured speed (decided 2026-12-23).
+- Step 3: rain noise at the surface. (Wind and wave noise is already built.)
+- Step 4: generated seafloor from real feature types sized from survey data; water layers within realistic ranges.
+- Step 4: chart made from sparse survey soundings, so it’s imperfect.
 
 **Patches**
 
-- None yet.
+- LOFAR fix: released early. The display evens out the background noise so a loud ship’s tones stand out (v0.4.6), and the gain follows its published source (v0.4.8).
 
 ## M6 Weapons
 
 **Gameplay updates**
 
 - Torpedoes and fire control.
-- Mission 3: hunt a surface ship guarded by an enemy sub.
+- Mission 4: hunt a surface ship guarded by an enemy sub (Mission 3 is now the layer training mission, M5 step 1).
 - Combat helm as a third choice in the switchable side panel (the switch itself comes in M4).
 - The enemy listens back (moved here from M3, where it was listed but never built): the enemy hears your noise and your pings through its own sonar, by the same sonar equation the player’s sonar uses. First step: an enemy that patrols, and goes silent if it detects you. Hunting back comes later.
 - Practice choice for Mission 2 once the enemy can listen (decided 2026-12-17, held until then): “target practice” (the enemy just patrols) or “stealth practice” (find it without being detected). Mission 2 stays as it is until then.
@@ -195,15 +205,12 @@ Inside every milestone, items are sorted into three groups (decided 2026-12-15):
 
 **Gameplay updates**
 
-- Layered map editor; one-file maps players can share; reveal test.
-- Procedurally generated maps from a seed, with fairness checks (objectives reachable, about 15-minute missions).
-- New game uses a fresh random seed, shown on screen; type in a seed to replay or share a world. Hand-built missions stay fixed as training. No save files: a seed recreates the world, not the player’s actions.
-- The seed also sets surface vessels’ tracks and behaviour, varying by type: little for container ships (steady lanes), much more for fishing boats.
+- Layered map editor; one-file maps players can share; reveal test. Not needed for now (decided 2026-12-23): random maps come first, in M5.
+- Idea for sharing edited maps without saving files: a map code, meaning the seed plus the edits as text the player copies and pastes by hand.
+- Generated maps and seeds moved to M5 step 4.
 
 **Physics updates**
 
-- Generated seafloor from real feature types sized from survey data; water layers within realistic ranges.
-- Chart made from sparse survey soundings, so it’s imperfect.
 - Real seafloor import from a local file.
 
 **Patches**

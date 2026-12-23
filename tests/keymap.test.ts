@@ -112,7 +112,7 @@ test("the Manual's Keyboard table lists every action and every left- and right-h
   const table = manual.slice(start, end);
   const rows = table.split("\n").filter((l) => l.startsWith("|"));
   for (const a of KEY_ACTIONS) {
-    if (a.id.startsWith("tab")) continue; // one row: "Display Tabs 1 to 7"
+    if (a.id.startsWith("tab")) continue; // one row: "Display Tabs 1 to 8"
     const name = a.label
       .replace(/\s*\(.*\)/, "")
       .split(" ")
@@ -129,5 +129,5 @@ test("the Manual's Keyboard table lists every action and every left- and right-h
       );
     }
   }
-  assert.ok(table.includes("1 to 7"), "Manual should list the number keys 1 to 7 for the tabs");
+  assert.ok(table.includes("1 to 8"), "Manual should list the number keys 1 to 8 for the tabs");
 });

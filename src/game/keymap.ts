@@ -12,7 +12,7 @@
  *     - number pad: a complete set on its own, for players with no mouse
  *       or one hand
  *   The arrow keys and Page Up / Page Down are extras that keep the jobs
- *   they had before. Space, Esc and the number keys 1 to 7 are shared.
+ *   they had before. Space, Esc and the number keys 1 to 8 are shared.
  *
  *   The left half of the keyboard is the left-hand set and the right half
  *   its mirror, split down the T/Y, G/H, B/N line. A key on the left of a
@@ -53,6 +53,7 @@ export type ActionId =
   | "tab5"
   | "tab6"
   | "tab7"
+  | "tab8"
   | "pause"
   | "menu";
 
@@ -70,10 +71,10 @@ export interface KeyAction {
   extra: string[];
 }
 
-/** The display tabs, in the order the number keys 1 to 7 open them. */
-export const TAB_ORDER = ["passive", "active", "narrowband", "fathometer", "chart", "plot", "helm"] as const;
+/** The display tabs, in the order the number keys 1 to 8 open them. */
+export const TAB_ORDER = ["passive", "active", "narrowband", "fathometer", "chart", "plot", "helm", "water"] as const;
 
-const TAB_NAMES = ["Passive", "Active", "Narrowband", "Fathometer", "Chart", "Plot", "Helm"];
+const TAB_NAMES = ["Passive", "Active", "Narrowband", "Fathometer", "Chart", "Plot", "Helm", "Water"];
 
 /** The full list. Order = the order of the Controls card. */
 export const KEY_ACTIONS: readonly KeyAction[] = [
@@ -196,6 +197,7 @@ export const SET_EXCEPTIONS: Readonly<Partial<Record<ActionId, string>>> = {
   tab5: "number keys are shared; the number pad cycles tabs with Num +",
   tab6: "number keys are shared; the number pad cycles tabs with Num +",
   tab7: "number keys are shared; the number pad cycles tabs with Num +",
+  tab8: "number keys are shared; the number pad cycles tabs with Num +",
   pause: "Space is shared by both hands",
   menu: "Esc is shared by both hands",
 };

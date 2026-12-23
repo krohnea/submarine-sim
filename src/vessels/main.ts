@@ -14,7 +14,7 @@
  *   the same numbers the game's sonar, narrowband displays and audio use.
  */
 
-import { MISSIONS } from "../game/missions.ts";
+import { MISSIONS, type MissionId } from "../game/missions.ts";
 import { World, type Range, type Scenario, type Vessel, type VesselClass, vesselClassById } from "../world/index.ts";
 
 const byId = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -99,14 +99,14 @@ function render(): void {
 
 /** Build the chosen map with the chosen seed. */
 function rebuild(): void {
-  const base: Scenario = MISSIONS[mapSelect.value as "circling" | "treasure"].scenario;
+  const base: Scenario = MISSIONS[mapSelect.value as MissionId].scenario;
   const seed = Number(seedInput.value);
   world = new World({ ...base, seed: Number.isFinite(seed) ? seed : base.seed });
   render();
 }
 
 mapSelect.addEventListener("change", () => {
-  seedInput.value = String(MISSIONS[mapSelect.value as "circling" | "treasure"].scenario.seed);
+  seedInput.value = String(MISSIONS[mapSelect.value as MissionId].scenario.seed);
   rebuild();
 });
 seedInput.addEventListener("change", rebuild);

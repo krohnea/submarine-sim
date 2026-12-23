@@ -1,7 +1,8 @@
 <!doctype html>
 <!--
   index.html — page layout for the playable game (mission menu, Mission 1
-  "sunken ship treasure hunt" and Mission 2 "find the circling sub").
+  "sunken ship treasure hunt", Mission 2 "find the circling sub" and
+  Mission 3 "below the layer").
 
   Plain-language summary:
     This file describes WHERE things go and how they look: the mission
@@ -9,7 +10,7 @@
     depth with water under the keel, planes, noise, position, warnings); tabs for passive
     sonar (waterfall, with the listening-sector controls), active sonar
     (scope), narrowband (LOFAR/DEMON), fathometer (keel depth, chart depth,
-    tide), a detailed chart and the helm; a small chart always on the
+    tide), a detailed chart, the helm and the water probes; a small chart always on the
     right; and the briefing/debrief panels.
     Wide screens (1200 px and up) get a no-scroll layout that fits the
     window's height, built from proportion rules (see "the proportion
@@ -1234,7 +1235,7 @@
         .strip .long {
           display: none;
         }
-        /* Seven tabs in two rows of four. */
+        /* Eight tabs in two rows of four. */
         .tabs {
           display: grid;
           grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1318,6 +1319,15 @@
         padding: 0 8px;
         font-size: 12px;
       }
+      /* ---- Water tab ---- */
+      .watergraph {
+        height: min(55vh, 460px);
+        margin-bottom: 8px;
+        cursor: crosshair;
+      }
+      #report-layer {
+        flex: 0 1 auto;
+      }
       /* ---- Plot tab ---- */
       .tbplot {
         height: min(50vh, 420px);
@@ -1369,6 +1379,15 @@
       }
       .tabs {
         flex-wrap: wrap;
+      }
+      /* Eight tabs side by side leave no room for the hints in brackets until the window is very wide. */
+      @media (min-width: 1200px) and (max-width: 1799px) {
+        .tabhint {
+          display: none;
+        }
+        .tabs button {
+          padding: 6px;
+        }
       }
       .helmgrid {
         display: grid;
@@ -1516,7 +1535,14 @@
           min-height: 140px;
           height: auto;
         }
+        /* So does the water probes' graph on the Water tab. */
+        .watergraph {
+          flex: 1 1 0;
+          min-height: 160px;
+          height: auto;
+        }
         #panel-plot:not([hidden]),
+        #panel-water:not([hidden]),
         #panel-chart:not([hidden]) {
           overflow-y: auto;
         }
@@ -1938,6 +1964,15 @@
               title="Drive the ship: engine, course, rudder, depth and diving planes"
             >
               Helm
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="tab-water"
+              aria-controls="panel-water"
+              title="Water probes: measure how the water changes with depth, and find the layer"
+            >
+              Water
             </button>
           </div>
 
@@ -2401,6 +2436,81 @@
             </div>
           </div>
 
+          <!-- Water probes (src/sensors/water-probe.ts, water-view.ts). "Report Layer Depth" shows only in
+               missions that ask for the layer (missions.ts, layerGoal). -->
+          <div id="panel-water" role="tabpanel" aria-labelledby="tab-water" hidden>
+            <details class="howto">
+              <summary>How to Find the Layer</summary>
+              <p class="sub">
+                Launch a probe: a float carries it to the surface, then it sinks and draws its line, about 2 minutes to
+                the bottom. From the surface the sound speed creeps up with depth, then turns back sharply as the water
+                gets colder. That turning point is the layer. Click it to put your layer mark there. Sound made above
+                the layer tends to stay above it, so listen on both sides. The layer moves with time and place: old or
+                far-off readings can be wrong. A solid line was measured by the probe; a dashed line was calculated from the
+                temperature it measured.
+              </p>
+            </details>
+            <div class="row seg charttools" role="group" aria-label="Launch a probe">
+              <button
+                type="button"
+                data-probe="temperature"
+                title="Measures temperature down to 760 m; sound speed is worked out from it"
+              >
+                Launch Temperature Probe
+              </button>
+              <button
+                type="button"
+                data-probe="soundSpeed"
+                title="Measures the speed of sound itself, down to 850 m. You carry fewer of these"
+              >
+                Launch Sound-Speed Probe
+              </button>
+            </div>
+            <div class="row seg charttools" role="group" aria-label="What the graph shows">
+              <button type="button" data-water="soundSpeed" aria-pressed="true">Sound Speed</button>
+              <button type="button" data-water="temperature" aria-pressed="false">Temperature</button>
+              <button type="button" data-water-depth="full" aria-pressed="true" title="Everything the probes measured">
+                Full Depth
+              </button>
+              <button
+                type="button"
+                data-water-depth="shallow"
+                aria-pressed="false"
+                title="A closer look at the top 200 m, where the layer usually is"
+              >
+                Top 200 m
+              </button>
+            </div>
+            <div class="fig watergraph console">
+              <canvas
+                id="water-graph"
+                aria-label="Graph of what the water probes measured, depth down the side. Click to mark the layer."
+              ></canvas>
+            </div>
+            <div class="row">
+              <label class="check"
+                >Probe
+                <select id="probe-pick"></select
+              ></label>
+              <span role="status"><b id="probe-status">no probe launched</b></span>
+              <span>Taken: <b id="probe-age">-</b></span>
+            </div>
+            <div class="row">
+              <span>Layer mark: <b id="layer-mark">click the graph</b></span>
+              <button
+                type="button"
+                id="report-layer"
+                class="primary"
+                hidden
+                disabled
+                title="Report the depth of your layer mark"
+              >
+                Report Layer Depth
+              </button>
+              <span id="layer-result" role="status"></span>
+            </div>
+          </div>
+
           <div id="panel-helm" role="tabpanel" aria-labelledby="tab-helm" hidden>
             <div class="helmgrid">
               <div class="helmcol">
@@ -2587,13 +2697,44 @@
           <p class="tips">
             <b>Real-world tips.</b> Going fast makes you loud and deafens your sonar; cavitation (shallow and fast) is
             worst. You can't hear behind you (the coral strip on the waterfall). Sound doesn't cross the temperature
-            layer at about 60 m well, and ridges block it. Active sonar works here too, but a real enemy would hear
-            every ping.
+            layer well, and ridges block it: launch a probe on the <b>Water</b> tab to find how deep the layer is.
+            Active sonar works here too, but a real enemy would hear every ping.
           </p>
           <p class="tips">
             <b>You're not alone.</b> A merchant ship and two fishing boats are about. They're far louder than the
             submarine. Tell them apart by ear and by how they move: the merchant holds a steady course and its big
             propeller thumps slowly; fishing boats wander and their small propellers beat fast.
+          </p>
+        </div>
+        <div data-mission="layer">
+          <h2>Mission 3: Below the Layer</h2>
+          <p>
+            A training patrol. The sea lies in layers, and sound has trouble crossing from one to the next. A submarine
+            is somewhere north of you, hiding under the layer. Find out how deep the layer is, then go below it and
+            listen.
+          </p>
+          <ol>
+            <li>
+              <b>Launch a probe.</b> Open the <b>Water</b> tab and press <b>Launch Temperature Probe</b>. A float takes
+              it to the surface; then it sinks and draws the water on the graph.
+            </li>
+            <li>
+              <b>Find the layer.</b> The sound-speed line creeps up with depth, then turns back sharply. That turning
+              point is the layer. Click it (<b>Top 200 m</b> gives a closer look), then press <b>Report Layer Depth</b>.
+              Within 15 m counts.
+            </li>
+            <li>
+              <b>Go below it.</b> Look at the waterfall first, then order a depth at least 100 m deeper than the layer
+              on the <b>Helm</b> tab, and look again. A new streak should appear.
+            </li>
+            <li>
+              <b>Report the submarine.</b> Mark its bearing, move across the line, mark again, and report where the
+              lines cross. Within 1 km counts.
+            </li>
+          </ol>
+          <p class="tips">
+            <b>You're not alone.</b> A merchant ship is leaving to the east and a fishing boat works to the north-west.
+            Both are on the surface and louder than the submarine.
           </p>
         </div>
         <p class="tips">
@@ -2614,8 +2755,8 @@
         </p>
         <p class="tips">
           <b>Layout.</b> The strip across the top always shows the ship's condition. The tabs below it switch between
-          the sonar screens, the fathometer, a detailed chart and the <b>Helm</b>, where you drive. The small chart on
-          the right is always there.
+          the sonar screens, the fathometer, a detailed chart, the <b>Helm</b>, where you drive, and the
+          <b>Water</b> probes. The small chart on the right is always there.
         </p>
         <p class="tips">
           <b>Steering and depth.</b> Order a course with the buttons or arrow keys (the autopilot steers), or take the
@@ -2817,6 +2958,12 @@
           <button type="button" data-start="circling">
             <b>Mission 2: Find the Circling Sub</b>
             <span>Passive sonar. Listen for a hidden enemy submarine, take bearings and triangulate it.</span>
+          </button>
+          <button type="button" data-start="layer">
+            <b>Mission 3: Below the Layer</b>
+            <span
+              >Training. Measure the water with a probe, find the layer, then dive below it to hear a submarine.</span
+            >
           </button>
         </div>
         <!-- Shown only once a mission has been picked (main.ts): returns to it without restarting.

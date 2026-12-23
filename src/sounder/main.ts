@@ -15,7 +15,7 @@
  *   flattest bottom (where both numbers should match).
  */
 
-import { MISSIONS } from "../game/missions.ts";
+import { MISSIONS, type MissionId } from "../game/missions.ts";
 import { FATHOMETER, nearestEcho } from "../sensors/fathometer.ts";
 import { type Scenario, World } from "../world/index.ts";
 
@@ -188,7 +188,7 @@ function applyPreset(): void {
 }
 
 function rebuild(): void {
-  const base: Scenario = MISSIONS[mapSelect.value as "circling" | "treasure"].scenario;
+  const base: Scenario = MISSIONS[mapSelect.value as MissionId].scenario;
   world = new World(base);
   // Only offer the wreck and rock spots on maps that have them.
   const has = { wreck: world.wrecks.length > 0, rock: (base.outcrops ?? []).length > 0 };
