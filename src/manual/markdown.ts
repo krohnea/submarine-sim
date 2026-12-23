@@ -39,12 +39,18 @@
  *                                 that topic in The Real Science (used in
  *                                 How to Play and Running a Sub, which
  *                                 cite science rather than sources).
+ *     "[?]"                    -> a "?" mark on a claim that has no source
+ *                                 yet (a game choice, or a source used by
+ *                                 analogy). It jumps to the "Not Sourced
+ *                                 Yet" topic at the end of the Sources tab,
+ *                                 which lists every topic that has one.
+ *                                 Allowed in any section.
  *     a line "[[sources]]"     -> the whole source list, one topic per
  *                                 source: full citation, address,
  *                                 what the game uses it for,
  *                                 any change made for gameplay, how it was
  *                                 checked, and buttons back to every topic
- *                                 that cites it.
+ *                                 that cites it; then "Not Sourced Yet".
  *   A Real Science topic that other topics point to gets a line of buttons
  *   back to them. All jumps are <button>s handled by
  *   src/game/manual-view.ts, never web links. An unknown source id or
@@ -71,6 +77,9 @@ interface CrossRefs {
 }
 let refs: CrossRefs | null = null;
 
+/** Element id of the "Not Sourced Yet" topic that every "[?]" mark jumps to. */
+export const UNSOURCED_ID = "m-src-unsourced";
+
 /**
  * A button that jumps to another place in the Manual (handled by
  * manual-view.ts). Kept short on purpose: there are about 160 of them. No
@@ -91,6 +100,10 @@ export function inline(text: string): string {
       if (n === undefined) throw new Error(`Manual: footnote [^${id}] names no source in src/sources/sources.ts`);
       return `<sup>${jumpButton(`m-src-${id}`, String(n), "m-fn", `Source ${n}`)}</sup>`;
     });
+    html = html.replaceAll(
+      "[?]",
+      `<sup>${jumpButton(UNSOURCED_ID, "?", "m-fn m-unsourced", "No source yet: see Not Sourced Yet")}</sup>`,
+    );
     html = html.replace(/\[\[science:\s*([^\]]+?)\s*\]\]/g, (_m, name: string) => {
       const target = r.science.get(name.toLowerCase());
       if (!target) throw new Error(`Manual: [[science: ${name}]] names no topic in The Real Science`);
@@ -282,6 +295,16 @@ function sourceTopic(s: Source, n: number, citedIn: Place[]): string {
   return `<details class="m-topic m-src" id="m-src-${s.id}" data-n="${n}"><summary>${n}. ${escapeHtml(shortCitation(s))}</summary><div class="m-body">${rows.join("")}</div></details>`;
 }
 
+/** The "Not Sourced Yet" topic: what a "?" mark means, and buttons back to every topic that has one. */
+function unsourcedTopic(markedIn: Place[]): string {
+  const body =
+    "<p><b>A ? mark means no source backs that claim yet.</b></p>" +
+    "<p>It is the game's own choice, or a source used by analogy (for example, a rule for ships applied to a submarine). " +
+    "The game still works this way; the mark says the number isn't proven yet. As sources are found, these marks become numbered footnotes.</p>" +
+    backButtons("Marked in", markedIn);
+  return `<details class="m-topic m-src" id="${UNSOURCED_ID}"><summary>Not Sourced Yet</summary><div class="m-body">${body}</div></details>`;
+}
+
 /** A line of buttons back to the places that cite or point here (empty if none). */
 function backButtons(label: string, places: Place[]): string {
   if (!places.length) return "";
@@ -327,6 +350,7 @@ export function manualToHtml(
   const citedIn = new Map<string, Place[]>();
   const science = new Map<string, string>();
   const pointedFrom = new Map<string, Place[]>();
+  const unsourcedIn: Place[] = [];
   const sci = sections.find((s) => s.title === SCIENCE_SECTION);
   for (const t of sci?.topics ?? []) science.set(t.title.toLowerCase(), `m-${slug(SCIENCE_SECTION)}-${slug(t.title)}`);
   const addPlace = (map: Map<string, Place[]>, key: string, place: Place) => {
@@ -350,6 +374,7 @@ export function manualToHtml(
           throw new Error(`Manual: [[science: ${name}]] in "${t.title}" names no topic in ${SCIENCE_SECTION}`);
         addPlace(pointedFrom, target, place);
       }
+      if (text.includes("[?]") && !unsourcedIn.some((p) => p.id === place.id)) unsourcedIn.push(place);
     }
   }
   // Sources nobody cites yet still get a number, after the cited ones.
@@ -370,6 +395,10 @@ export function manualToHtml(
         const ordered = [...sources].sort((a, b) => footnote.get(a.id)! - footnote.get(b.id)!);
         for (const src of ordered) parts.push(sourceTopic(src, footnote.get(src.id)!, citedIn.get(src.id) ?? []));
         topicCount += ordered.length;
+        if (unsourcedIn.length) {
+          parts.push(unsourcedTopic(unsourcedIn));
+          topicCount += 1;
+        }
       } else if (s.topics.length) {
         if (s.lead.some((l) => l.trim())) parts.push(`<div class="m-lead">${blocksToHtml(s.lead)}</div>`);
         for (const t of s.topics) {

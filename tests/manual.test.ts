@@ -22,8 +22,10 @@ const text = readFileSync("src/manual/manual.md", "utf8");
 test("every ### heading in manual.md becomes one clickable topic", () => {
   const { html, topicCount } = manualToHtml(text);
   const headings = text.replace(/<!--[\s\S]*?-->/g, "").match(/^### /gm)!.length;
-  // Plus one topic per source: the Sources tab is built from src/sources/sources.ts.
-  assert.equal(topicCount, headings + SOURCES.length);
+  // Plus one topic per source (the Sources tab is built from
+  // src/sources/sources.ts), plus "Not Sourced Yet" when any claim has a [?] mark.
+  const notSourced = text.includes("[?]") ? 1 : 0;
+  assert.equal(topicCount, headings + SOURCES.length + notSourced);
   assert.equal(html.match(/<details class="m-topic/g)!.length, topicCount);
 });
 

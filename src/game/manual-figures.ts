@@ -38,6 +38,7 @@ import { drawSoundField, type SoundFieldPicture } from "../ui/sound-field.ts";
 import {
   FISHING_BOAT_SECTOR,
   SCENE_SECONDS,
+  bouncePicture,
   deepPicture,
   echoesMission,
   fishingBoatMission,
@@ -96,10 +97,10 @@ function ridgeGame(): Game {
 }
 
 const soundFields = new Map<string, SoundFieldPicture>();
-function soundField(id: "layer" | "deep"): SoundFieldPicture {
+function soundField(id: "layer" | "deep" | "sand" | "mud"): SoundFieldPicture {
   let picture = soundFields.get(id);
   if (!picture) {
-    picture = id === "layer" ? layerPicture() : deepPicture();
+    picture = id === "layer" ? layerPicture() : id === "deep" ? deepPicture() : bouncePicture(id);
     soundFields.set(id, picture);
   }
   return picture;
@@ -188,6 +189,13 @@ const FIGURES: Record<string, (art: HTMLElement) => void> = {
   /** Bent sound paths in the deep ocean: convergence zones. */
   deep(art) {
     diagram(art, 240, (s) => drawSoundField(s, soundField("deep"), { showRays: true }));
+  },
+
+  /** The same shallow sea over sand, then over mud: mud swallows more at each bounce. */
+  bounce(art) {
+    // Path lines on: they show the sound zig-zagging between surface and seafloor.
+    diagram(art, 130, (s) => drawSoundField(s, soundField("sand"), { showRays: true }));
+    diagram(art, 130, (s) => drawSoundField(s, soundField("mud"), { showRays: true }));
   },
 
   /** Loss with range at three pitches: spreading alone, then spreading plus absorption. */

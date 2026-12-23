@@ -299,3 +299,57 @@ export function deepPicture(): SoundFieldPicture {
     marks: [{ range: 0, depth: 300, color: "#ff7a59", label: "" }],
   };
 }
+
+/** The two seafloors the bounce pictures compare (see BOTTOM_TYPES in src/world/terrain.ts). */
+export const BOUNCE_FLOORS = { sand: 1, mud: 0 } as const;
+
+/** Size of the bounce pictures: a flat 120 m deep sea, 8 km across, at 1 kHz. */
+export const BOUNCE_SCENE = { length: 8_000, depth: 120, sourceDepth: 90, frequencyHz: 1_000 } as const;
+
+/**
+ * Seafloor bounces: the same shallow sea twice, once over sand and once over
+ * mud. A source 90 m down, below the layer, sounds at 1 kHz. In water this
+ * shallow almost every path reaches the seafloor again and again, so what the
+ * seafloor is made of decides how far the sound carries. Only the seafloor
+ * material differs between the two pictures.
+ */
+export function bouncePicture(floor: keyof typeof BOUNCE_FLOORS): SoundFieldPicture {
+  const { length, depth, sourceDepth, frequencyHz } = BOUNCE_SCENE;
+  const world = new World(
+    plainSea("Manual picture: seafloor bounces", [ownSub(0)], {
+      baseDepthWest: depth,
+      baseDepthEast: depth,
+      roughnessAmplitude: 0,
+    }),
+  );
+  const source = { x: 0, y: CENTRE, depth: sourceDepth };
+  const far = { x: length, y: CENTRE, depth: 0 };
+  const env = buildSlice(world.terrain, world.waterField, world.surface.waveHeightM, 0, source, far);
+  env.bottomTypes.fill(BOUNCE_FLOORS[floor]);
+  const maxDepth = depth + 10;
+  const fan = { rayCount: PROPAGATION.rayCount, maxAngleDeg: PROPAGATION.maxAngleDeg, stepMetres: 10 };
+  const paths: { r: number; z: number }[][] = [];
+  const grid = traceEnergyGrid(
+    env,
+    sourceDepth,
+    frequencyHz,
+    { rangeStep: length / 240, depthStep: maxDepth / 60, maxRange: length, maxDepth },
+    fan,
+    paths,
+  );
+  const sld = world.waterField.columnAt(CENTRE, CENTRE, 0).sonicLayerDepth;
+  return {
+    env,
+    length,
+    maxDepth,
+    grid,
+    paths,
+    fan,
+    layer: [
+      [0, sld],
+      [length, sld],
+    ],
+    lossRange: [55, 100],
+    marks: [{ range: 0, depth: sourceDepth, color: "#ff7a59", label: `Over ${floor}` }],
+  };
+}

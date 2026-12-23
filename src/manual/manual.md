@@ -28,7 +28,10 @@
       [[science: Exact Real Science Topic Title]] (end a topic with a line
       "Why it works: [[science: ...]]"). The line [[sources]] in the
       Sources section is replaced by the whole numbered source list. A
-      wrong id or title stops the build.
+      wrong id or title stops the build. Put [?] after a claim no source
+      backs yet (a game choice, or a source used by analogy), in any
+      section, with a sentence saying what is unproven; it links to "Not
+      Sourced Yet" at the end of the Sources tab.
     - The working copy, which is the one reviewed, is the Claude Doc
       "Submarine Manual (in-game text)". Keep the two in step by hand.
 -->
@@ -39,7 +42,7 @@
 - **Find things fast:** pick a section with the tabs at the top, click a topic to open it, or type in the search box to search every section.
 - **Pictures use fixed example seas, not your current mission.** They show the same thing every time, whatever map you are playing.
 - **(not in the game yet)** marks real equipment or science the game will add later.
-- Every science claim is backed by a source listed under **Sources**.
+- Every science claim is backed by a source listed under **Sources**, or marked **?** where no source has been found yet.
 
 ## How to Play
 
@@ -112,7 +115,7 @@ Why it works: [[science: Where Ship Noise Comes From]] [[science: Pressure and D
 - **Order a course** with the buttons (−10°, −1°, +1°, +10°) or the keys A and D, J and L, Num 4 and Num 6, or the left and right arrows (5° a press). The autopilot steers to it and holds it.
 - **Take the rudder yourself** by clicking or dragging the rudder dial, or with L 20, L 10, 0, R 10, R 20, or the keys Z and C, or M and . (5° a press). The ship then turns until you order something else.
 - **Hold Current Course** hands steering back to the autopilot on the heading you're on now.
-- The rudder takes time to swing: 2.5° a second, so from 30° one side to 30° the other takes about 24 s. The lime mark is the order; the white needle is where the rudder really is.
+- The rudder takes time to swing: 2.5° a second, so from 30° one side to 30° the other takes about 24 s. That rate comes from the rule for merchant ships' steering gear; a submarine's real rate isn't published.[?] The lime mark is the order; the white needle is where the rudder really is.
 - The rudder only works while you're moving. The faster you go, the harder it bites.
 
 ### Helm: Speed, Depth and Planes
@@ -584,7 +587,7 @@ The game works out sound speed at every depth with the Mackenzie (1981) equation
 - **Deep water:** cold and nearly constant in temperature.
 - The bottom of the mixed layer is called **the layer** or **layer depth**. It changes with season, weather and place: deep and well mixed in winter, shallow with a strong thermocline after summer heating.[^fas-seasonal-variations]
 - In both missions the mixed layer ends at about 60 m (a little deeper in the east, shallower in the west) and the thermocline at 180 m. The wind keeps stirring, so the mixed layer slowly deepens, by about 4 m an hour.
-- **Afternoon effect:** on sunny days the sun warms the top few metres. Warm water is faster, so near-surface sound bends down instead of staying trapped: the surface duct weakens in the afternoon and returns at night. Both missions start in the evening, after it has faded.[^urick-1983]
+- **Afternoon effect:** on sunny days the sun warms the top few metres. Warm water is faster, so near-surface sound bends down instead of staying trapped: the surface duct weakens in the afternoon and returns at night. Both missions start in the evening, after it has faded.[^urick-1983] The game warms the top 15 m by 0.8 °C, a little less than the 1-2 °C sources give for the top few metres.[?]
 - A sensor called an expendable bathythermograph (XBT) measures the temperature profile so a crew knows where the layer is. **(not in the game yet)**
 
 ### How Sound Bends
@@ -600,7 +603,7 @@ The game works out sound speed at every depth with the Mackenzie (1981) equation
 - **Shadow zone:** sound that leaves the duct steeply bends down into the thermocline and leaves a region below the layer that it never reaches. A submarine there can be very hard to hear from above. That's why "go below the layer" is a classic tactic.[^collins-arc]
 - **Deep sound channel:** sound near the slowest-speed depth (about 1,000 m) bends back toward it from above and below and can travel thousands of kilometres.[^munk-1974]
 - **Convergence zones:** in deep ocean, sound that dives deep bends back up and reaches the surface again in rings about 50-70 km away.[^collins-arc]
-- **In the game now:** every contact's sound, and every ping, follows real bent paths traced through the water (a few hundred paths at a time, updated as things move).[^jensen-2011][^porter-bucker-1987] The surface duct, shadow zones and sound bending over or under ridges all come out of that.[^itu-r-p526-16]
+- **In the game now:** every contact's sound, and every ping, follows real bent paths traced through the water (a few hundred paths at a time, updated as things move).[^jensen-2011][^porter-bucker-1987] The surface duct, shadow zones and sound bending over or under ridges all come out of that.[^itu-r-p526-16] Sound bending over a ridge uses a formula made for radio waves: the same wave physics, but not yet checked against measurements of sound.[?]
 - The layer hides sound **at range**. Up close (a kilometre or so) there's still a direct path through it; a few kilometres out, a deep contact may be 5-10 dB quieter to a listener above the layer, or gone.
 - Today's mission areas are under 1 km deep, too shallow for convergence zones. The game's physics makes them, though, and they will appear once a deep-water map exists.
 
@@ -619,10 +622,12 @@ The game works out sound speed at every depth with the Mackenzie (1981) equation
 
 **Hard seafloor reflects sound well; mud soaks it up.**
 
+[[figure: bounce | Traced live by the game's own sound model: the same 120 m deep sea twice, with a source 90 m down sounding at 1 kHz across 8 km. Top: over sand. Bottom: over mud. The dashed line is the layer; the thin lines are sound paths bouncing between surface and seafloor. Mud swallows more at every bounce, so 4 km out the sound over mud is about 9 dB quieter.]]
+
 - **Bottom bounce:** a path that hits the seafloor loses some sound into it. How much depends on the material and how steeply it hits.[^tu-delft-seafloor]
   - **Sand** keeps almost all of it at shallow angles (below about 30°), and loses a lot above that.
   - **Mud** is soft and slow and soaks up sound at almost every angle.[^hamilton-1980]
-  - **Rock** is hard, but it also carries shear (twisting) waves that steal some energy at moderate angles.[^duncan-2009]
+  - **Rock** is hard, but it also carries shear (twisting) waves that steal some energy at moderate angles.[^duncan-2009] The formula the game uses for this hasn't been checked against its original source yet.[?]
 - In shallow water a lot of what you hear has bounced off the bottom, sometimes several times. Over a hard bottom, contacts carry farther than over mud.
 - **Surface bounce:** the sea surface is almost a perfect mirror in calm weather. Waves scatter the reflection, more at higher pitch and in rougher seas.[^tu-delft-seafloor]
 
@@ -650,7 +655,8 @@ The game models wind noise from a 2021 model built on 291 long ocean recordings,
 - **Flow noise:** water rushing past the hull. It grows quickly with speed and also deafens your own sonar.[^ross-1976]
 - **Cavitation:** above a certain speed, low pressure behind the propeller blades makes the water boil into tiny bubbles that collapse loudly. It's the loudest normal noise a ship makes. Deeper water pushes harder on the blades, so the deeper you are, the faster you can go before cavitation starts.[^ross-1976]
 - **How loud, and how it grows with speed:** big merchant ships are far louder than fishing boats, and ships of one type vary by a couple of dB.[^nrc-2003][^mckenna-2012] The game raises propeller and flow noise 60 dB for every tenfold rise in speed, the standard model;[^macgillivray-dejong-2021] measured merchant ships grow a little more slowly than that.[^veirs-2016]
-- **Engines and propellers:** each vessel class's shaft speeds, blade counts and engine firing rates come from engine makers' data and published ship studies.[^man-2021-engines][^man-2019-feeder][^korlak-2021]
+- **Engines and propellers:** each vessel class's shaft speeds, blade counts and engine firing rates come from engine makers' data and published ship studies.[^man-2021-engines][^man-2019-feeder][^korlak-2021] The ferry's two shafts turning 1-2% apart is the game's own guess.[?]
+- **Going quiet:** a submarine can shut down machinery it doesn't need, which is called silent running.[^vote-1985] In the game a quiet submarine switches off its pump and its machinery drops 6 dB; the 6 dB is the game's own figure.[?]
 
 ### The Sonar Equations
 
@@ -688,7 +694,7 @@ Whether you hear something comes down to one sum:
 - LOFAR (low-frequency analysis and recording) splits the sound from one direction into its individual pitches and plots them over time.[^wikipedia-lofar]
 - Broadband noise fills the picture evenly. Steady machinery tones stand out as thin vertical lines.
 - Each type of vessel has its own set of lines: 50 or 60 Hz electrical systems, engine firing rates, pumps. Comparing them with known vessels is how a contact is classified.
-- A loud ship's hiss would light up the whole picture. Sonar processing compares each pitch with the pitches either side of it and removes that background, which is called **normalization**. The game's **Evened** setting uses a published method, the two-pass split window.[^lampert-2010][^fernandes-2022][^zhu-2021]
+- A loud ship's hiss would light up the whole picture. Sonar processing compares each pitch with the pitches either side of it and removes that background, which is called **normalization**. The game's **Evened** setting uses a published method, the two-pass split window.[^lampert-2010][^fernandes-2022][^zhu-2021] Its settings (comparing 12 Hz either side, skipping the nearest 1 Hz) are the game's own.[?]
 - Normalization changes the picture, not the sound: a tone that is quieter than the hiss covering it stays hidden.
 - Real passive-listening software lets the operator set the brightness range of its pitch picture; the game's **Gain** and **Contrast** sliders do the same.[^pamguard-spectrogram]
 - **Does more contrast help you spot a contact?** Not in a 1986 US Navy lab test: 12 submarine school students found targets on a simulated broadband waterfall equally well at high and low contrast.[^divita-1986] It tested the waterfall, not LOFAR, and doesn't say whether real sonar crews had a contrast control. The steps on the game's sliders are the game's own choice.
@@ -704,6 +710,7 @@ Whether you hear something comes down to one sum:
 - The lowest strong line is the **shaft rate** (turns per second). Lines at whole multiples of it come from the blades. The **blade rate** line divided by the shaft rate gives the number of blades.[^hashmi-raza-2023]
 - DEMON fades faster than the waterfall. When a faint ship gets 10 dB fainter, its DEMON lines drop about 20 dB, because DEMON works on the square of the sound.[^parzen-shiren-1954][^vishnu-chitre-2017] A louder ship on the same bearing weakens them too.
 - With a vessel's known propeller and its shaft rate, you can estimate its speed.
+- How strongly the game's DEMON lines show (how deep the pulsing is, and how bright the shaft and blade lines are) is the game's own setting.[?]
 
 ### Doppler
 
@@ -734,7 +741,7 @@ Whether you hear something comes down to one sum:
 - **Reverberation:** the sea surface, the seafloor and life in the water all scatter some of every ping back. It fills the scope with grainy clutter, strongest close in, and can hide a weak echo.
   - **Bottom:** the seafloor's own echoes, everywhere the ping reaches it.
   - **Surface:** waves echo the ping, more in strong wind.[^chapman-harris-1962]
-  - **Volume:** tiny animals with gas-filled swim bladders and other plankton. They gather in a **deep scattering layer**: a few hundred metres down by day, rising near the surface at night.[^dosits-scattering-layers][^smailes-1975] Pings into the layer come back hazier.[^morency-2022]
+  - **Volume:** tiny animals with gas-filled swim bladders and other plankton. They gather in a **deep scattering layer**: a few hundred metres down by day, rising near the surface at night.[^dosits-scattering-layers][^smailes-1975] Pings into the layer come back hazier.[^morency-2022] The faint haze outside the layer, how fast haze grows with pitch, and the layer's night depth (80 m), thickness (100 m) and 3-hour moves are the game's own choices; real layers rise and sink faster.[?]
 - Natural features are rounded and irregular. Long straight edges and right angles usually mean something man-made.
 
 ### Pressure and Depth
@@ -742,7 +749,7 @@ Whether you hear something comes down to one sum:
 **Pressure rises one atmosphere every 10 m; the depth gauge reads pressure.**
 
 - Pressure rises by about one atmosphere for every 10 m of seawater. At 250 m it's about 26 times surface pressure.[^noaa-pressure-depth]
-- A submarine's depth gauge actually measures pressure and converts it to depth with a standard formula (UNESCO 1983). Real seawater density varies, so the conversion is very slightly off. The game reproduces that small error.[^fofonoff-millard-1983]
+- A submarine's depth gauge actually measures pressure and converts it to depth with a standard formula (UNESCO 1983). Real seawater density varies, so the conversion is very slightly off. The game reproduces that small error.[^fofonoff-millard-1983] The seawater density formula it uses for this has no source yet.[?]
 - Depth is measured at a fixed point on the hull. The keel sits deeper, which matters near the seafloor.
 
 ### Tides and Currents
@@ -776,6 +783,6 @@ Whether you hear something comes down to one sum:
 
 ## Sources
 
-Every source behind the game's science and numbers, numbered in the order The Real Science cites them; sources used only by the game's code come last. Open one to see the full reference, what the game takes from it, anything changed for gameplay, and how well it has been checked. **Cited in** buttons take you back to the topics that use it. Addresses are shown as text only: the game never goes online.
+Every source behind the game's science and numbers, numbered in the order The Real Science cites them; sources used only by the game's code come last. Open one to see the full reference, what the game takes from it, anything changed for gameplay, and how well it has been checked. **Cited in** buttons take you back to the topics that use it. Addresses are shown as text only: the game never goes online. Claims marked **?** have no source yet; they are listed under **Not Sourced Yet** at the end.
 
 [[sources]]

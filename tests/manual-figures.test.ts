@@ -22,6 +22,7 @@ import { createRandom, gridEnergyAt, headingDifference } from "../src/world/inde
 import {
   FISHING_BOAT_SECTOR,
   SCENE_SECONDS,
+  bouncePicture,
   deepPicture,
   echoesMission,
   fishingBoatMission,
@@ -116,6 +117,22 @@ test("deep picture: a convergence zone comes back near the surface 55-60 km out"
   for (let r = 40_000; r <= 75_000; r += 500) if (loss(r) < loss(best)) best = r;
   assert.ok(best >= 53_000 && best <= 62_000, `loudest near-surface point at ${best} m`);
   assert.ok(loss(best) < loss(30_000) - 10, "the zone is much louder than the gap before it");
+});
+
+test("bounce picture: the same sea over mud is about 9 dB quieter 4 km out than over sand", () => {
+  const sand = bouncePicture("sand");
+  const mud = bouncePicture("mud");
+  // Average over the water column at 4 km, as the eye reads the picture.
+  const loss = (p: typeof sand) => {
+    let sum = 0;
+    for (const z of [20, 40, 60, 80, 100]) sum += gridEnergyAt(p.grid, 4_000, z);
+    return -10 * Math.log10(sum / 5);
+  };
+  const quieter = loss(mud) - loss(sand);
+  assert.ok(quieter >= 7 && quieter <= 11, `mud ${quieter.toFixed(1)} dB quieter at 4 km`);
+  // Only the seafloor differs between the two.
+  assert.deepEqual([...sand.env.bottomDepths], [...mud.env.bottomDepths]);
+  assert.ok(sand.env.bottomTypes.every((t) => t === 1) && mud.env.bottomTypes.every((t) => t === 0));
 });
 
 test("sonar budget picture: the fishing boat 4 km away shows with a positive signal excess", () => {

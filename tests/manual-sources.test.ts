@@ -9,7 +9,8 @@
  *   built from the shared list in src/sources/sources.ts. These tests make
  *   sure every jump lands somewhere real, every source is listed once with
  *   its number, a typo in a source id or topic name stops the build, and
- *   jumps are buttons, never web links (the offline game never goes online).
+ *   jumps are buttons, never web links (the offline game never goes online),
+ *   and "?" marks on unsourced claims lead to the Not Sourced Yet list.
  *   Run with:  npm test
  */
 
@@ -121,4 +122,28 @@ test("citations are written out in full and in short", () => {
   assert.equal(fullCitation(noYear), "Collins, A. R. <i>Surface backscattering</i>. Web page.");
   const question: Source = { ...page, title: "How deep?" };
   assert.equal(fullCitation(question), "<i>How deep?</i> Web page.");
+});
+
+test("a [?] mark on an unsourced claim jumps to Not Sourced Yet, which lists every topic with one", () => {
+  const md = [
+    "## How to Play",
+    "### Helm",
+    "**Steer.**",
+    "- Rudder rate is a guess.[?]",
+    "## The Real Science",
+    "### Sound",
+    "**Sound.**",
+    "- Fast.[^a-1] Also a guess.[?]",
+    "## Sources",
+    "[[sources]]",
+  ].join("\n");
+  const one: Source = { id: "a-1", title: "T", authors: [], type: "paper", howGameUses: "u", verdict: "verified" };
+  const { html, topicCount } = manualToHtml(md, [one]);
+  assert.equal((html.match(/class="m-fn m-unsourced" data-goto="m-src-unsourced"/g) ?? []).length, 2);
+  assert.match(html, /<details class="m-topic m-src" id="m-src-unsourced"><summary>Not Sourced Yet<\/summary>/);
+  // Back buttons to both marked topics.
+  assert.match(html, /Marked in:.*data-goto="m-how-to-play-helm".*data-goto="m-the-real-science-sound"/s);
+  assert.equal(topicCount, 2 + 1 + 1);
+  // Without marks there is no such topic.
+  assert.doesNotMatch(manualToHtml(md.replaceAll("[?]", ""), [one]).html, /Not Sourced Yet/);
 });
