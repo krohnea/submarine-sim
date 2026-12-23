@@ -569,6 +569,26 @@
         border-radius: 4px;
         padding: 0 5px;
       }
+      /* ---- Settings (settings-view.ts): on top of the Briefing and the Esc menu ---- */
+      #settings {
+        z-index: 13;
+      }
+      .settings-card {
+        max-width: 640px;
+      }
+      #settings-done {
+        flex: 0 0 auto;
+      }
+      .settings-card h3 {
+        margin: 16px 0 0;
+      }
+      .set-row {
+        align-items: center;
+      }
+      .set-name {
+        min-width: 110px;
+        margin: 0;
+      }
       /* ---- The Esc menu and the keyboard pointer (main.ts, keyboard.ts) ---- */
       #game-menu {
         z-index: 12;
@@ -1779,6 +1799,13 @@
         <button type="button" id="menu-button" title="Choose a different mission (Back, or Esc, returns to this one)">
           Missions
         </button>
+        <button
+          type="button"
+          id="settings-button"
+          title="Settings: dark or light mode, palette, sonar polarity, keyboard switches and sound. The game pauses while it is open."
+        >
+          Settings
+        </button>
       </div>
     </header>
 
@@ -2643,6 +2670,15 @@
             <option value="contrast">High Contrast (colour-blind friendly)</option>
           </select>
         </label>
+        <button
+          type="button"
+          id="briefing-settings"
+          class="theme-choice"
+          style="margin-left: 16px"
+          title="More settings: sonar polarity, keyboard switches and sound"
+        >
+          Settings
+        </button>
       </div>
     </div>
 
@@ -2791,7 +2827,106 @@
         </div>
       </div>
     </div>
-    <!-- The Esc menu (Esc or Num −, main.ts): windows, the keyboard pointer, time, keyboard switches
+    <!-- Settings (settings-view.ts): opened from the top bar, the Esc menu or the Briefing. The game pauses
+         while it is open. Display: mode, palette and sonar polarity (src/ui/theme.ts). Keyboard: the two
+         switches from keyboard.ts. Sound: the same controls as the top bar (they stay in step).
+         Nothing here is saved: every visit starts dark, Standard, Bright Signals, keys on, sound off. -->
+    <div class="overlay" id="settings" role="dialog" aria-modal="true" aria-labelledby="settings-title" hidden>
+      <div class="card settings-card">
+        <div class="row" style="margin-top: 0; justify-content: space-between">
+          <h2 id="settings-title">Settings</h2>
+          <button type="button" id="settings-done" title="Close Settings and carry on (key: Esc)">Done</button>
+        </div>
+        <p class="sub">The game is paused. Settings last until you close the tab: the game never saves them.</p>
+        <h3>Display</h3>
+        <div class="row gm-row set-row" role="group" aria-labelledby="set-mode-name">
+          <span class="sub set-name" id="set-mode-name">Mode</span>
+          <button type="button" data-set-mode="dark" title="The control room at night">Dark</button>
+          <button
+            type="button"
+            data-set-mode="light"
+            title="Light panels and paper charts. Instrument faces stay dark."
+          >
+            Light
+          </button>
+        </div>
+        <div class="row gm-row set-row">
+          <label class="sub set-name" for="set-palette">Palette</label>
+          <select id="set-palette">
+            <option value="standard">Standard</option>
+            <option value="grayscale">Grayscale</option>
+            <option value="cool">Cool Blue</option>
+            <option value="contrast">High Contrast (colour-blind friendly)</option>
+          </select>
+        </div>
+        <div class="row gm-row set-row" role="group" aria-labelledby="set-polarity-name">
+          <span class="sub set-name" id="set-polarity-name">Sonar Polarity</span>
+          <button
+            type="button"
+            data-set-polarity="bright"
+            title="Loud sounds bright on a dark screen (white hot, positive polarity)"
+          >
+            Bright Signals
+          </button>
+          <button
+            type="button"
+            data-set-polarity="dark"
+            title="Loud sounds dark on a light screen (black hot, negative polarity)"
+          >
+            Dark Signals
+          </button>
+        </div>
+        <p class="sub">
+          Sonar Polarity flips the shading of the sonar screens (waterfall, scope, LOFAR, DEMON, fathometer): bright
+          signals on dark ("white hot") or dark signals on light ("black hot"). Real sonar software offers the same
+          switch. The Manual explains it under Dark and Light Mode, and Palettes.
+        </p>
+        <h3>Keyboard</h3>
+        <div class="row gm-row set-row">
+          <button
+            type="button"
+            id="set-shortcuts"
+            aria-pressed="true"
+            title="Turn every game key off except Esc, e.g. if speech-control software types letters by accident"
+          >
+            Keyboard Shortcuts: On
+          </button>
+          <button
+            type="button"
+            id="set-repeats"
+            aria-pressed="false"
+            title="Ignore the repeats a held-down key sends: each press counts once (helps with tremors)"
+          >
+            Ignore Held Keys: Off
+          </button>
+        </div>
+        <h3>Sound</h3>
+        <div class="row gm-row set-row">
+          <button
+            type="button"
+            id="set-sound"
+            title="Hear the sonar, made live from the simulation. Headphones recommended."
+          >
+            Turn Sound On
+          </button>
+          <label class="check" title="Sound volume"
+            >Vol <input type="range" id="set-volume" min="0" max="100" value="70" style="width: 120px"
+          /></label>
+          <button
+            type="button"
+            id="set-beam"
+            aria-pressed="true"
+            title="Listen on a narrow beam steered to the waterfall cursor bearing"
+          >
+            Beam
+          </button>
+          <button type="button" id="set-all" aria-pressed="false" title="Listen in every direction at once">
+            All Round
+          </button>
+        </div>
+      </div>
+    </div>
+    <!-- The Esc menu (Esc or Num −, main.ts): windows (Settings among them), the keyboard pointer, time
          and the Controls card (every key, built from src/game/keymap.ts). The game pauses while it is open.
          The switches last only for this visit: the game never saves anything. -->
     <div class="overlay" id="game-menu" role="dialog" aria-modal="true" aria-labelledby="game-menu-title" hidden>
@@ -2811,6 +2946,13 @@
           <button type="button" id="gm-database">Contact Database</button>
           <button type="button" id="gm-briefing">Briefing</button>
           <button type="button" id="gm-missions">Missions</button>
+          <button
+            type="button"
+            id="gm-settings"
+            title="Mode, palette, sonar polarity, Keyboard Shortcuts, Ignore Held Keys and sound"
+          >
+            Settings
+          </button>
         </div>
         <div class="row gm-row" role="group" aria-label="Time">
           <span class="sub">Time</span>
@@ -2832,22 +2974,6 @@
             title="A crosshair moved with the direction keys that clicks with T, P or Num 0: for placing chart marks, picking echoes and pressing any button without a mouse (keys: X, comma, Num /)"
           >
             Keyboard Pointer
-          </button>
-          <button
-            type="button"
-            id="gm-shortcuts"
-            aria-pressed="true"
-            title="Turn every game key off except Esc, e.g. if speech-control software types letters by accident"
-          >
-            Keyboard Shortcuts: On
-          </button>
-          <button
-            type="button"
-            id="gm-repeats"
-            aria-pressed="false"
-            title="Ignore the repeats a held-down key sends: each press counts once (helps with tremors)"
-          >
-            Ignore Held Keys: Off
           </button>
         </div>
         <details class="gm-controls">

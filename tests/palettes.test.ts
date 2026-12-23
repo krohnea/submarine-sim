@@ -23,14 +23,21 @@
  *     - Standard's page colours in palettes.ts match index.html's style
  *       sheet, and the sonar and instrument code draws only with palette
  *       colours (no fixed colours left that a palette would miss);
- *     - every visit starts dark, on Standard.
+ *     - every visit starts dark, on Standard;
+ *     - sonar display polarity (Settings): Dark Signals ("black hot") runs
+ *       each palette's sonar maps backwards, so they get steadily DARKER
+ *       from quiet to loud with the same range; the marks and scale numbers
+ *       drawn on those light screens stay readable (text 4.5:1, 7:1 in High
+ *       Contrast; marks 3:1, 4.5:1 in High Contrast); only the sonar screens
+ *       change (instrument faces keep their colours); every visit starts on
+ *       Bright Signals.
  */
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { PALETTES, PALETTE_NAMES, contrast, hex, luminance, type Rgb } from "../src/ui/palettes.ts";
-import { currentPaletteName, currentTheme } from "../src/ui/theme.ts";
+import { PALETTES, PALETTE_NAMES, contrast, darkSignalsConsole, hex, luminance, type Rgb } from "../src/ui/palettes.ts";
+import { con, currentPaletteName, currentPolarity, currentTheme, setPolarity, sonar } from "../src/ui/theme.ts";
 
 const MODES = ["dark", "light"] as const;
 const TEXT = ["ink", "muted", "lime", "coral", "teal", "amber"];
@@ -258,4 +265,81 @@ test("sonar screens and instruments draw only with palette colours", async () =>
 test("every visit starts dark, on the Standard palette", () => {
   assert.equal(currentTheme(), "dark");
   assert.equal(currentPaletteName(), "standard");
+});
+
+// ---- Sonar display polarity -----------------------------------------------------------
+
+test("Dark Signals runs each sonar map backwards: steadily darker from quiet to loud, same range", () => {
+  for (const p of PALETTE_NAMES) {
+    const bright = PALETTES[p].console;
+    const dark = darkSignalsConsole(PALETTES[p]);
+    for (const name of ["waterfall", "scope", "narrowband"] as const) {
+      let last = Infinity;
+      for (let i = 0; i <= 50; i++) {
+        const t = i / 50;
+        assert.deepEqual(dark[name](t), bright[name](1 - t), `${p} ${name} is not the bright map reversed`);
+        const l = luminance(dark[name](t));
+        assert.ok(l <= last + 1e-9, `${p} ${name} gets lighter near ${t}`);
+        last = l;
+      }
+      assert.ok(contrast(dark[name](0), dark[name](1)) >= 10, `${p} ${name} range`);
+    }
+    // The sound-path pictures are maps of path loss, not sonar screens: unchanged.
+    assert.equal(dark.field, bright.field);
+  }
+});
+
+test("marks and numbers on Dark Signals sonar screens are readable", () => {
+  for (const p of PALETTE_NAMES) {
+    const s = darkSignalsConsole(PALETTES[p]);
+    const hc = p === "contrast";
+    // Every light background a mark can sit on: the faces, the scale strips, and silence on each map.
+    const backs: Rgb[] = [s.face, s.bg, s.well, s.surround!, s.waterfall(0), s.scope(0), s.narrowband(0)];
+    const worst = (c: Rgb) => Math.min(...backs.map((b) => contrast(c, b)));
+    for (const k of ["ink", "muted"] as const) {
+      assert.ok(worst(s[k]) >= (hc ? 7 : 4.5), `${p} ${k} text ${worst(s[k]).toFixed(2)}`);
+    }
+    for (const k of ["player", "lime", "teal", "coral", "amber", "sand", "neutral"] as const) {
+      assert.ok(worst(s[k]) >= (hc ? 4.5 : 3), `${p} ${k} mark ${worst(s[k]).toFixed(2)}`);
+    }
+  }
+});
+
+test("polarity changes only the sonar screens, and every visit starts on Bright Signals", async () => {
+  assert.equal(currentPolarity(), "bright");
+  assert.deepEqual(sonar.waterfall(0.3), con.waterfall(0.3));
+  const instrumentInk = con.ink;
+  setPolarity("dark");
+  assert.deepEqual(sonar.waterfall(0.3), con.waterfall(0.7));
+  assert.deepEqual(con.ink, instrumentInk);
+  assert.ok(sonar.surround, "Dark Signals gives the scope's bearing numbers a light backing");
+  setPolarity("bright");
+  assert.deepEqual(sonar.face, con.face);
+  assert.equal(sonar.surround, undefined);
+  // Sonar screens draw with `sonar`, instrument faces with `con`.
+  for (const f of ["waterfall-view", "scope-view", "narrowband-view", "fathometer-view"]) {
+    const code = await readFile(`src/game/${f}.ts`, "utf8");
+    assert.doesNotMatch(code, /\bcon\./, `${f} should draw with sonar colours`);
+  }
+  for (const f of ["compass-view", "rudder-view", "planes-view", "strip-gauges"]) {
+    const code = await readFile(`src/game/${f}.ts`, "utf8");
+    assert.doesNotMatch(code, /\bsonar\./, `${f} is an instrument, not a sonar screen`);
+  }
+});
+
+test("Settings opens from the top bar, the Esc menu and the Briefing, and holds the keyboard switches", async () => {
+  const html = await readFile("src/game/index.html", "utf8");
+  for (const id of [
+    "settings",
+    "settings-button",
+    "gm-settings",
+    "briefing-settings",
+    "set-shortcuts",
+    "set-repeats",
+  ]) {
+    assert.match(html, new RegExp(`id="${id}"`), `${id} missing`);
+  }
+  // The keyboard switches moved out of the Esc menu (one place for each switch).
+  assert.doesNotMatch(html, /id="gm-shortcuts"|id="gm-repeats"/);
+  for (const value of ["bright", "dark"]) assert.match(html, new RegExp(`data-set-polarity="${value}"`));
 });

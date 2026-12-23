@@ -9,7 +9,7 @@
  */
 
 import { trackCanvasSize, type SizedCanvas } from "../ui/canvas.ts";
-import { con, rgba } from "../ui/theme.ts";
+import { sonar, rgba } from "../ui/theme.ts";
 import type { Game } from "./game.ts";
 
 export class FathometerView {
@@ -26,10 +26,10 @@ export class FathometerView {
     const history = this.game.fathometer.history;
     const keel = this.game.own.depth + this.game.own.performance.keelOffsetMetres;
     ctx.clearRect(0, 0, width, height);
-    ctx.fillStyle = rgba(con.well);
+    ctx.fillStyle = rgba(sonar.well);
     ctx.fillRect(0, 0, width, height);
     if (history.length < 2) {
-      ctx.fillStyle = rgba(con.muted);
+      ctx.fillStyle = rgba(sonar.muted);
       ctx.font = "12px 'IBM Plex Sans', system-ui, sans-serif";
       ctx.fillText(this.game.fathometerOn ? "Sounding…" : "Fathometer off", 8, height / 2 + 4);
       return;
@@ -41,7 +41,7 @@ export class FathometerView {
     const y = (d: number) => ((d - top) / (bottom - top)) * (height - 4) + 2;
     const x = (i: number) => (i / 149) * width;
     // Seafloor profile, filled below.
-    ctx.fillStyle = rgba(con.sand, 0.35);
+    ctx.fillStyle = rgba(sonar.sand, 0.35);
     ctx.beginPath();
     ctx.moveTo(x(0), height);
     recent.forEach((s, i) => ctx.lineTo(x(i), y(s.bottomDepthMetres)));
@@ -49,7 +49,7 @@ export class FathometerView {
     ctx.closePath();
     ctx.fill();
     // Keel line.
-    ctx.strokeStyle = rgba(con.player, 0.6);
+    ctx.strokeStyle = rgba(sonar.player, 0.6);
     ctx.setLineDash([4, 4]);
     ctx.beginPath();
     ctx.moveTo(0, y(keel));

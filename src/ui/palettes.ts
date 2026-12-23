@@ -90,6 +90,12 @@ export interface ConsoleColors {
   well: Rgb;
   /** Background of the active sonar scope. */
   face: Rgb;
+  /**
+   * Fill behind the scope's bearing numbers, outside its round face. Left
+   * out on dark screens (the page shows through); set with Dark Signals so
+   * the dark numbers sit on a light background.
+   */
+  surround?: Rgb;
   /** The waterfall's baffles strip (where you can't hear). */
   strip: Rgb;
   ink: Rgb;
@@ -698,3 +704,67 @@ export const PALETTES: Record<PaletteName, Palette> = {
 };
 
 export const PALETTE_NAMES = Object.keys(PALETTES) as PaletteName[];
+
+// ---- Sonar display polarity ------------------------------------------------------------
+
+/**
+ * Sonar display polarity: which way round the sonar screens shade sound.
+ *   - "bright": BRIGHT SIGNALS (positive polarity, "white hot"): loud sound
+ *     is drawn bright on a dark screen. How every visit starts.
+ *   - "dark": DARK SIGNALS (negative polarity, "black hot"): loud sound is
+ *     drawn dark on a light screen.
+ * Real sonar software offers this switch (SonarWiz "Display Polarity:
+ * Positive/Negative", Triton Isis "Reverse Palette", Raymarine "Invert
+ * colors"). Neither way round is "the real one"; it is the operator's choice.
+ */
+export type Polarity = "bright" | "dark";
+
+/** Blend two colours: f = 0 gives `a`, f = 1 gives `b`. */
+export function mix(a: Rgb, b: Rgb, f: number): Rgb {
+  return [
+    Math.round(a[0] + (b[0] - a[0]) * f),
+    Math.round(a[1] + (b[1] - a[1]) * f),
+    Math.round(a[2] + (b[2] - a[2]) * f),
+  ];
+}
+
+/**
+ * A palette's sonar-screen colours for DARK SIGNALS ("black hot").
+ *
+ * The colour maps are the palette's own maps run backwards, so silence
+ * takes the map's light end and the loudest sound its dark end; nothing
+ * about how loud a sound is changes, only which way round it is shaded.
+ * The screen faces take the light ends of those maps. The marks drawn on
+ * top (cursor, own ship, listening sector, scale numbers) take the
+ * palette's LIGHT-mode chart colours, which are made to read on a light
+ * background (tests/palettes.test.ts measures them on these faces).
+ * The Manual's sound-path pictures (`field`) are maps of path loss, not
+ * sonar screens, so they keep their colours.
+ */
+export function darkSignalsConsole(p: Palette): ConsoleColors {
+  const c = p.console;
+  const chart = p.light.chart;
+  const reverse = (map: (t: number) => Rgb) => (t: number) => map(1 - t);
+  return {
+    // Scale strips: a neutral light grey, so they sit well over both the waterfall's and the narrowband's map.
+    bg: mix(grey(c.waterfall(1)), chart.ink, 0.08),
+    well: mix(c.waterfall(1), chart.ink, 0.04),
+    face: c.scope(1),
+    surround: mix(grey(c.waterfall(1)), chart.ink, 0.08),
+    strip: mix(c.waterfall(1), chart.ink, 0.18),
+    ink: chart.ink,
+    muted: mix(chart.ink, c.waterfall(1), 0.2),
+    player: chart.ink,
+    lime: chart.lime,
+    teal: chart.teal,
+    coral: chart.coral,
+    amber: chart.gold,
+    sand: chart.sand,
+    neutral: chart.neutral,
+    peach: chart.peach,
+    waterfall: reverse(c.waterfall),
+    scope: reverse(c.scope),
+    narrowband: reverse(c.narrowband),
+    field: c.field,
+  };
+}

@@ -13,7 +13,7 @@
  *   - Ctrl, Alt, Shift and Command combinations are always left to the
  *     browser: no game action needs two keys at once.
  *   - While a window covers the game (Briefing, Missions, Manual,
- *     Database, the Esc menu, Debrief), the direction keys move between its
+ *     Database, Settings, the Esc menu, Debrief), the direction keys move between its
  *     buttons and the Mark key (T, P or Num 0) presses the one picked, so it
  *     can be worked from either hand or the number pad alone.
  *   - Otherwise the key's game action runs.
@@ -26,7 +26,8 @@
  *   puts it away. Displays that react to clicks register here
  *   (registerCanvas) with what a click at a point should do.
  *
- *   Two switches, both lasting only for this visit (the game saves nothing):
+ *   Two switches (shown in the Settings window, settings-view.ts), both
+ *   lasting only for this visit (the game saves nothing):
  *   - shortcutsOn: turns every game key off except Esc, for players whose
  *     speech-control software might "type" letters by accident
  *     (WCAG 2.2 success criterion 2.1.4, Character Key Shortcuts).

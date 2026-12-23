@@ -126,13 +126,14 @@ Inside every milestone, items are sorted into three groups (decided 2026-12-15):
 
 - To discuss: in dark mode, chart lines are hard to see over the palest shallow water (below the 3:1 contrast guideline; true before light mode too).
 
-## Between M4 and M5: Colour palettes (v0.4.11)
+## Between M4 and M5: Colour palettes (v0.4.11, released) and Settings (v0.4.15)
 
 **Gameplay updates**
 
 - Palette list in the Briefing: Standard, Grayscale, Cool Blue and High Contrast (colour-blind friendly), each in dark and light mode. Sonar screens, charts, panels and the Manual's pictures follow it. High Contrast meets WCAG AAA (7:1) text contrast with Okabe & Ito colours and the cividis sonar map. Never saved.
-- Next: a Settings window (Display, Keyboard and Sound sections) to gather the player's preferences in one place.
-- Next: sonar display polarity (strong signals bright or dark, "white hot / black hot"), as real sonar software offers (SonarWiz, Triton Isis, Raymarine).
+- Settings window (v0.4.15): Display (mode, palette, sonar polarity), Keyboard (Keyboard Shortcuts and Ignore Held Keys, moved from the Esc menu) and Sound (the top bar's controls). Opens from the top bar, the Esc menu or the Briefing; the game pauses while it is open. Never saved.
+- Sonar display polarity (v0.4.15): Bright Signals ("white hot", default) or Dark Signals ("black hot"), as real sonar displays offer (Humminbird "Inverse" and "Structure ID", Raymarine "Invert colors"). Only sonar screens flip.
+- **History (23 Dec 2026):** the polarity line first named SonarWiz and Triton Isis as examples; their manuals weren't re-checked, so the Humminbird and Raymarine manuals that were read are cited instead.
 
 **Patches**
 

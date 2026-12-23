@@ -85,9 +85,12 @@ You command a submarine you can never see from outside. Everything you know come
 | Cool Blue     | Navy and ice-blue panels and sonar screens. A matter of taste.                                                                                                            |
 | High Contrast | Black and white with colours picked to stay apart for colour-blind players. Text contrast is at least 7:1, well above the usual 4.5:1 minimum. Sonar runs blue to yellow. |
 
+- **Settings** (top bar, Esc menu or briefing) has the same mode and palette choices, plus **Sonar Polarity**:
+  - **Bright Signals** ("white hot", how every visit starts): loud sounds bright on a dark screen.
+  - **Dark Signals** ("black hot"): loud sounds dark on a light screen. Only the sonar screens (waterfall, scope, LOFAR, DEMON, fathometer) flip; the instrument faces stay dark.
 - Your choices last until you close the tab. The game never saves them and doesn't look at your computer's own dark or light setting.
 
-Why it works: [[science: Colours Anyone Can Read]]
+Why it works: [[science: Colours Anyone Can Read]] [[science: Bright or Dark Signals]]
 
 ### The Ship's Condition Strip
 
@@ -327,11 +330,11 @@ All the key sets work at once, so there's nothing to set up. Keep your left hand
 
 **The whole game works from the keyboard alone, with one hand.**
 
-- **No mouse needed.** In a window (Briefing, Missions, Manual, Database, the Esc menu, Debrief), the direction keys move between its buttons and **T**, **P** or **Num 0** presses the one picked. Tab and Enter work as on any web page.
+- **No mouse needed.** In a window (Briefing, Missions, Manual, Database, Settings, the Esc menu, Debrief), the direction keys move between its buttons and **T**, **P** or **Num 0** presses the one picked. Tab and Enter work as on any web page.
 - **The keyboard pointer** (X, comma or Num /) is a crosshair for everything a mouse click does: place chart marks and the report pin, pick an echo on the scope, set the narrowband frequency cursor, press any button. The direction keys move it (hold for faster), **T**, **P** or **Num 0** clicks, **Esc** puts it away.
 - **Nothing needs two keys at once, a key held down, or quick timing.** Holding a key only repeats a step you could press again. Pause, or slow time down, whenever you need to.
-- **Keyboard Shortcuts: Off** (Esc menu) turns every game key off except Esc, for speech-control software that might "type" letters by accident.
-- **Ignore Held Keys: On** (Esc menu) counts each press once however long it's held, which helps with tremors.
+- **Keyboard Shortcuts: Off** (Settings) turns every game key off except Esc, for speech-control software that might "type" letters by accident.
+- **Ignore Held Keys: On** (Settings) counts each press once however long it's held, which helps with tremors.
 - These switches last until you close the tab: the game saves nothing on your computer.
 - Number pad keys work with Num Lock on or off. On a laptop without one, use the left- or right-hand set.
 
@@ -772,6 +775,14 @@ Whether you hear something comes down to one sum:
 - **High Contrast** uses Okabe and Ito's colour-blind-safe set: sky blue, bluish green, yellow, vermillion and reddish purple. Each one is made lighter or darker only as far as needed for 7:1 text.[^okabe-ito-2008][^wong-2011]
 - Its sonar screens use **cividis**, a dark-blue-to-yellow colour map designed so people with and without red-green colour blindness see it nearly the same way, and so that it brightens evenly.[^nunez-2018]
 - To check the palettes, the game's tests simulate how each colour looks with each kind of colour blindness, using a published model of the eye's colour cones. In High Contrast the warning and marker colours stay further apart than in Standard for every kind tested: in dark mode about 3 to 4 times as far for red-green colour blindness.[^machado-2009]
+
+### Bright or Dark Signals
+
+**Real sonar screens can show loud echoes as light or as dark; neither is the "right" way.**
+
+- A sonar screen turns loudness into brightness, and real equipment lets the operator choose which way round. One fish-finder manual offers both: **Inverse** shows weak returns dark and strong returns light, and **Structure ID** shows weak returns light and strong returns dark.[^humminbird-561]
+- Marine displays call it a colour inversion: Raymarine's sonar settings have an **Invert colors** option beside the choice of palette.[^raymarine-lighthouse-4]
+- The game's Dark Signals runs each palette's sonar colour scale backwards. How loud a sound is never changes, only which way round it is shaded, so pick whichever lets you see faint traces best.
 
 ### Under the Ice (not in the game yet)
 

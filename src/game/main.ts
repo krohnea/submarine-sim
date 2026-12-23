@@ -40,14 +40,19 @@
  *      once. Below it, a Palette list (Standard, Grayscale, Cool Blue, High
  *      Contrast; src/ui/palettes.ts) recolours everything, sonar screens
  *      included. Both choices last until the tab is closed and are never saved.
+ *   9. Settings (settings-view.ts): the Settings button in the top bar, the
+ *      Esc menu or the Briefing opens one window with the display choices
+ *      (mode, palette, sonar polarity: Bright or Dark Signals), the keyboard
+ *      switches and the sound controls. The game pauses while it is open.
+ *      The Briefing's Light Mode box and Palette list follow any change.
  *   Warnings on the panel: running aground, and nearing the edge of the
  *   operating area (see map-edge.ts).
  *
  *   Keyboard: every key is listed once in keymap.ts (left-hand, right-hand
  *   and number-pad sets, all live at once) and handled by keyboard.ts,
  *   which calls runKeyAction below. Esc (or Num −) closes the window on
- *   top or opens the Esc menu (Manual, Database, Briefing, Missions, time,
- *   side panel, the keyboard pointer, keyboard switches, and the Controls
+ *   top or opens the Esc menu (Manual, Database, Briefing, Missions,
+ *   Settings, time, side panel, the keyboard pointer, and the Controls
  *   card listing every key). Button hover text lists each button's keys,
  *   built from keymap.ts (HOVER_KEYS below).
  */
@@ -67,7 +72,7 @@ import {
   tideHeight,
   tideTrend,
 } from "../world/index.ts";
-import { currentPaletteName, currentTheme, setLook, setTheme, type PaletteName } from "../ui/theme.ts";
+import { currentPaletteName, currentTheme, onThemeChange, setLook, setTheme, type PaletteName } from "../ui/theme.ts";
 import { ChartView } from "./chart-view.ts";
 import { CompassView } from "./compass-view.ts";
 import { FathometerView } from "./fathometer-view.ts";
@@ -92,6 +97,7 @@ import {
 import { KeyboardControls } from "./keyboard.ts";
 import { KEY_ACTIONS, TAB_ORDER, keyName, withKeys, type ActionId } from "./keymap.ts";
 import { ManualView } from "./manual-view.ts";
+import { SettingsView } from "./settings-view.ts";
 import { DatabaseView } from "./contact-database.ts";
 import { ContactsView } from "./contacts-view.ts";
 import { PlotView } from "./plot-view.ts";
@@ -297,13 +303,19 @@ byId<HTMLSelectElement>("palette").addEventListener("change", (e) =>
 byId<HTMLInputElement>("light-mode").addEventListener("change", (e) =>
   setTheme((e.target as HTMLInputElement).checked ? "light" : "dark"),
 );
+// A change made in Settings shows in the Briefing's box and list too.
+onThemeChange(() => {
+  byId<HTMLInputElement>("light-mode").checked = currentTheme() === "light";
+  byId<HTMLSelectElement>("palette").value = currentPaletteName();
+});
 // The Manual (same in every mission); the game pauses while it is open.
 const manual = new ManualView();
 // The contact database (Database button, or the Esc menu); the game pauses while it is open too.
 // Its source numbers open the Manual at that source.
 const database = new DatabaseView((id) => manual.openAt(id));
-/** True while a window that pauses the game (Manual, contact database or the Esc menu) covers it. */
-const referenceOpen = (): boolean => manual.isOpen() || database.isOpen() || !byId("game-menu").hidden;
+/** True while a window that pauses the game (Manual, contact database, Settings or the Esc menu) covers it. */
+const referenceOpen = (): boolean =>
+  manual.isOpen() || database.isOpen() || settingsView?.isOpen() === true || !byId("game-menu").hidden;
 byId("menu-button").addEventListener("click", showMenu);
 byId("debrief-menu").addEventListener("click", showMenu);
 byId("again").addEventListener("click", () => {
@@ -779,6 +791,8 @@ byId("fatho-toggle").addEventListener("click", () => {
 // ---- sound: listening to the sonar -----------------------------------------------------
 
 const audio = new SonarAudio();
+/** The Settings window (made once the keyboard controls exist, below). */
+let settingsView: SettingsView | undefined;
 /** "beam" listens on the waterfall cursor bearing; "all" listens all round. */
 let listenMode: "beam" | "all" = "beam";
 /** Time of the newest ping already played, so each ping is played once. */
@@ -788,6 +802,7 @@ function refreshSoundControls(): void {
   showToggle("sound-toggle", "sound-state", audio.enabled, "Sound", "Turn Sound On", "Turn Sound Off");
   byId("listen-beam").setAttribute("aria-pressed", String(listenMode === "beam"));
   byId("listen-all").setAttribute("aria-pressed", String(listenMode === "all"));
+  settingsView?.refresh();
 }
 /**
  * Where the listening beam points: the shaded sector if there is one, else
@@ -854,7 +869,7 @@ refreshSoundControls();
 
 // ---- keyboard controls (keymap.ts lists the keys, keyboard.ts handles them) --------------
 
-/** The Esc menu: Manual, Database, Controls, Briefing, Missions, pointer, time and keyboard switches. */
+/** The Esc menu: Manual, Database, Briefing, Missions, Settings, pointer, time, side panel and the Controls card. */
 const gameMenu = byId("game-menu");
 const gameMenuOpen = () => !gameMenu.hidden;
 function openGameMenu(): void {
@@ -877,6 +892,7 @@ const keyboard = new KeyboardControls({
   openDialog: () => {
     if (manual.isOpen()) return byId("manual");
     if (database.isOpen()) return byId("database");
+    if (settingsView?.isOpen()) return byId("settings");
     if (gameMenuOpen()) return gameMenu;
     for (const id of ["menu", "briefing", "debrief"]) if (!byId(id).hidden) return byId(id);
     return null;
@@ -888,7 +904,13 @@ const keyboard = new KeyboardControls({
   },
   announce,
 });
-keyboard.onChange = refreshGameMenu;
+settingsView = new SettingsView(keyboard, refreshGameMenu);
+keyboard.onChange = () => {
+  refreshGameMenu();
+  settingsView?.refresh();
+};
+for (const id of ["settings-button", "briefing-settings"])
+  byId(id).addEventListener("click", () => settingsView?.open());
 // Displays the keyboard pointer can click (the same as a mouse click there).
 keyboard.registerCanvas(byId<HTMLCanvasElement>("waterfall"), { press: (x) => waterfall.pressAt(x) });
 keyboard.registerCanvas(byId<HTMLCanvasElement>("scope"), { press: (x, y) => scope.pressAt(x, y) });
@@ -909,6 +931,7 @@ keyboard.registerCanvas(byId<HTMLCanvasElement>("debrief-map"), {
 function onEscape(): void {
   if (manual.isOpen()) return manual.close();
   if (database.isOpen()) return database.close();
+  if (settingsView?.isOpen()) return settingsView.close();
   if (gameMenuOpen()) return closeGameMenu();
   // Esc on the Missions menu goes back to the mission (same as "Back to Your Mission").
   if (!byId("menu").hidden) return leaveMenu();
@@ -996,13 +1019,9 @@ byId("gm-pointer").addEventListener("click", () => {
   closeGameMenu();
   keyboard.setPointer(true);
 });
-byId("gm-shortcuts").addEventListener("click", () => {
-  keyboard.shortcutsOn = !keyboard.shortcutsOn;
-  refreshGameMenu();
-});
-byId("gm-repeats").addEventListener("click", () => {
-  keyboard.ignoreRepeats = !keyboard.ignoreRepeats;
-  refreshGameMenu();
+byId("gm-settings").addEventListener("click", () => {
+  closeGameMenu();
+  settingsView?.open();
 });
 for (const b of document.querySelectorAll<HTMLButtonElement>("[data-gm-time]")) {
   b.addEventListener("click", () => {
@@ -1025,13 +1044,6 @@ for (const b of document.querySelectorAll<HTMLButtonElement>("[data-gm-side]")) 
 
 /** Show the current state of the menu's switches. */
 function refreshGameMenu(): void {
-  const sw = (id: string, on: boolean, name: string) => {
-    const b = byId(id);
-    b.setAttribute("aria-pressed", String(on));
-    b.textContent = `${name}: ${on ? "On" : "Off"}`;
-  };
-  sw("gm-shortcuts", keyboard.shortcutsOn, "Keyboard Shortcuts");
-  sw("gm-repeats", keyboard.ignoreRepeats, "Ignore Held Keys");
   for (const b of document.querySelectorAll<HTMLButtonElement>("[data-gm-time]")) {
     const value = b.dataset.gmTime!;
     b.setAttribute("aria-pressed", String(value === "pause" ? paused : !paused && Number(value) === timeScale));

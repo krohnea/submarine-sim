@@ -29,7 +29,7 @@
 
 import type { NarrowbandLine } from "../sensors/narrowband.ts";
 import { trackCanvasSize, type SizedCanvas } from "../ui/canvas.ts";
-import { con, onThemeChange, rgba } from "../ui/theme.ts";
+import { sonar, onThemeChange, rgba } from "../ui/theme.ts";
 import { NORMAL_SCALE, brightness, type DisplayScale } from "./display-scale.ts";
 import { NARROWBAND_HISTORY, type Game } from "./game.ts";
 
@@ -37,7 +37,7 @@ const AXIS_HEIGHT = 20;
 
 /** Brightness (0 to 1) to colour, through the palette's narrowband map (Standard: dark, then amber, then white). */
 function shade(t: number): readonly [number, number, number] {
-  return con.narrowband(t ** 1.1);
+  return sonar.narrowband(t ** 1.1);
 }
 
 export interface NarrowbandViewOptions {
@@ -78,7 +78,7 @@ export class NarrowbandView {
     this.surface = trackCanvasSize(canvas, () => this.draw());
     // A new palette repaints the kept lines in its colours.
     onThemeChange(() => {
-      this.historyCtx.fillStyle = rgba(con.narrowband(0));
+      this.historyCtx.fillStyle = rgba(sonar.narrowband(0));
       this.historyCtx.fillRect(0, 0, this.options.bins, NARROWBAND_HISTORY);
       this.recolour();
     });
@@ -119,7 +119,7 @@ export class NarrowbandView {
   /** Wipe the display (new game, or a new trained bearing). The settings stay. */
   clear(): void {
     this.lines.length = 0;
-    this.historyCtx.fillStyle = rgba(con.narrowband(0));
+    this.historyCtx.fillStyle = rgba(sonar.narrowband(0));
     this.historyCtx.fillRect(0, 0, this.options.bins, NARROWBAND_HISTORY);
   }
 
@@ -163,27 +163,27 @@ export class NarrowbandView {
     ctx.drawImage(this.history, 0, 0, bins, rows, 0, AXIS_HEIGHT, width, plotH);
 
     // Frequency scale.
-    ctx.fillStyle = rgba(con.bg);
+    ctx.fillStyle = rgba(sonar.bg);
     ctx.fillRect(0, 0, width, AXIS_HEIGHT);
     ctx.font = "11px 'IBM Plex Sans', system-ui, sans-serif";
     ctx.textAlign = "center";
     for (let hz = 0; hz <= maxHz; hz += tickHz) {
       const x = (hz / maxHz) * width;
-      ctx.fillStyle = rgba(con.muted);
+      ctx.fillStyle = rgba(sonar.muted);
       ctx.fillText(String(hz), Math.min(width - 12, Math.max(10, x)), 13);
-      ctx.fillStyle = rgba(con.ink, 0.25);
+      ctx.fillStyle = rgba(sonar.ink, 0.25);
       ctx.fillRect(x, AXIS_HEIGHT - 4, 1, 4);
     }
     ctx.textAlign = "start";
 
     if (this.game.narrowbandBearing === null) {
-      ctx.fillStyle = rgba(con.muted);
+      ctx.fillStyle = rgba(sonar.muted);
       ctx.fillText("Click the passive waterfall to train on a bearing", 12, AXIS_HEIGHT + 24);
     }
 
     if (this.cursorHz !== null) {
       const x = (this.cursorHz / maxHz) * width;
-      ctx.strokeStyle = rgba(con.lime, 0.85);
+      ctx.strokeStyle = rgba(sonar.lime, 0.85);
       ctx.setLineDash([4, 4]);
       ctx.beginPath();
       ctx.moveTo(x, AXIS_HEIGHT);

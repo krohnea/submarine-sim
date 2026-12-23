@@ -287,6 +287,20 @@ export const SOURCES: readonly Source[] = [
     verdict: "verified",
   },
   {
+    id: "humminbird-561",
+    title: "Humminbird 561 Operation Manual (What's on the Sonar Display)",
+    authors: ["Humminbird"],
+    type: "manufacturer manual",
+    publishedIn: "Humminbird fish finder manual, printed page 12; copy hosted by ManualsLib",
+    link: "https://www.manualslib.com/manual/710188/Humminbird-561.html?page=19",
+    howGameUses:
+      "Shows that real sonar displays offer both ways round: \"Inverse is a method where weak returns are shown with dark pixels and strong returns with lighter pixels\", and \"Structure ID represents weak returns as light pixels and strong returns as dark pixels.\" The game's Bright Signals and Dark Signals settings.",
+    changesForGameplay: "None. The game flips its own colour scales; the manual's exact colours are not copied.",
+    whereInCode: "src/ui/palettes.ts (darkSignalsConsole), src/ui/theme.ts (setPolarity)",
+    checked: "2026-12-23: page read; both quotes word for word. The manual is the maker's; the copy is on a third-party manuals site.",
+    verdict: "verified",
+  },
+  {
     id: "itu-r-p526-16",
     title: "Recommendation ITU-R P.526-16: Propagation by diffraction",
     authors: ["International Telecommunication Union, Radiocommunication Sector"],
@@ -562,7 +576,8 @@ export const SOURCES: readonly Source[] = [
     checked:
       "2026-12-22: page opened; the colour set is in its Fig. 16 (an image), so the RGB values come from wong-2011",
     verdict: "verified",
-  },  {
+  },
+  {
     id: "pamguard-spectrogram",
     title: "Configuring a Spectrogram Display",
     authors: ["PAMGuard"],
@@ -614,6 +629,20 @@ export const SOURCES: readonly Source[] = [
     changesForGameplay: "Beams are added by energy, not by phase, so fine interference ripples are left out (a standard simplification, stated in the code). Beam width never drops below the Fresnel zone.",
     whereInCode: "src/world/rays.ts (beamEnergy), propagation.ts",
     checked: "Paper not opened (no open copy). The same beam equations are in Porter 2019 (porter-2019), which cites it. The earlier link was to that 2019 paper.",
+    verdict: "verified",
+  },
+  {
+    id: "raymarine-lighthouse-4",
+    title: "Axiom LightHouse 4 Operation Instructions: SideVision sonar display settings",
+    authors: ["Raymarine"],
+    type: "manufacturer manual (web)",
+    publishedIn: "Raymarine document 81406",
+    link: "https://docs.raymarine.com/81406/en-US/latest/SonarDisplaySettingsMenuSV-E37377C6.html",
+    howGameUses:
+      "Shows a current marine sonar display with an \"Invert colors\" option next to its choice of colour palettes, as the game's Settings has Sonar Polarity next to Palette.",
+    changesForGameplay: "None.",
+    whereInCode: "src/ui/palettes.ts (darkSignalsConsole), src/game/settings-view.ts",
+    checked: "2026-12-23: page read; lists \"Invert colors\" and \"Color palette\".",
     verdict: "verified",
   },
   {

@@ -27,6 +27,15 @@
  *       waterfall and narrowband history, the Manual's pictures) redraw it
  *       through onThemeChange().
  *
+ *   Sonar display polarity (Settings): BRIGHT SIGNALS ("white hot", the
+ *   default) draws loud sound bright on a dark screen; DARK SIGNALS ("black
+ *   hot") draws it dark on a light screen, as real sonar software can. It
+ *   changes only the sonar screens (waterfall, scope, LOFAR, DEMON,
+ *   fathometer, and the Manual's pictures of them), which draw with `sonar`
+ *   (below); instrument faces keep `con` and stay dark. With Dark Signals
+ *   the sonar screens are light: the one exception to the dark-console rule
+ *   above, and only because the player chose it.
+ *
  *   Nothing is remembered between visits: the game never reads or writes
  *   browser storage, and it does not look at the computer's own dark/light
  *   setting (design rule). The choice lasts until the tab is closed.
@@ -48,9 +57,18 @@
  *   chosen to keep colours apart for colour-blind players (palettes.ts).
  */
 
-import { PALETTES, type ConsoleColors, type ModeName, type PaletteName, type Rgb, type UiColors } from "./palettes.ts";
+import {
+  darkSignalsConsole,
+  PALETTES,
+  type ConsoleColors,
+  type ModeName,
+  type PaletteName,
+  type Polarity,
+  type Rgb,
+  type UiColors,
+} from "./palettes.ts";
 
-export type { ConsoleColors, PaletteName, Rgb, UiColors };
+export type { ConsoleColors, PaletteName, Polarity, Rgb, UiColors };
 export type ThemeName = ModeName;
 
 /** The Standard palette's chart colours in each mode. */
@@ -61,6 +79,7 @@ export const THEMES: Record<ThemeName, UiColors> = {
 
 let current: ThemeName = "dark";
 let currentPalette: PaletteName = "standard";
+let currentPolarityValue: Polarity = "bright";
 const listeners: (() => void)[] = [];
 
 /**
@@ -74,6 +93,13 @@ export const ui: UiColors = { ...PALETTES.standard.dark.chart };
  * palette (the same in dark and light mode). Updated in place, like `ui`.
  */
 export const con: ConsoleColors = { ...PALETTES.standard.console };
+
+/**
+ * The sonar screens' canvas colours (waterfall, scope, LOFAR, DEMON,
+ * fathometer): the palette's console colours with Bright Signals, or their
+ * light, reversed version with Dark Signals. Updated in place, like `ui`.
+ */
+export const sonar: ConsoleColors = { ...PALETTES.standard.console };
 
 /** A vessel's colour on the Debrief's true map, by whose it is. */
 export function sideRgb(side: "player" | "enemy" | "neutral"): Rgb {
@@ -112,11 +138,37 @@ export function setLook(mode: ThemeName, palette: PaletteName): void {
   if (mode === current && palette === currentPalette) return;
   current = mode;
   currentPalette = palette;
+  apply();
+}
+
+/** Which sonar display polarity is showing now. */
+export function currentPolarity(): Polarity {
+  return currentPolarityValue;
+}
+
+/**
+ * Switch sonar display polarity: "bright" (Bright Signals, white hot) or
+ * "dark" (Dark Signals, black hot). Only the sonar screens change.
+ */
+export function setPolarity(polarity: Polarity): void {
+  if (polarity === currentPolarityValue) return;
+  currentPolarityValue = polarity;
+  apply();
+}
+
+/** Put the current mode, palette and polarity into effect, and tell the views. */
+function apply(): void {
+  const mode = current;
+  const palette = currentPalette;
   Object.assign(ui, PALETTES[palette][mode].chart);
   Object.assign(con, PALETTES[palette].console);
+  const sonarColours = currentPolarityValue === "dark" ? darkSignalsConsole(PALETTES[palette]) : con;
+  for (const key of Object.keys(sonar)) delete (sonar as Partial<ConsoleColors>)[key as keyof ConsoleColors];
+  Object.assign(sonar, sonarColours);
   if (typeof document !== "undefined") {
     document.documentElement.dataset.theme = mode;
     document.documentElement.dataset.palette = palette;
+    document.documentElement.dataset.polarity = currentPolarityValue;
     let style = document.getElementById("palette-colours");
     if (palette === "standard") style?.remove();
     else {
@@ -138,7 +190,7 @@ export function setLook(mode: ThemeName, palette: PaletteName): void {
   for (const fn of listeners) fn();
 }
 
-/** Run `fn` after every mode switch (for views that cache a drawn picture). */
+/** Run `fn` after every switch of mode, palette or polarity (for views that cache a drawn picture). */
 export function onThemeChange(fn: () => void): void {
   listeners.push(fn);
 }
