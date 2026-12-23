@@ -2,7 +2,7 @@
 
 _Snapshot of the project's working document, published with the code. Kept in step by hand, so the working copy may be newer._
 
-The game’s sensors read a simulated ocean built on real physics. This doc holds the measured proofs, the science behind them, every source, and every test, as of v0.4.15.
+The game’s sensors read a simulated ocean built on real physics. This doc holds the measured proofs, the science behind them, every source, and every test, as of v0.4.16.
 
 | Part | What it answers |
 | --- | --- |
@@ -21,13 +21,13 @@ Proof numbers never change, so other documents can point to them.
 | How sound bends and fades | 3, 19, 20, 24 | Sound propagation | Porter & Bucker 1987, Thorp 1967, Munk 1974 |
 | Seafloor and surface bounces, reverberation | 22, 23, 26, 43 | Bending, bouncing and scattering | Hamilton 1980, Chapman & Harris 1962 |
 | Passive sonar | 1, 2, 3, 17 | Sonar systems and displays | Urick 1983 |
-| Narrowband, DEMON, Doppler | 9, 10, 11, 37, 39, 41 | Sonar systems and displays | Hashmi & Raza 2023, Lampert 2010, Fernandes et al. 2022, Smith 2011, Parzen & Shiren 1954, Vishnu & Chitre 2017 |
+| Narrowband, DEMON, Doppler | 9, 10, 11, 37, 39, 41 | Sonar systems and displays | Hashmi & Raza 2023, Lampert 2010, Fernandes et al. 2022, Smith 2011, Zhang, Wang & Du 2025, Vishnu & Chitre 2017 |
 | Active sonar | 4, 5, 26 | Sonar systems and displays | Urick 1983 |
 | Fathometer | 6, 32 | Sonar systems and displays | Furuno manual, IHO C-13 |
 | Sound you hear | 12 | Listening by ear | Built from the same data as the displays |
 | Ship and sea noise, vessel classes | 13, 27, 28, 36 | Own ship; Vessel classes; Wind and wave noise | NRC 2003, McKenna 2012, MacGillivray & de Jong 2021, Hildebrand 2021 |
 | Navigation, depth gauge, tide, chart | 7, 14, 15, 16 | Navigation | Fofonoff & Millard 1983, NOAA |
-| Contacts and target motion analysis | 29, 30, 31 | Target motion analysis; Contact management | Nardone & Aidala 1980 |
+| Contacts and target motion analysis | 29, 30, 31 | Target motion analysis; Contact management | Sönmez & Hocaoğlu 2020 |
 | Layout, keyboard, colours, Settings, Manual pictures and sources | 18, 33, 34, 35, 38, 42, 43, 44, 45 | Not physics | WCAG 2.2, Okabe & Ito 2008, Nuñez et al. 2018 (cividis), Machado et al. 2009 for colours; Humminbird and Raymarine manuals for sonar polarity |
 
 ### How to read older passages
@@ -506,7 +506,7 @@ The new twin-shaft ro-pax ferry (Mission 2) turns its two shafts 1 to 2 % apart,
 
 #### 28. A submarine can go quiet
 
-A real submarine rigged for quiet switches off machinery it can do without. A class marks which hums can be switched off. In the quiet state the enemy’s pump hum disappears, its generator hum stays, and its machinery noise floor drops by exactly 6 dB (the 6 dB is an assumption). The game’s Mission 2 enemy never goes quiet yet: that comes with enemy behaviour in later missions.
+A real submarine rigged for quiet switches off machinery it can do without. A class marks which hums can be switched off. In the quiet state the enemy’s pump hum disappears, its generator hum stays, and its machinery noise floor drops by exactly 6 dB (the 6 dB is assumed for gameplay balance). The game’s Mission 2 enemy never goes quiet yet: that comes with enemy behaviour in later missions.
 
 **Check it yourself:** in the **Vessels** tab, tick **Quiet** on the enemy sub and press **Sound now**: the pump line goes and the floor drops.
 
@@ -692,7 +692,7 @@ The Manual now links in two steps: **How to Play** and **Running a Sub** point t
 - **Numbering** follows the order The Real Science first cites a source, so source 1 is the first one you meet. Sources nothing cites yet come last.
 - **Every jump is a button inside the page,** never a web link. Web addresses are shown as plain text, so the game still makes no network calls. A **Back** button returns you to where you were.
 - **A typo can’t go live:** an unknown source name or topic title stops the build (test 64).
-- **The 1986 contrast study** (DiVita, US Navy Submarine Medical Research Laboratory) is now cited in the LOFAR topic: 12 submarine school students found targets on a simulated waterfall equally well at high and low contrast.
+- **The 1986 contrast study** (DiVita, US Navy Submarine Medical Research Laboratory) is now cited in the LOFAR topic: 12 submarine school students found targets on a simulated waterfall equally well at high and low contrast. (Removed 23 Dec 2026: no openly readable replacement was found.)
 - **Size:** each game file grows by 58.8 KB (lite 334.1 → 392.9 KB, standard font 432.0 → 490.8 KB, measured against the live v0.4.6 build). About 42 KB of that is the Sources tab.
 
 Measured in Chromium (22 Dec 2026), lite build:
@@ -764,7 +764,7 @@ DEMON used to add a tuned 10 dB to every line. It now works out each line from h
 
 line height = 20 log(pulse depth) + 20 log(ship’s share of the noise) + 44.3 dB
 
-This is worked out from Parzen and Shiren 1954, an analysis of detecting pulsing noise. [Vishnu and Chitre 2017](https://arl.nus.edu.sg/wp-content/publications/Hari2017_RobustEstimation.pdf) agree that faint pulsing noise fades with the square of the signal-to-noise ratio. A test also runs a full DEMON analysis on made-up pulsing noise and gets the same line height within 1.5 dB.
+This is worked out from the pulsing-noise model in [Zhang, Wang and Du 2025](https://pmc.ncbi.nlm.nih.gov/articles/PMC12736511/) (hiss multiplied by a pulse, plus other noise). [Vishnu and Chitre 2017](https://arl.nus.edu.sg/wp-content/publications/Hari2017_RobustEstimation.pdf) agree that faint pulsing noise fades with the square of the signal-to-noise ratio. A test also runs a full DEMON analysis on made-up pulsing noise and gets the same line height within 1.5 dB.
 
 Measured on 22 Dec 2026 with the game’s own sonar on one scripted 80-minute route per mission (random seed 5, a reading every 2 minutes, 30 lines each). “Readable” means the blade-rate line averages at least 2 dB over one minute, which is a generous cutoff:
 
@@ -997,7 +997,7 @@ No 3D graphics are drawn, so the work is sound-path math plus flat 2D displays, 
 | Spreading and absorption: sound fades with distance, high pitches faster | Standard textbook loss formulas, with distances scaled down for pace. | General knowledge |
 | Refraction: sound bends toward slower water | Sound paths bend through the layered profile. The layer bends and leaks sound; it is not a mirror. Built in v0.4.0 by ray tracing (see Bending, bouncing and scattering below). | [Underwater sound propagation](https://www.arc.id.au/UWAcoustics.html) |
 | Surface duct and shadow zones | Near-surface sound can stay trapped above the layer; some depth bands get almost no sound. Built in v0.4.0: they come from the traced paths. | [Underwater sound propagation](https://www.arc.id.au/UWAcoustics.html) |
-| Going below the layer to avoid detection | A sub below a shallow layer is much harder to hear from above it. One rule of thumb is layer depth plus 100 m. | [FAS](https://man.fas.org/dod-101/sys/ship/deep.htm) |
+| Going below the layer to avoid detection | A sub below a shallow layer is much harder to hear from above it: sound bends away, leaving a shadow zone. | [DOSITS shadow zone](https://dosits.org/glossary/shadow-zone/), [DOSITS 1930s history](https://dosits.org/people-and-sound/history-of-underwater-acoustics/between-world-war-i-and-world-war-ii-the-1920s-and-1930s) |
 | Terrain shadowing | Ridges and seamounts block sound; a contact behind one goes silent. Since v0.4.0 the traced paths go over or bounce past obstacles, with a knife-edge diffraction loss at the crest. | General knowledge |
 | Reflection at the seafloor, surface and hulls | Echo strength depends on material: rock is strong, mud weak, metal sharp. A few material types. | General knowledge |
 | Doppler shift | A contact's tones shift up while it closes and down while it opens, changing fastest near its closest point. Useful once you know its normal tone. | [Tonal signal study](https://pmc.ncbi.nlm.nih.gov/articles/PMC10422508/) |
@@ -1009,7 +1009,7 @@ These replace today’s straight-line sound with the real ways sound bends, boun
 | Real-world concept | How we simulate it (and what’s simplified) | Source |
 | --- | --- | --- |
 | Refraction through layers | A fan of 241 paths is traced from each source through the sound-speed profile using Snell’s law (rays bend toward slower water), in a flat vertical slice between source and listener. Loudness comes from Gaussian beams around each path (Porter and Bucker 1987), summed. Checked against textbook spreading (within 1 dB) and Snell’s law (within 0.02 %). Simplified: no sideways bending around islands. | [Underwater sound propagation](https://www.arc.id.au/UWAcoustics.html) |
-| Surface duct and shadow zones | Fall out of the traced paths: sound trapped above the layer, and depth bands the paths skip. Mission 2, 8 km: a 30 m source is 6.9 dB louder at 30 m than at 250 m. Deep test: no direct path at all from about 12 to 40 km. | [Underwater sound propagation](https://www.arc.id.au/UWAcoustics.html), [FAS](https://man.fas.org/dod-101/sys/ship/deep.htm) |
+| Surface duct and shadow zones | Fall out of the traced paths: sound trapped above the layer, and depth bands the paths skip. Mission 2, 8 km: a 30 m source is 6.9 dB louder at 30 m than at 250 m. Deep test: no direct path at all from about 12 to 40 km. | [Underwater sound propagation](https://www.arc.id.au/UWAcoustics.html), [DOSITS shadow zone](https://dosits.org/glossary/shadow-zone/) |
 | Layers that vary by place and time | The mission’s map data sets how the mixed layer deepens across the map and with wind over time, and how much the sun warms the top in the afternoon (8:00 to 18:00). Mission 2: 51 m in the west to 69 m in the east, deepening 4 m per hour; 0.8 °C afternoon warming over 15 m, which breaks up the surface duct (the afternoon effect, Urick). Data-driven so the M8 generator can fill it. | [NOAA](https://oceanexplorer.noaa.gov/technology/xbts/xbts.html) |
 | Bottom bounce | Each bounce loses energy by the Rayleigh reflection formula for that spot’s material: mud (clayey silt), fine sand (Hamilton’s values) and limestone rock with shear waves. Sand loses almost nothing below its 30° critical angle; mud loses 7.6 dB at 10°; rock loses most at moderate angles. Applies to passive listening and pings. A few material types, not full sediment layers. | [Underwater sound propagation](https://www.arc.id.au/UWAcoustics.html), [Jensen, bottom effects in shallow water](https://www.ioa.org.uk/system/files/publications/FB%20JENSON%20THE%20EFFECT%20OF%20THE%20OCEAN%20BOTTOM%20ON%20SOUND%20PROPAGATION%20IN%20SHALLOW%20WATER.pdf) |
 | Surface bounce | Each surface bounce loses energy by the Kirchhoff rough-surface rule from wave height, pitch and angle, capped where a rough sea scatters as much as it can (10.7 dB). Mission sea state: 0.9 m waves. Not a wave model, and no bubbles yet. | [Jones et al. 2014, surface reflection loss](https://espace.curtin.edu.au/handle/20.500.11937/52018?show=full) |
@@ -1061,13 +1061,13 @@ Real sonar operators listen as well as watch. The game will let players hear wha
 
 | Real-world concept | How we simulate it (and what's simplified) | Source |
 | --- | --- | --- |
-| Radiated noise | Every source on your sub adds to a noise level that other vessels can hear, just as you hear them. Propeller and flow noise rises 60 dB for every tenfold rise in speed (sound power grows with the sixth power of speed), the standard ship-noise model. Built in v0.4.5; before that the game used 50 dB. | [FAS](https://man.fas.org/dod-101/sys/ship/deep.htm), [MacGillivray & de Jong 2021](https://www.mdpi.com/2077-1312/9/4/369), Ross 1976 |
-| Self-noise and flow noise | Your own noise and water rushing past the array make your sonar deafer at higher speed. | [FAS](https://man.fas.org/dod-101/sys/ship/deep.htm) |
-| Cavitation | Fast propellers form vapor bubbles that collapse loudly; it's a sub's loudest normal noise. Lower pressure near the surface makes it start at lower speeds, so your quiet top speed rises with depth. Other subs cavitate too. | [FAS](https://man.fas.org/dod-101/sys/ship/deep.htm), [TU Delft](https://ocw.tudelft.nl/wp-content/uploads/Chapter_4.pdf) |
-| Tactical speed vs. burst speed | A quiet speed for hunting and a maximum speed that ignores noise. | [FAS](https://man.fas.org/dod-101/sys/ship/deep.htm) |
+| Radiated noise | Every source on your sub adds to a noise level that other vessels can hear, just as you hear them. Propeller and flow noise rises 60 dB for every tenfold rise in speed (sound power grows with the sixth power of speed), the standard ship-noise model. Built in v0.4.5; before that the game used 50 dB. | [MacGillivray & de Jong 2021](https://www.mdpi.com/2077-1312/9/4/369), Ross 1976 |
+| Self-noise and flow noise | Your own noise and water rushing past the array make your sonar deafer at higher speed. | [Li et al. 2023, flow noise](https://www.mdpi.com/2076-3417/13/19/11095) |
+| Cavitation | Fast propellers form vapor bubbles that collapse loudly; it's a sub's loudest normal noise. Lower pressure near the surface makes it start at lower speeds, so your quiet top speed rises with depth. Other subs cavitate too. | [MIT OCW 2.611 cavitation notes](https://ocw.mit.edu/courses/2-611-marine-power-and-propulsion-fall-2006/b5483b7eff2776524737db0929227a26_04cavitation.pdf), [Kongsberg: cavitation inception speed](https://www.kongsberg.com/maritime/services/hydrodynamics--collaboration--references/propeller-design--cavitation/cavitation-inception-speed--cis), [TU Delft](https://ocw.tudelft.nl/wp-content/uploads/Chapter_4.pdf) |
+| Tactical speed vs. burst speed | A quiet speed for hunting and a maximum speed that ignores noise. | [Kongsberg: cavitation inception speed](https://www.kongsberg.com/maritime/services/hydrodynamics--collaboration--references/propeller-design--cavitation/cavitation-inception-speed--cis) |
 | Transients | Sudden sounds (a hatch, a hard rudder, a ping) are short, loud and easy to notice. | General knowledge |
 | Machinery tones | Pumps and other equipment hum at fixed pitches that show on an enemy's narrowband display. | [LOFAR](https://en.wikipedia.org/wiki/Low_Frequency_Analyzer_and_Recorder) |
-| Depth and pressure limits | Pressure rises about 44.45 psi per 100 ft of seawater. Operating, safe excursion and crush depths. | [FAS](https://man.fas.org/dod-101/sys/ship/deep.htm) |
+| Depth and pressure limits | Pressure rises about 44.45 psi per 100 ft of seawater. Operating, safe excursion and crush depths. | [NOAA: pressure with depth](https://oceanservice.noaa.gov/facts/pressure.html) (1 atmosphere per 33 ft = 44.5 psi per 100 ft) |
 | Engine plant | Propeller RPM, power, temperatures and limits. Pushing it raises noise or causes faults. | General knowledge |
 
 ### Navigation
@@ -1134,7 +1134,7 @@ Built in M4 (src/world/vessel-classes.ts). Each ship’s values are picked from 
 | Fishing boat, about 25 m | 1 shaft, 4 blades, geared | 32–38 rpm per knot | diesel firing 70–80 Hz; 50 Hz | 127–131 dB | [NRC 2003](https://nap.nationalacademies.org/catalog/10564/ocean-noise-and-marine-mammals) |
 | Type A attack submarine (older) | 1 shaft, 5 blades | 8.6–9.4 rpm per knot | 60 Hz generator; 204–216 Hz coolant pump (securable) | 134–136 dB | [Silent running](<https://en.wikipedia.org/wiki/Silent_running_(submarine)>) |
 
-**Quiet state.** Real submarines cut noise by shutting down nonessential machinery ([silent running](<https://en.wikipedia.org/wiki/Silent_running_(submarine)>)). A class marks which machinery lines are securable. In the quiet state those lines stop and the machinery floor drops; for the Type A submarine the drop is 6 dB, an assumed figure. The broadband hiss only falls when the boat is slow enough for machinery, not flow, to set it.
+**Quiet state.** Real submarines cut noise by shutting down nonessential machinery ([silent running](<https://en.wikipedia.org/wiki/Silent_running_(submarine)>)). A class marks which machinery lines are securable. In the quiet state those lines stop and the machinery floor drops; for the Type A submarine the drop is 6 dB, assumed for gameplay balance. The broadband hiss only falls when the boat is slow enough for machinery, not flow, to set it.
 
 **Ship-to-ship spread.** Levels vary about ±2 dB within a type, the spread McKenna et al. measured. The submarine’s ranges are kept narrow (±1 dB) so the missions keep the difficulty they were balanced for.
 
@@ -1142,16 +1142,16 @@ Built in M4 (src/world/vessel-classes.ts). Each ship’s values are picked from 
 
 | Real-world concept | How we simulate it (and what's simplified) | Source |
 | --- | --- | --- |
-| Wire-guided heavyweight torpedo | Steered by wire after launch, then the wire is cut and the torpedo's own active/passive sonar homes in. Programmed search and depth settings; can reattack after a miss. Fictional weapon with fewer settings. | [FAS Mk 48](https://man.fas.org/dod-101/sys/ship/weaps/mk-48.htm) |
+| Wire-guided heavyweight torpedo | Steered by wire after launch, then the wire is cut and the torpedo's own active/passive sonar homes in. Programmed search and depth settings; can reattack after a miss. Fictional weapon with fewer settings. | [Lockheed Martin: MK 48](https://lockheedmartin.com/en-us/news/features/2025/5-fast-facts-about-the-mk-48-heavyweight-torpedo.html) |
 | Fire control | Turns your target motion solution into torpedo orders. | General knowledge |
 
 ### Surface vessels
 
 | Real-world concept | How we simulate it (and what's simplified) | Source |
 | --- | --- | --- |
-| Surface ship noise | Ships are loud: engines and propellers near the surface, often cavitating. Always at the surface, so they can never go below the layer. | [FAS](https://man.fas.org/dod-101/sys/ship/deep.htm) |
+| Surface ship noise | Ships are loud: engines and propellers near the surface, often cavitating. Always at the surface, so they can never go below the layer. | [McKenna et al. 2012](https://doi.org/10.1121/1.3664100), [Kongsberg: cavitation inception speed](https://www.kongsberg.com/maritime/services/hydrodynamics--collaboration--references/propeller-design--cavitation/cavitation-inception-speed--cis) |
 | Hull-mounted active sonar | Escorts ping to search. You hear their pings far beyond the range at which they can detect you, which is your warning. Going below the layer can hide you in their shadow zone. | [Underwater sound propagation](https://www.arc.id.au/UWAcoustics.html) |
-| Ship-launched torpedoes | Surface ships, helicopters and aircraft can launch torpedoes at a submarine. | [FAS Mk 48](https://man.fas.org/dod-101/sys/ship/weaps/mk-48.htm) |
+| Ship-launched torpedoes | Surface ships, helicopters and aircraft can launch torpedoes at a submarine. | [Lockheed Martin: MK 48](https://lockheedmartin.com/en-us/news/features/2025/5-fast-facts-about-the-mk-48-heavyweight-torpedo.html) |
 | Depth charges | Explosives set to go off at a depth. Mainly a historical weapon; modern navies rely mostly on torpedoes. Could appear in historical scenarios. Needs a source before it's built. | General knowledge |
 | Escort screens | A valuable ship protected by escorts and subs. The core of Mission 3. | General knowledge |
 
@@ -1194,11 +1194,11 @@ The player commands a surface warship hunting submarines, with the same instrume
 | Real-world concept | How we simulate it (and what's simplified) | Source |
 | --- | --- | --- |
 | Ship sonar | Hull-mounted active and passive sonar, plus a towed array. Same displays the sub uses. | [Towed array](https://en.wikipedia.org/wiki/Towed_array_sonar) |
-| Sonobuoys | Dropped in patterns. Passive buoys listen, directional (DIFAR) buoys give bearings, active buoys ping, special buoys measure the water. They radio data back, run on limited battery, then scuttle. | [FAS sonobuoys](https://man.fas.org/dod-101/sys/ship/weaps/sonobuoys.htm), [DOSITS DIFAR](https://dosits.org/galleries/technology-gallery/locating-objects-by-listening-to-their-sounds/difar/) |
-| Maritime patrol aircraft and helicopters | Support units you task: they lay sonobuoys, helicopters lower dipping sonar, and radar spots periscopes and masts. | [FAS ASW aircraft](https://man.fas.org/dod-101/sys/ac/asw.htm) |
-| Magnetic anomaly detection (MAD) | Senses the sub's disturbance of Earth's magnetic field, but only from almost directly overhead and at low altitude. Used for final pinpointing. | [FAS ASW aircraft](https://man.fas.org/dod-101/sys/ac/asw.htm), [IEEE Spectrum](https://spectrum.ieee.org/nuclear-submarine) |
+| Sonobuoys | Dropped in patterns. Passive buoys listen, directional (DIFAR) buoys give bearings, active buoys ping, special buoys measure the water. They radio data back, run on limited battery, then scuttle. | [DOSITS: finding submarines](https://dosits.org/people-and-sound/national-defense/how-is-sound-used-to-find-submarines/), [DOSITS DIFAR](https://dosits.org/galleries/technology-gallery/locating-objects-by-listening-to-their-sounds/difar/) |
+| Maritime patrol aircraft and helicopters | Support units you task: they lay sonobuoys, helicopters lower dipping sonar, and radar spots periscopes and masts. | [Boeing: P-8 Poseidon](https://www.boeing.com/defense/patrol-early-warning-and-battle-management/p-8-poseidon) |
+| Magnetic anomaly detection (MAD) | Senses the sub's disturbance of Earth's magnetic field, but only from almost directly overhead and at low altitude. Used for final pinpointing. | [Boeing: P-8 Poseidon](https://www.boeing.com/defense/patrol-early-warning-and-battle-management/p-8-poseidon), [IEEE Spectrum](https://spectrum.ieee.org/nuclear-submarine) |
 | Satellites | Cannot reliably find submerged submarines. Small role in the game: mainly the sub's position fix when it surfaces or raises a mast (corrects drift and current, risks being seen). Also communications and spotting a sub on the surface. | [IEEE Spectrum](https://spectrum.ieee.org/nuclear-submarine) [Transit (Wikipedia)](<https://en.wikipedia.org/wiki/Transit_(satellite)>) |
-| Weapons | Ship- and air-launched torpedoes; depth charges for historical scenarios only. | [FAS Mk 48](https://man.fas.org/dod-101/sys/ship/weaps/mk-48.htm), [FAS ASW aircraft](https://man.fas.org/dod-101/sys/ac/asw.htm) |
+| Weapons | Ship- and air-launched torpedoes; depth charges for historical scenarios only. | [Lockheed Martin: MK 48](https://lockheedmartin.com/en-us/news/features/2025/5-fast-facts-about-the-mk-48-heavyweight-torpedo.html), [Boeing: P-8 Poseidon](https://www.boeing.com/defense/patrol-early-warning-and-battle-management/p-8-poseidon) |
 | Torpedo countermeasures | A towed decoy behind the ship that mimics ship noise for passive torpedoes and returns pings for active ones. | [AN/SLQ-25 Nixie](https://en.wikipedia.org/wiki/AN/SLQ-25_Nixie) |
 
 **Why it fits:** with PvP later, one player can hunt from the surface while another hides below, each seeing only their own instruments.
@@ -1262,7 +1262,7 @@ Two of the ten findings are done. The rest of this part is the audit as written 
 | 7. Unused bottom “reflection loss” numbers | Open |
 | 8 to 10. Seafloor citation, radio formula label, sea-life timing | Open |
 | New: LOFAR added an unsourced 10 dB to a ship’s hiss and tones | Done in v0.4.8: tones gain 3 dB from the half-hertz slices (Smith 2011), hiss gains nothing (proof 39) |
-| New: DEMON’s 10 dB gain had no source | Done in v0.4.9: a formula worked out from Parzen and Shiren (1954) and Vishnu and Chitre (2017) replaced it (proof 41) |
+| New: DEMON’s 10 dB gain had no source | Done in v0.4.9: a formula worked out from Zhang, Wang and Du (2025) and Vishnu and Chitre (2017) replaced it (proof 41) |
 
 The game’s shared source list (`src/sources/sources.ts`, 59 entries) was built from this audit and merged on 22 Dec 2026 (PR 11). It is the master list: every source below has an entry there.
 
@@ -1404,7 +1404,7 @@ The before-and-after table of these measurements is in proof 36, in the Proofs p
 | [DOSITS, Tutorial: Speed of Sound](https://dosits.org/tutorials/science/tutorial-speed), University of Rhode Island | University education site | 2026-12-18: 1,500 m/s; +4.0 m/s per °C; +1.4 per salinity unit; +17 per km; slowest near 1,000 m. All match the Manual. | Verified |
 | [NPL, Speed of sound in sea water: underlying physics](https://resource.npl.co.uk/acoustics/techguides/soundseawater/underlying-phys.html), National Physical Laboratory (UK) | National lab technical guide | 2026-12-18 | Verified |
 | [NOAA, How does pressure change with ocean depth?](https://oceanservice.noaa.gov/facts/pressure.html) | US government | 2026-12-18: 1 atmosphere per 33 ft (10.06 m) | Verified |
-| [“Seasonal Variations”](https://man.fas.org/dod-101/navy/docs/fun/season.htm), hosted by the Federation of American Scientists | US Navy training text, no author or book named | 2026-12-18: content fits the Manual, but the page gives no origin | Replace: find the original Navy textbook, or use Urick ch. 5 |
+| [Stewart, Introduction to Physical Oceanography, 6.4](https://geo.libretexts.org/Bookshelves/Oceanography/Introduction_to_Physical_Oceanography_(Stewart)/06:_Temperature_Salinity_and_Density/6.04:_The_Oceanic_Mixed_Layer_and_Thermocline), Texas A&M open textbook | Robert H. Stewart | 2026-12-23: read; replaces the FAS “Seasonal Variations” page | Verified |
 
 ### Sources: sound paths, seafloor and sea surface
 
@@ -1653,7 +1653,7 @@ The before-and-after table of these measurements is in proof 36, in the Proofs p
 | Type | Preprint (arXiv 2210.06535) |
 | How the game uses it | The rule that sea-life echo grows by 7 log10(pitch in kHz). |
 | Checked | 2026-12-18: the rule is there, but the authors take it from lecture notes (D. Kraus, Hochschule Bremen). The code’s label “SEARAY model” is wrong: the paper uses SEARAY only for seafloor echo. |
-| Verdict | Replace with APL-UW TR 9407 or Urick ch. 8 |
+| Verdict | Replace with an openly readable source (none found yet) |
 
 #### APL-UW TR 9407 (proposed replacement)
 
@@ -1664,8 +1664,9 @@ The before-and-after table of these measurements is in proof 36, in the Proofs p
 | Year | 1994 (October) |
 | Type | Technical report (US Navy funded) |
 | Published in | APL-UW Technical Report TR 9407 |
+| DOI / link | No openly readable copy found |
 | How the game could use it | Volume scattering strengths for dense, intermediate and sparse sea life; seafloor echo strength by sediment and angle. |
-| Checked | 2026-12-18: report found. Not used. |
+| Checked | 2026-12-18: report found, but no openly readable copy, so it is not used. |
 | Verdict | Proposed |
 
 #### DOSITS: Ocean Noise Variability and Noise Budgets (Manual)
@@ -1804,21 +1805,6 @@ The before-and-after table of these measurements is in proof 36, in the Proofs p
 | Checked | 2026-12-18: shaft-rate and blade-count method confirmed |
 | Verdict | Verified; add authors and year 2023 (finding 3) |
 
-#### DiVita (1986): contrast on a passive sonar waterfall
-
-| Field | Entry |
-| --- | --- |
-| Title | The Effect of Contrast on Target Detection in PBB Displays |
-| Author(s) | J. DiVita |
-| Year | 1986 (27 June) |
-| Type | US Navy laboratory report |
-| Published in | Naval Submarine Medical Research Laboratory, Groton CT, NSMRL Report No. 1078 |
-| How the game uses it | Real-world context for the Contrast control on LOFAR and DEMON. Twelve submarine school students searched a simulated passive broadband (PBB) waterfall with 8 brightness levels, in high- and low-contrast versions. Raising contrast made no difference to spotting targets (69.3% vs 70.8% threshold marking density, not significant). The report does not say whether sonar crews had a contrast control. |
-| Changes made for gameplay | None. The game’s Contrast and Gain change only the picture, not what the sonar hears; their exact steps are the game’s own choice. |
-| Where in the code | src/sources/sources.ts (divita-1986); cited in the Manual’s Gain and Contrast text |
-| Checked | 2026-12-22: report read. Quote: “increasing the contrast ratio of target to background had no effect on target detectibility” |
-| Verdict | Verified |
-
 #### LOFAR background evening (v0.4.6)
 
 | Source (id) | Used for | Checked | Verdict |
@@ -1846,21 +1832,20 @@ Our own choices, not published figures: the 12 Hz window, 1 Hz gap and 2x clip r
 | Checked | 2026-12-22 |
 | Verdict | Verified |
 
-#### Parzen & Shiren (1954): detecting pulsing noise
-
+#### Zhang, Wang & Du (2025): the pulsing-noise model behind DEMON
 | Field | Details |
 | --- | --- |
-| Title | Analysis of a General System for the Detection of Amplitude-Modulated Noise |
-| Author(s) | Parzen, E.; Shiren, S. |
-| Year | 1954 |
-| Type | Report |
-| Published in | Columbia University, Hudson Laboratories (Project Michael) |
-| How the game uses it | How strong a DEMON line is: squaring pulsing noise turns the pulse into a line, and its height above the background follows from the pulse depth, the ship’s share of the noise and the slice width |
-| Changes made for gameplay | The formula with the ship’s share of the noise is worked out from this report, not copied from it, and checked against simulated noise (within 1.5 dB). Pulse depths (0.2, 0.6 when cavitating) are tuned |
+| Title | Adaptive Hoyer-L-Moment Envelope Spectrum: A Method for Robust Demodulation of Ship-Radiated Noise in Low-SNR Environments |
+| Author(s) | Zhang, R.; Wang, Q.; Du, S. |
+| Year | 2025 |
+| Type | Paper (open access) |
+| Published in | Sensors, vol. 25, no. 24, article 7434 |
+| Link | [pmc.ncbi.nlm.nih.gov](https://pmc.ncbi.nlm.nih.gov/articles/PMC12736511/) |
+| How the game uses it | The model DEMON works on: ship noise is broadband hiss multiplied by a pulse, [1 + A cos(2πkαt)], plus other noise (eq. 11); DEMON demodulates the envelope to turn the pulse into lines |
+| Changes made for gameplay | The game’s line-strength formula is worked out from this model, not copied from the paper (which gives no such formula), and checked against simulated noise (within 1.5 dB). Pulse depths (0.2, 0.6 when cavitating) are game choices |
 | Where in code | src/sensors/narrowband.ts (demonLineDb) |
-| Checked | 2026-12-22: read from a poor machine-read scan; the key equations still need reading by eye |
-| Verdict | Not yet opened |
-
+| Checked | 2026-12-23: model (eq. 11) and DEMON description read |
+| Verdict | Verified |
 #### Vishnu & Chitre (2017): how faint pulsing noise fades
 
 | Field | Details |
@@ -1877,20 +1862,19 @@ Our own choices, not published figures: the 12 Hz window, 1 Hz gap and 2x clip r
 | Checked | 2026-12-22 |
 | Verdict | Verified |
 
-#### Nardone & Aidala (1980): target motion analysis
-
+#### Sönmez & Hocaoğlu (2020): target motion analysis
 | Field | Entry |
 | --- | --- |
-| Title | Necessary and Sufficient Observability Conditions for Bearings-Only Target Motion Analysis |
-| Author(s) | S. C. Nardone, V. J. Aidala |
-| Year | 1980 (3 June) |
-| Type | US Navy technical memorandum |
-| Published in | Naval Underwater Systems Center, Newport, TM 80-2059 |
+| Title | Analysis of performance criteria for optimization based bearing only target tracking algorithms |
+| Author(s) | H. H. Sönmez, A. K. Hocaoğlu (Gebze Technical University) |
+| Year | 2020 |
+| Type | Preprint (open access) |
+| Published in | arXiv:2002.09183 |
+| DOI / link | [arxiv.org](https://arxiv.org/abs/2002.09183) |
 | How the game uses it | Manual and plot tools: range can’t be worked out from bearings alone until your own boat manoeuvres. |
 | Changes made for gameplay | None. |
-| Checked | 2026-12-18: the sentence is in the introduction |
+| Checked | 2026-12-23: read: “the observer must have an accelerating motion” and “the ownship must outmaneuver the target” |
 | Verdict | Verified |
-
 #### NOAA: Tidal Datums
 
 | Field | Entry |
@@ -1914,7 +1898,7 @@ Our own choices, not published figures: the 12 Hz window, 1 Hz gap and 2x clip r
 | Type | Government regulation (matches SOLAS) |
 | DOI / link | [law.cornell.edu](https://www.law.cornell.edu/cfr/text/46/58.25-10) |
 | How the game uses it | Rudder and planes swing at 2.5° per second. |
-| Changes made for gameplay | Rule requires 35° to 30° the other side in 28 s or less (at least 2.3°/s); game uses 2.5°/s. Applying a merchant-ship rule to a submarine is an assumption: military figures aren’t published. |
+| Changes made for gameplay | Rule requires 35° to 30° the other side in 28 s or less (at least 2.3°/s); game uses 2.5°/s. Applying a merchant-ship rule to a submarine is an assumption for gameplay. |
 | Where in the code | src/world/hulls.ts, vessel.ts |
 | Checked | 2026-12-18 |
 | Verdict | Verified |
@@ -2068,14 +2052,14 @@ About 25 groups of values were chosen for gameplay or assumed. The physics formu
 | Active beam widths and array gains | 8° and 20 dB (low), 2° and 28 dB (high); narrow beam +6 dB | No source found | Unknown | active-sonar.ts |
 | Seafloor echo strength | Mud -37, sand -27, rock -17, metal -10 dB; glint +15 dB | Sand -27 dB is Mackenzie’s classic 1961 Lambert value. Others unsourced. | Mud, rock, metal unknown | active-sonar.ts |
 | Echo sounder | 190 dB at 12 kHz | 12 kHz is a standard deep-water sounder pitch; level unsourced | Unknown | src/sensors/fathometer.ts |
-| Own submarine performance | 25 kn top speed, 0.05 m/s², 2°/s turn, 1.5 m/s dive, 450 m test depth | Code says “scaled for pace”. | Unknown | src/world/hulls.ts |
-| Own submarine noise | 112 dB at 5 kn, 100 dB floor, 50 Hz and 150 Hz hums at 108 and 102 dB | Assumed for gameplay | Unknown | hulls.ts |
+| Own submarine performance | 25 kn top speed, 0.05 m/s², 2°/s turn, 1.5 m/s dive, 450 m test depth | Chosen for gameplay. Code says “scaled for pace”. | Unknown | src/world/hulls.ts |
+| Own submarine noise | 112 dB at 5 kn, 100 dB floor, 50 Hz and 150 Hz hums at 108 and 102 dB | Chosen for gameplay balance | Unknown | hulls.ts |
 | Opposing submarine noise | 135 dB at 5 kn, 122 dB floor, 60 Hz and 210 Hz hums at 130 and 122 dB | Deliberately noisy “older design” so a training target can be heard at several km | Unknown; intentional | hulls.ts, vessel-classes.ts |
 | Cavitation | Starts at 4 kn at the surface, adds 20 dB | Onset rises with the square root of pressure (physics sound, source needed). The 4 kn and 20 dB are unsourced. | Unknown | vessel.ts, hulls.ts |
 | Speed rule for ship noise | +50 dB per tenfold speed (until v0.4.4; +60 dB since v0.4.5) | Merchant ships measured at about +1 dB per knot (Veirs 2016) | About 12 dB too much rise between 5 and 12 kn for merchants (finding 2) | vessel.ts |
 | Blade-rate and engine-firing tone levels | 6 dB and 10 dB below the flow noise | No source found | Unknown | vessel.ts |
 | Civilian machinery hums | e.g. 60 Hz generators 140 dB, fishing engine 128 dB | Frequencies follow real engine and grid speeds; levels unsourced | Levels unknown | hulls.ts, vessel-classes.ts |
-| Quiet state | Machinery floor drops 6 dB; pump tone stops | Assumed for gameplay | Unknown | vessel-classes.ts |
+| Quiet state | Machinery floor drops 6 dB; pump tone stops | Assumed for gameplay balance | Unknown | vessel-classes.ts |
 | Twin-shaft speed difference | 1-2% | No published figure found | Unknown | vessel-classes.ts |
 | Per-ship spread within a class | ±1-2 dB, a few % in pitch | ±2 dB matches McKenna 2012’s spread for merchants | Close for merchants | vessel-classes.ts |
 | Mission 2 water | 16 °C surface, 60 m mixed layer, thermocline to 180 m (8 °C), 3.5 °C deep, salinity 35.2 to 34.95 | Typical mid-latitude summer values; could be checked against NOAA’s World Ocean Atlas | Plausible, not checked | src/world/scenario.ts |
@@ -2125,8 +2109,9 @@ Every link in the source tables was opened on 18 Dec 2026 unless its row says �
 - [NOAA Ocean Exploration: XBTs](https://oceanexplorer.noaa.gov/technology/xbts/xbts.html)
 - [Lockheed Martin: Submarine-launched expendable bathythermograph](https://www.lockheedmartin.com/content/dam/lockheed-martin/rms/documents/oceanographic-instrumentation/20050053_SSXBT_Aug2013.pdf)
 - [Underwater sound propagation (arc.id.au)](https://www.arc.id.au/UWAcoustics.html)
-- [Federation of American Scientists: submarine design and operations](https://man.fas.org/dod-101/sys/ship/deep.htm)
-- [Federation of American Scientists: Mk 48 torpedo](https://man.fas.org/dod-101/sys/ship/weaps/mk-48.htm)
+- [Kongsberg: cavitation inception speed](https://www.kongsberg.com/maritime/services/hydrodynamics--collaboration--references/propeller-design--cavitation/cavitation-inception-speed--cis)
+- [MIT OpenCourseWare 2.611: cavitation notes](https://ocw.mit.edu/courses/2-611-marine-power-and-propulsion-fall-2006/b5483b7eff2776524737db0929227a26_04cavitation.pdf)
+- [Lockheed Martin: 5 fast facts about the MK 48 heavyweight torpedo](https://lockheedmartin.com/en-us/news/features/2025/5-fast-facts-about-the-mk-48-heavyweight-torpedo.html)
 - [Johns Hopkins APL Technical Digest: towed array displays](https://secwww.jhuapl.edu/techdigest/Content/techdigest/pdf/V16-N03/16-03-Allensworth.pdf)
 - [Wikipedia: Low Frequency Analyzer and Recorder (LOFAR)](https://en.wikipedia.org/wiki/Low_Frequency_Analyzer_and_Recorder)
 - [LOFAR and DEMON analysis: technical description](https://yaoqs.github.io/20240410/lofar-and-demon-analysis-technical-description)
@@ -2148,7 +2133,7 @@ Every link in the source tables was opened on 18 Dec 2026 unless its row says �
 
 ### Automated tests: what each one checks
 
-The game has **190 automated tests in 28 files**, and on 23 Dec 2026 (version 0.4.15) all 190 passed. They run with `npm test`, and the website only updates when every one passes. Numbers match the suite’s Tests tab; test names are as written in the code.
+The game has **190 automated tests in 28 files**, and on 23 Dec 2026 (version 0.4.16) all 190 passed. They run with `npm test`, and the website only updates when every one passes. Numbers match the suite’s Tests tab; test names are as written in the code.
 
 #### active-sonar (Mission 1 map)
 

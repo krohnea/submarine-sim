@@ -118,7 +118,7 @@ Why it works: [[science: Where Ship Noise Comes From]] [[science: Pressure and D
 - **Order a course** with the buttons (−10°, −1°, +1°, +10°) or the keys A and D, J and L, Num 4 and Num 6, or the left and right arrows (5° a press). The autopilot steers to it and holds it.
 - **Take the rudder yourself** by clicking or dragging the rudder dial, or with L 20, L 10, 0, R 10, R 20, or the keys Z and C, or M and . (5° a press). The ship then turns until you order something else.
 - **Hold Current Course** hands steering back to the autopilot on the heading you're on now.
-- The rudder takes time to swing: 2.5° a second, so from 30° one side to 30° the other takes about 24 s. That rate comes from the rule for merchant ships' steering gear; a submarine's real rate isn't published.[?] The lime mark is the order; the white needle is where the rudder really is.
+- The rudder takes time to swing: 2.5° a second, so from 30° one side to 30° the other takes about 24 s. That rate comes from the rule for merchant ships' steering gear, used for the submarine too as a gameplay choice.[?] The lime mark is the order; the white needle is where the rudder really is.
 - The rudder only works while you're moving. The faster you go, the harder it bites.
 
 ### Helm: Speed, Depth and Planes
@@ -588,7 +588,7 @@ The game works out sound speed at every depth with the Mackenzie (1981) equation
 - **Mixed layer:** the top tens to hundreds of metres, stirred by wind and waves until its temperature is nearly the same top to bottom.
 - **Thermocline:** below it, temperature drops quickly with depth.
 - **Deep water:** cold and nearly constant in temperature.
-- The bottom of the mixed layer is called **the layer** or **layer depth**. It changes with season, weather and place: deep and well mixed in winter, shallow with a strong thermocline after summer heating.[^fas-seasonal-variations]
+- The bottom of the mixed layer is called **the layer** or **layer depth**. It changes with season, weather and place: deep and well mixed in winter, shallow with a strong thermocline after summer heating.[^stewart-ipo]
 - In both missions the mixed layer ends at about 60 m (a little deeper in the east, shallower in the west) and the thermocline at 180 m. The wind keeps stirring, so the mixed layer slowly deepens, by about 4 m an hour.
 - **Afternoon effect:** on sunny days the sun warms the top few metres. Warm water is faster, so near-surface sound bends down instead of staying trapped: the surface duct weakens in the afternoon and returns at night. Both missions start in the evening, after it has faded.[^urick-1983] **Differs from its source:** the game warms the top 15 m by 0.8 °C, while the source gives 1-2 °C in the top few metres, so the game's warming is milder and spread deeper.[^dosits-history-1930s]
 - A sensor called an expendable bathythermograph (XBT) measures the temperature profile so a crew knows where the layer is. **(not in the game yet)**
@@ -701,7 +701,7 @@ Whether you hear something comes down to one sum:
 - A loud ship's hiss would light up the whole picture. Sonar processing compares each pitch with the pitches either side of it and removes that background, which is called **normalization**. The game's **Evened** setting uses a published method, the two-pass split window.[^lampert-2010][^fernandes-2022][^zhu-2021] Its settings (comparing 12 Hz either side, skipping the nearest 1 Hz) are the game's own.[?]
 - Normalization changes the picture, not the sound: a tone that is quieter than the hiss covering it stays hidden.
 - Real passive-listening software lets the operator set the brightness range of its pitch picture; the game's **Gain** and **Contrast** sliders do the same.[^pamguard-spectrogram]
-- **Does more contrast help you spot a contact?** Not in a 1986 US Navy lab test: 12 submarine school students found targets on a simulated broadband waterfall equally well at high and low contrast.[^divita-1986] It tested the waterfall, not LOFAR, and doesn't say whether real sonar crews had a contrast control. The steps on the game's sliders are the game's own choice.
+- The steps on the game's Gain and Contrast sliders are the game's own choice.
 - The game's LOFAR covers 0-250 Hz in 0.5 Hz steps. Narrow steps help tones stand out: each time the step is halved, a tone rises 3 dB above the noise, because half as much noise falls in the same step.[^smith-2011]
 - Averaging over time doesn't make a tone louder. It makes the background steadier, so a faint line is easier to see. Give a faint line a minute to build up.
 
@@ -712,7 +712,7 @@ Whether you hear something comes down to one sum:
 - DEMON (demodulation of envelope modulation) looks at how the noise _pulses_, not at its pitch.
 - A propeller doesn't make a steady hiss: the noise swells each time a blade passes. DEMON measures the rate of that swelling.
 - The lowest strong line is the **shaft rate** (turns per second). Lines at whole multiples of it come from the blades. The **blade rate** line divided by the shaft rate gives the number of blades.[^hashmi-raza-2023]
-- DEMON fades faster than the waterfall. When a faint ship gets 10 dB fainter, its DEMON lines drop about 20 dB, because DEMON works on the square of the sound.[^parzen-shiren-1954][^vishnu-chitre-2017] A louder ship on the same bearing weakens them too.
+- DEMON fades faster than the waterfall. When a faint ship gets 10 dB fainter, its DEMON lines drop about 20 dB, because DEMON works on the square of the sound.[^zhang-2025][^vishnu-chitre-2017] A louder ship on the same bearing weakens them too.
 - With a vessel's known propeller and its shaft rate, you can estimate its speed.
 - How strongly the game's DEMON lines show (how deep the pulsing is, and how bright the shaft and blade lines are) is the game's own setting.[?]
 
@@ -731,7 +731,7 @@ Whether you hear something comes down to one sum:
 
 - A passive bearing says where a sound comes from, not how far away it is.
 - While you and the contact both hold steady, many different tracks at different ranges give exactly the same bearings over time.
-- Once your own boat manoeuvres, those tracks start to give different bearings, so one fits better than the rest. Tracking theory proves this: without a manoeuvre, range can't be found.[^nardone-aidala-1980]
+- Once your own boat manoeuvres, those tracks start to give different bearings, so one fits better than the rest. Tracking theory proves this: without a manoeuvre, range can't be found.[^sonmez-hocaoglu-2020]
 - That's why the Plot tab counts your legs and only draws a solution solid after two.
 
 ### Echoes: What Active Sonar Sees

@@ -154,7 +154,7 @@ export const OWN_SUB_CLASS: VesselClass = {
  * Ranges are narrow (+/-1 dB, a few per cent in pitch) so missions keep the
  * difficulty they were balanced for. Its coolant pump is securable: in the
  * quiet state the 210 Hz line disappears and the machinery floor drops 6 dB
- * (an assumed figure).
+ * (a figure assumed for gameplay balance).
  */
 export const ENEMY_SUB_CLASS: VesselClass = {
   id: "enemy-sub-a",

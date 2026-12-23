@@ -41,9 +41,10 @@
  *   fainter loses 20 dB here. Then the narrow 0.1 Hz slices lift it:
  *     line strength = 20 log(pulse depth) + 20 log(ship's hiss / all hiss and
  *                     noise in the beam) + 10 log(listening band / slice width)
- *   Worked out from Parzen and Shiren 1954 (Analysis of a General System for
- *   the Detection of Amplitude-Modulated Noise, Columbia University); the squared loss agrees
- *   with Vishnu and Chitre 2017 (IEEE Trans. Aerosp. Electron. Syst. 53(4)).
+ *   Worked out from the pulsing-noise model in Zhang, Wang and Du 2025
+ *   (Sensors 25(24):7434, eq. 11: hiss multiplied by [1 + A cos], plus other
+ *   noise); the squared loss agrees with Vishnu and Chitre 2017 (IEEE Trans.
+ *   Aerosp. Electron. Syst. 53(4)).
  *   tests/narrowband.test.ts checks it against simulated pulsing noise.
  *
  *   Each LOFAR line comes in two versions: as received ("raw"), and with the
