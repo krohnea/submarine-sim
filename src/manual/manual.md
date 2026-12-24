@@ -104,7 +104,7 @@ Why it works: [[science: Colours Anyone Can Read]] [[science: Bright or Dark Sig
 | Depth                | Depth of the middle of the hull, from the pressure gauge, and the depth ordered. Below it, smaller: **under keel**, the water under your keel from the fathometer. The bar is the whole water column, surface to seafloor: white is your depth, the coloured right end is the water under your keel (teal, amber under 50 m, coral under 20 m). Empty, and "off", until the fathometer is on. |
 | Planes               | Actual diving-plane angle and the angle ordered.                                                                                                                                                                                                                                                                                                                                              |
 | Own noise            | How loud your own ship is. Amber from 115 dB, coral from 135 dB. The cavitation lamp lights when your propeller is cavitating.                                                                                                                                                                                                                                                                |
-| Sonar deafened by    | How much your own noise is drowning your sonar.                                                                                                                                                                                                                                                                                                                                               |
+| Sonar deafened by    | How much your own noise is drowning your sonar. When it rains overhead, a line below says how much louder the rain makes the sea.                                                                                                                                                                                                                                                             |
 | Position (estimated) | Where dead reckoning thinks you are, and the sea pressure outside.                                                                                                                                                                                                                                                                                                                            |
 
 Warnings appear at the end of the strip: **AGROUND**, and map-edge warnings 2 km and 1 km before the edge of the operating area.
@@ -214,7 +214,7 @@ Why it works: [[science: Spreading and Absorption]]
 - Click a line to read its pitch.
 - Lines slide right while a contact closes on you and left as it moves away (Doppler).
 - **New Contact on This Bearing** starts tracking what you're listening to.
-- Compare what you see with the **Database** (or I): it lists the tones and propeller ranges of each class of vessel.
+- Compare what you see with the **Database** (or I): its **Ships** page lists the tones and propeller ranges of each class of vessel, and its **Sea Life** page says what each animal looks like.
 
 Why it works: [[science: LOFAR: Reading Machinery Tones]] [[science: DEMON: Reading the Propeller]] [[science: Doppler]]
 
@@ -308,9 +308,9 @@ Why it works: [[science: Bearings-Only Ranging]]
 
 When you find the target, or give up from the **Briefing**, the Debrief shows what really happened.
 
-- **True Map** shows the real seafloor, rocks missing from your chart, wrecks, and every vessel's real track. Tick **Bottom types** to colour the seafloor mud, sand or rock. Your own plot is drawn faintly on top, so you can see how far off it was. Ships beyond the operating area are shown at its edge.
+- **True Map** shows the real seafloor, rocks missing from your chart, wrecks, every vessel's real track, sea life and rain showers. Tick **Bottom types** to colour the seafloor mud, sand or rock. Your own plot is drawn faintly on top, so you can see how far off it was. Ships beyond the operating area are shown at its edge.
 - **Your Chart** shows only what you had: the chart, where you thought you were, your bearing lines, contacts, marks and reports.
-- **Your Contacts** lists each contact, what you called it, and which vessel it really was.
+- **Your Contacts** lists each contact, what you called it, and which vessel or animal it really was.
 - The **timeline** replays the mission: drag it, or press **Play** (30×, 60× or 120× speed).
 - Nothing is saved. **Play Again** starts the same mission with the same conditions.
 
@@ -321,8 +321,9 @@ When you find the target, or give up from the **Briefing**, the Debrief shows wh
 - Press **Turn Sound On**. Headphones are best. The lamp beside it lights when sound is on.
 - **Beam** listens on the waterfall cursor bearing or your listening sector. **All Round** listens in every direction at once.
 - Everything you hear is made live from the simulation: sea hiss, machinery hums, propeller beat and pings with echoes at their real travel time.
-- Hums are played two octaves higher than real, so ordinary speakers can reproduce them.
+- Machinery hums are played two octaves higher than real, so ordinary speakers can reproduce them. Whales are played at their real pitch.
 - Speed up and your own noise drowns everything else.
+- Rain overhead makes the hiss louder too. Whales sound as separate notes; fish patter and shrimp crackle.
 
 Why it works: [[science: Where Ship Noise Comes From]]
 
@@ -396,6 +397,7 @@ These are the habits real submarine crews build. The game rewards them for the s
 2. Each time you change course or speed, note the time, heading and speed.
 3. Distance = speed × time. Plot each leg from where the last one ended.
 4. Expect drift. Currents push you off your plotted track, and the error grows the longer you go without a check.
+5. The current isn't the same everywhere. It is usually weaker deeper down, and can change within a few kilometres, so a drift you worked out in one place may not hold in the next.
 
 The game keeps the dead-reckoning plot for you: it's your estimated position on the chart. It can't sense the current, so it drifts from the truth just as a real one does.
 
@@ -490,6 +492,30 @@ Narrowband tells you _what_ is making a sound.
 
 Why it works: [[science: LOFAR: Reading Machinery Tones]] [[science: DEMON: Reading the Propeller]] [[science: Doppler]]
 
+### Telling Sea Life from Ships
+
+**Animals have no propeller: no DEMON line means it may be alive.**
+
+Mission 3 has whales, fish and shrimp in the water. They show on the sonar like any other sound.
+
+| Sound           | Waterfall                             | LOFAR                                      | What Gives It Away                                |
+| --------------- | ------------------------------------- | ------------------------------------------ | ------------------------------------------------- |
+| Humpback whale  | A steady, bright streak like a ship's | Short marks at changing pitches, repeating | By ear or on LOFAR: separate notes                |
+| Fin whale       | Nothing                               | A dash near 20 Hz every 14.5 seconds       | A line on LOFAR with no streak to match it        |
+| Fish chorus     | A wide but dim smudge                 | Nothing                                    | Grows after sunset and fades later in the evening |
+| Snapping shrimp | A wide band that never fades          | Nothing                                    | Sits over a shallow bank on the chart             |
+
+- **Check DEMON first.** A ship's propeller gives a shaft line and a blade line. An animal gives neither.
+- **A very loud sound leaks into other bearings.** A whale's notes or the fin whale's 20 Hz dash can show on LOFAR wherever you listen. Turn the beam until they're brightest to find where they come from.
+- **The waterfall alone can't name a whale.** Each line adds up 2 seconds of sound, so the gaps between its notes don't show. Listen, or train Narrowband on it.
+- **Width alone can't name a ship.** A loud ship makes a wide streak too. Wide _and dim_ is a crowd of animals.
+- **A smudge can hide a ship behind it.** Move, so the ship and the smudge are on different bearings.
+- **Whales and fish echo a ping too.** A whale is one blip, like a small submarine; a school is a faint, wide patch at most, and the haze of the sea-life layer can hide it. An echo alone doesn't make it a submarine: listen on that bearing before you decide.
+- On the towed array, sea life shows on both sides like everything else.
+- Set the contact's classification to **Biologic**.
+
+Why it works: [[science: Voices in the Sea]] [[science: DEMON: Reading the Propeller]]
+
 ### Handling a Contact
 
 **Detect, classify, localize, track: every contact, every time.**
@@ -570,6 +596,8 @@ Why it works: [[science: Pressure and Depth]]
 - Bearing lines from a moving contact don't cross at one point. Find the track that fits them all.
 - One leg is never enough. Turn to find range.
 - A fading contact may mean _you_ changed depth.
+- If every contact fades at once, look for rain on the ship's condition strip. Showers pass.
+- No DEMON line? It may be an animal.
 - The layer bends sound; it isn't a wall. Some sound always leaks through.
 - Cavitation bubbles are water boiling from low pressure. Go deeper to go faster quietly.
 - Every ping is heard farther away than its echo comes back.
@@ -703,7 +731,19 @@ The sea is never silent. This background noise is what every contact must stand 
 | Rain                    | A few hundred Hz to over 20 kHz | Heavy rain can add up to 35 dB.                                               |
 | Sea life                | Varies                          | Whales, snapping shrimp, fish choruses. Can dominate some places and seasons. |
 
-The game models wind noise from a 2021 model built on 291 long ocean recordings, set by the wind speed of each sea state,[^hildebrand-2021] plus the hum of distant shipping.[^wenz-1962] Rain and sea life come later.
+The game models wind noise from a 2021 model built on 291 long ocean recordings, set by the wind speed of each sea state,[^hildebrand-2021] plus the hum of distant shipping.[^wenz-1962]
+
+**Rain** in the game follows a measured rule: the noise at 5 kHz is 42.4 dB plus 15.4 dB for every tenfold rise in rainfall (in millimetres per hour). It is nearly the same at every depth, so diving doesn't help.[^zhao-dasaro-2023] A 30 mm-an-hour downpour straight overhead raises the sea noise in your listening band by 4 to 5 dB at sea state 3. The game holds rain noise level from 1 to 10 kHz; how it falls off below and above that is the game's own choice.[?]
+
+### Voices in the Sea
+
+**Whales sing in notes, fish call in crowds, shrimp crackle without a pause.**
+
+- **Humpback whales** sing for hours, 15-25 m down. A song is made of notes about 1 or 2 seconds long, in patterns that come round every 7-16 seconds.[^mercado-2016] Half the notes are between 169 and 176 dB,[^guazzo-2020] louder than a cargo ship. The game makes up its own notes in that style, and how strong their overtones are.[?]
+- **Fin whales** repeat one deep pulse, sweeping between about 15 and 29 Hz, every 14.5 seconds. At about 190 dB, it carries for tens of kilometres.[^garcia-2018]
+- **Fish choruses:** large schools call together after dark. Off Western Australia a chorus around 2,200 Hz peaks about 2 hours after sunset and lasts about 2 hours, from small fish 70-160 m down over a 430-490 m seabed.[^mccauley-cato-2016] Choruses can raise the noise of a place by 20 dB or more.[^nrc-2003] **Differs from its source:** the real chorus covered tens of kilometres; the game's school is 2.4 km across, so that it has a bearing.
+- **Snapping shrimp** live on the bottom in mild water less than 60 m deep. Each snaps a claw shut so fast that it makes a loud click, strongest at 2-5 kHz.[^dosits-marine-life] A whole bed is about 105 dB in winter and 120 dB in summer, close above it.[^bohnenstiehl-2016]
+- **Simplified:** whales in the game never stop for breath.
 
 ### Where Ship Noise Comes From
 
@@ -814,7 +854,9 @@ Whether you hear something comes down to one sum:
 - **Reverberation:** the sea surface, the seafloor and life in the water all scatter some of every ping back. It fills the scope with grainy clutter, strongest close in, and can hide a weak echo.
   - **Bottom:** the seafloor's own echoes, everywhere the ping reaches it.
   - **Surface:** waves echo the ping, more in strong wind.[^chapman-harris-1962]
-  - **Volume:** tiny animals with gas-filled swim bladders and other plankton. They gather in a **deep scattering layer**: a few hundred metres down by day, rising near the surface at night.[^dosits-scattering-layers][^smailes-1975] Pings into the layer come back hazier.[^morency-2022] The faint haze outside the layer, how fast haze grows with pitch, and the layer's night depth (80 m) and thickness (100 m) are the game's own choices.[?] **Differs from its source:** the game's layer takes 3 hours to rise or sink (about 3 cm a second); measured layers move 5-12 cm a second, 2 to 4 times faster.[^dosits-scattering-layers]
+  - **Volume:** tiny animals with gas-filled swim bladders and other plankton. They gather in a **deep scattering layer**: a few hundred metres down by day, rising near the surface at night.[^dosits-scattering-layers][^smailes-1975] Pings into the layer come back hazier.[^morency-2022] The faint haze outside the layer, how fast haze grows with pitch, and the layer's night depth (80 m) and thickness (100 m) are the game's own choices.[?] The layer rises and sinks at 5 cm a second, the speed measured for a move of about this length, so it takes nearly 2 hours around sunset and sunrise.[^dosits-scattering-layers]
+- **Whales echo.** A humpback about 14 m long returns 6 to 8 dB from the side and about -4 dB head-on.[^geoffroy-2016] A submarine in the game returns 10 to 22 dB. The game gives its fin whale the same strength, uses it at both pitches, and doesn't weaken it as the whale dives.[?]
+- **Fish schools echo.** One small fish with a swim bladder returns only about -55 dB,[^irigoien-2014] but a dense shoal can hold more than 10 fish in every square metre.[^gong-2010] Together they make a faint patch. **Differs from its source:** the shoal that was counted was herring, a bigger fish; the game puts 10 small fish in each square metre.
 - Natural features are rounded and irregular. Long straight edges and right angles usually mean something man-made.
 
 ### Pressure and Depth
@@ -832,7 +874,9 @@ Whether you hear something comes down to one sum:
 - The sea surface rises and falls with the tide, twice a day in most places. The main lunar tide repeats every 12.42 hours.
 - Charts give depths at a low-water level called the **chart datum**. Real water depth = chart depth + the current height of the tide.[^noaa-tidal-datums]
 - **Currents** carry the whole submarine with them. Your speed log measures speed through the water, not over the ground, so a current pushes you off your plotted position without any instrument noticing.
-- The game has a 2 m tide and one steady current per map. Tidal currents come later.
+- **Currents change with place.** Slowly turning eddies from a few hundred metres to 10 km across are common in the upper ocean,[^mcwilliams-2016] so the current here may not be the current over there.
+- **Currents change with depth.** Wind drags the surface along, 45° to the right of the wind in the northern half of the world. Each slice of water below turns further right and moves more slowly, until the drag is gone.[^stewart-ipo-ekman] In a moderate breeze that takes about 60 m.
+- The game has a 2 m tide. Missions 1 and 2 have one steady current. Mission 3 has a current that fades with depth, an eddy and wind drift; the eddy's shape and speed, and how fast the current fades, are the game's own choices.[?] Tidal currents come later.
 
 ### Colours Anyone Can Read
 

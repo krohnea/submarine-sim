@@ -116,12 +116,42 @@ export interface Tonal {
   label: string;
 }
 
+/** A sound made of separate pops (fish, snapping shrimp), as the ear hears it. */
+export interface PopSound {
+  pulsesPerSecond: number;
+  /** How fast a pop dies away: seconds to fall to 37%. */
+  fadeSeconds: number;
+  /** The pitch it rings at, hertz. Without it: a burst of noise with no pitch. */
+  ringHz?: number;
+}
+
 /** Everything a listener could, in principle, hear from a sub right now. */
 export interface NoiseSignature {
   broadbandDb: number;
   cavitating: boolean;
   cavitationOnsetKnots: number;
   tonals: Tonal[];
+  /**
+   * Hiss per hertz at LOFAR's low pitches, dB, when it isn't the same as in
+   * the listening band (animals: none). Left out for vessels.
+   */
+  lowHissPerHzDb?: number;
+  /** How it sounds to the ear, if not a steady hiss: separate pulses, or only notes. */
+  texture?: PopSound | "tones only";
+}
+
+/** Anything the sonar can hear: a vessel or sea life (sea-life.ts). */
+export interface SoundSource extends Position {
+  readonly id: string;
+  readonly name: string;
+  readonly headingDeg: number;
+  readonly speedMps: number;
+  readonly speedKnots: number;
+  readonly noise: { readonly propellerBlades: number };
+  /** Turns per second of each propeller shaft (none for animals). */
+  shaftRatesHz(): number[];
+  /** The sound it makes now. `averageSeconds`: over how long the listener averages (matters for short calls). */
+  noiseSignature(water: WaterColumn, averageSeconds?: number): NoiseSignature;
 }
 
 /**
@@ -186,7 +216,7 @@ export interface VesselOrders {
 /** Whose vessel it is. "neutral" = civilian traffic (fishing boats, merchant ships). */
 export type VesselSide = "player" | "enemy" | "neutral";
 
-export class Vessel implements Position {
+export class Vessel implements SoundSource {
   readonly id: string;
   readonly name: string;
   readonly side: VesselSide;
@@ -263,7 +293,7 @@ export class Vessel implements Position {
    * Advance this sub by `dt` seconds: steer, change speed and depth toward
    * orders, drift with the current, and check for running aground.
    */
-  step(dt: number, terrain: Terrain, water: WaterColumn): void {
+  step(dt: number, terrain: Terrain, current: { east: number; north: number }): void {
     const p = this.performance;
     if (this.grounded) {
       this.speedMps = 0;
@@ -332,8 +362,8 @@ export class Vessel implements Position {
 
     // Horizontal movement: own speed along the heading, plus the current.
     const heading = degToRad(this.headingDeg);
-    this.x += (Math.sin(heading) * this.speedMps + water.currentVelocity.east) * dt;
-    this.y += (Math.cos(heading) * this.speedMps + water.currentVelocity.north) * dt;
+    this.x += (Math.sin(heading) * this.speedMps + current.east) * dt;
+    this.y += (Math.cos(heading) * this.speedMps + current.north) * dt;
 
     // Running aground: the keel has reached the seafloor.
     const floor = terrain.depthAt(this.x, this.y);

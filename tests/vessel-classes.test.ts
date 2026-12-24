@@ -135,7 +135,7 @@ test("every class cites at least one source from the shared list", () => {
 
 test("the contact database lists every class with its LOFAR lines", () => {
   const numbers = manualToHtml(readFileSync("src/manual/manual.md", "utf8")).sourceNumbers;
-  const html = databaseHtml((id) => ({ n: String(numbers.get(id)), name: id }));
+  const html = databaseHtml("ships", (id) => ({ n: String(numbers.get(id)), name: id }));
   for (const cls of VESSEL_CLASSES) {
     assert.ok(html.includes(cls.name.replace(/&/g, "&amp;")), cls.name);
     const lofar = describeClass(cls).filter((r) => r.label === "LOFAR Line");

@@ -28,7 +28,14 @@ import { trackCanvasSize, type SizedCanvas } from "../ui/canvas.ts";
 import { renderBathymetry } from "../ui/bathymetry.ts";
 import { BOTTOM_COLORS } from "../ui/palette.ts";
 import { onThemeChange, rgba, sideRgb, ui } from "../ui/theme.ts";
-import { drawScaleAndNorth, drawUnchartedRocks, drawVesselMarker, drawWrecks } from "../ui/map-layers.ts";
+import {
+  drawRain,
+  drawScaleAndNorth,
+  drawSeaLife,
+  drawUnchartedRocks,
+  drawVesselMarker,
+  drawWrecks,
+} from "../ui/map-layers.ts";
 import { drawPlotMarks, drawProbeMarks, type PlotState } from "./plot-marks.ts";
 import { solutionPosition, type Contact } from "./contacts.ts";
 import { identifyContacts, positionAt, trackUpTo, trueTrack, type ContactTruth, type RecordedTrack } from "./replay.ts";
@@ -185,7 +192,7 @@ export class DebriefView {
     el(IDS.help).textContent =
       mode === "chart"
         ? `Your chart: the charted seafloor, where you thought you were (${ui.ownName}), your bearing lines, contacts and plotting marks. This is all you had to go on.`
-        : `The truth: the real seafloor, rocks missing from your chart (dashed rings), wrecks (${ui.goldName}), every vessel's real track (you in ${ui.ownName}, the enemy in coral, civilian ships in blue). Your own plot is drawn faintly on top.`;
+        : `The truth: the real seafloor, rocks missing from your chart (dashed rings), wrecks (${ui.goldName}), every vessel's real track (you in ${ui.ownName}, the enemy in coral, civilian ships in blue)${this.game?.world.seaLife.length ? ", sea life and rain showers" : ""}. Your own plot is drawn faintly on top.`;
     this.setTime(this.timeSeconds);
   }
 
@@ -242,7 +249,7 @@ export class DebriefView {
       row.insertCell().textContent = truth?.vesselName
         ? `${truth.vesselName} (bearings within ${truth.medianMissDeg!.toFixed(1)}°)`
         : truth?.medianMissDeg != null
-          ? `Nothing: no vessel within ${truth.medianMissDeg.toFixed(0)}° of its bearings`
+          ? `Nothing: no vessel or animal within ${truth.medianMissDeg.toFixed(0)}° of its bearings`
           : "Not enough bearings to tell";
     });
     box.append(table);
@@ -438,6 +445,13 @@ export class DebriefView {
   /** Every vessel's real track up to t, its arrow at t, and the contact labels you gave it. */
   private drawTrueVessels(game: Game, t: number): void {
     const { ctx, width } = this.surface;
+    const perMetre = width / game.world.terrain.sizeMetres;
+    drawRain(ctx, game.world, this.toScreen, perMetre, t);
+    const labelled = (id: string, name: string) => {
+      const labels = this.truths.filter((tr) => tr.vesselId === id).map((tr) => tr.label);
+      return labels.length ? `${name} = ${labels.join(", ")}` : name;
+    };
+    drawSeaLife(ctx, game.world, this.toScreen, perMetre, (id) => positionAt(trueTrack(game.world, id), t), labelled);
     for (const v of game.world.vessels) {
       const track = trueTrack(game.world, v.id);
       const color = rgba(sideRgb(v.side));

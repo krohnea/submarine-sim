@@ -24,3 +24,6 @@ export * from "./propagation.ts";
 export * from "./scattering.ts";
 export * from "./deep-ocean.ts";
 export * from "./vessel-classes.ts";
+export * from "./sea-life.ts";
+export * from "./rain.ts";
+export * from "./currents.ts";

@@ -208,6 +208,13 @@ test("traced paths are kept, and re-traced only when an end moves or time passes
 test("reverberation: pings come back from sea life and waves, strongest close in", () => {
   // The deep scattering layer: deep by day, near the surface at night.
   assert.ok(scatteringLayerDepth(12) > 300 && scatteringLayerDepth(0) < 150);
+  // Measured layers move 5-12 cm a second (DOSITS); halfway up at 18:30 and halfway down at 05:30.
+  const middle = (scatteringLayerDepth(12) + scatteringLayerDepth(0)) / 2;
+  assert.ok(
+    Math.abs(scatteringLayerDepth(18.5) - middle) < 1e-6 && Math.abs(scatteringLayerDepth(5.5) - middle) < 1e-6,
+  );
+  const metresPerSecond = (scatteringLayerDepth(18.4) - scatteringLayerDepth(18.6)) / (0.2 * 3600);
+  assert.ok(metresPerSecond >= 0.05 - 1e-9 && metresPerSecond <= 0.12, `${metresPerSecond} m/s`);
   const world = new World(TREASURE_HUNT_SCENARIO);
   Object.assign(world.getVessel("player"), { x: 6_500, y: 14_000, depth: 100 });
   const settings = { band: "low", power: "high", beam: "wide", steerDeg: 0, rangeMetres: 4_000 } as const;

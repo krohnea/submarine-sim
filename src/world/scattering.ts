@@ -13,7 +13,9 @@
  *
  *   Sources:
  *     - DOSITS, "Sound scattering layers": layers mostly 200-1,000 m deep by
- *       day, rising at sunset and sinking at sunrise.
+ *       day, rising at sunset and sinking at sunrise. Measured speeds: 5 cm/s
+ *       for a short move (400 m), 12 cm/s for a long one (700 m). The usual
+ *       layer here moves 320 m, so it uses 5 cm/s.
  *     - Volume scattering strength: about -70 dB in a dense layer, -90 dB in
  *       sparse water (measured -70 dB peak at 2 kHz, Smailes, "Low frequency
  *       volume reverberation in the North East Atlantic", Proc. IOA), rising
@@ -37,21 +39,25 @@ export const DEFAULT_SCATTERING: ScatteringSpec = {
   layerThicknessM: 100,
   dayDepthM: 400,
   nightDepthM: 80,
+  migrationMps: 0.05,
 };
 
+/** The middle of the evening rise (sunset) and of the morning descent (sunrise), local hours. */
+const RISE_HOUR = 18.5;
+const SINK_HOUR = 5.5;
+
 /**
- * Centre depth (m) of the deep scattering layer at a local time of day:
- * deep from 07:00 to 17:00, shallow from 20:00 to 04:00, moving in between.
+ * Centre depth (m) of the deep scattering layer at a local time of day: deep
+ * by day, shallow by night, moving at `migrationMps` in between. The moves
+ * are centred on 18:30 and 05:30, so with the usual 320 m at 5 cm/s (1.8
+ * hours) the layer rises from 17:37 to 19:23 and sinks from 04:37 to 06:23.
  */
 export function scatteringLayerDepth(hourOfDay: number, v: ScatteringSpec = DEFAULT_SCATTERING): number {
   const h = ((hourOfDay % 24) + 24) % 24;
-  let dayFraction: number; // 1 = full day depth, 0 = full night depth
-  if (h >= 7 && h <= 17) dayFraction = 1;
-  else if (h > 17 && h < 20)
-    dayFraction = 1 - (h - 17) / 3; // rising at dusk
-  else if (h >= 4 && h < 7)
-    dayFraction = (h - 4) / 3; // sinking at dawn
-  else dayFraction = 0;
+  const hours = (v.dayDepthM - v.nightDepthM) / v.migrationMps / 3600;
+  // 1 = full day depth, 0 = full night depth.
+  const moved = h < 12 ? (h - SINK_HOUR) / hours + 0.5 : 0.5 - (h - RISE_HOUR) / hours;
+  const dayFraction = Math.min(1, Math.max(0, moved));
   return v.nightDepthM + (v.dayDepthM - v.nightDepthM) * dayFraction;
 }
 

@@ -76,9 +76,9 @@
 
 import { addDecibels, ACOUSTICS, transmissionLossDb } from "./acoustics.ts";
 import { evenBackground } from "./normalizer.ts";
-import { gaussian, pointingLossDb, type SonarArray } from "./sonar-array.ts";
+import { gaussian, halfAngleOf, nearestBearing, pointingLossDb, type SonarArray } from "./sonar-array.ts";
 import { dopplerFactor } from "./sonar-audio-model.ts";
-import type { Vessel, World } from "../world/index.ts";
+import type { SoundSource, Vessel, World } from "../world/index.ts";
 
 export const NARROWBAND = {
   /** LOFAR covers 0 to this many hertz, in bins this wide. */
@@ -161,14 +161,14 @@ export class NarrowbandSonar {
 
   /** Background noise per hertz at a pitch: sea noise plus our own hiss, dB re 1 µPa²/Hz. */
   noisePerHzDb(hz: number): number {
-    const wind = this.world.surface.ambientNoiseDb(hz, this.sonar.listener.depth);
+    const wind = this.world.seaNoiseDb(hz, this.sonar.listener);
     const shipping = NARROWBAND.shippingNoiseDb - 20 * Math.log10(Math.max(1, hz / 100));
     const sea = addDecibels(wind, shipping);
     return addDecibels(sea, this.sonar.ownNoisePerHzDb(hz));
   }
 
   /** Loss (dB) from a contact to us at a low pitch, from the traced sound paths. */
-  private lossDb(source: Vessel, hz: number): number {
+  private lossDb(source: SoundSource, hz: number): number {
     return transmissionLossDb(this.world.soundPath(this.sonar.listener, source), hz);
   }
 
@@ -177,7 +177,7 @@ export class NarrowbandSonar {
    * `source` on a beam trained at `bearingDeg`, `widthDeg` wide. Exposed for tests.
    */
   toneExcessDb(
-    source: Vessel,
+    source: SoundSource,
     toneHz: number,
     toneLevelDb: number,
     bearingDeg: number,
@@ -191,8 +191,10 @@ export class NarrowbandSonar {
    * Both are noise, so the width of a pitch slice makes no difference.
    * Exposed for tests.
    */
-  hissExcessDb(source: Vessel, bearingDeg: number, widthDeg: number = ACOUSTICS.beamWidthDeg): number {
-    const hissPerHz = source.noiseSignature(this.world.water).broadbandDb - 10 * Math.log10(NARROWBAND.hissBandHz);
+  hissExcessDb(source: SoundSource, bearingDeg: number, widthDeg: number = ACOUSTICS.beamWidthDeg): number {
+    const signature = source.noiseSignature(this.world.water);
+    // Animals say so themselves: their calls are not spread evenly down to LOFAR's pitches.
+    const hissPerHz = signature.lowHissPerHzDb ?? signature.broadbandDb - 10 * Math.log10(NARROWBAND.hissBandHz);
     return this.excessPerHzDb(source, 100, hissPerHz, bearingDeg, widthDeg);
   }
 
@@ -202,24 +204,36 @@ export class NarrowbandSonar {
    * averaging steadies noise but doesn't change how loud the hiss is.
    * Exposed for tests.
    */
-  bandHissDb(source: Vessel, bearingDeg: number, widthDeg: number = ACOUSTICS.beamWidthDeg): number {
+  bandHissDb(source: SoundSource, bearingDeg: number, widthDeg: number = ACOUSTICS.beamWidthDeg): number {
     const path = this.world.soundPath(this.sonar.listener, source);
     return (
       this.sonar.signalExcessDb(source) -
       ACOUSTICS.processingGainDb -
-      pointingLossDb(this.sonar, bearingDeg, path.bearingDeg, widthDeg)
+      this.pointingLossDb(source, bearingDeg, path.bearingDeg, widthDeg)
     );
   }
 
+  /** What the beam loses by not pointing at the source (for a wide school of fish, at its nearest part). */
+  private pointingLossDb(source: SoundSource, beamDeg: number, sourceDeg: number, widthDeg: number): number {
+    const half = halfAngleOf(source, this.sonar.listener);
+    return pointingLossDb(this.sonar, beamDeg, nearestBearing(beamDeg, sourceDeg, half), widthDeg);
+  }
+
   /** The sonar equation both share: a level at the source, against the noise in 1 Hz at that pitch, dB. */
-  private excessPerHzDb(source: Vessel, hz: number, levelDb: number, bearingDeg: number, widthDeg: number): number {
+  private excessPerHzDb(
+    source: SoundSource,
+    hz: number,
+    levelDb: number,
+    bearingDeg: number,
+    widthDeg: number,
+  ): number {
     const path = this.world.soundPath(this.sonar.listener, source);
     return (
       levelDb -
       this.lossDb(source, hz) -
       this.noisePerHzDb(hz) +
       this.sonar.arrayGainDb -
-      pointingLossDb(this.sonar, bearingDeg, path.bearingDeg, widthDeg) -
+      this.pointingLossDb(source, bearingDeg, path.bearingDeg, widthDeg) -
       this.sonar.directionLossDb(path.bearingDeg, hz)
     );
   }
@@ -234,13 +248,13 @@ export class NarrowbandSonar {
     const demonPower = new Float64Array(DEMON_BINS);
     /** Every contact's hiss in one pitch slice, as a multiple of the background. */
     let hissPower = 0;
-    const beamHiss = new Map<Vessel, number>();
-    for (const source of this.world.vessels) {
+    const beamHiss = new Map<SoundSource, number>();
+    for (const source of this.world.soundSources) {
       if (source !== this.own) beamHiss.set(source, 10 ** (this.bandHissDb(source, bearingDeg, widthDeg) / 10));
     }
     /** Everything the beam hears across the listening band: background (1) plus every contact's hiss. */
     const totalInBeam = [...beamHiss.values()].reduce((sum, power) => sum + power, 1);
-    for (const source of this.world.vessels) {
+    for (const source of this.world.soundSources) {
       if (source === this.own) continue;
       const signature = source.noiseSignature(this.world.water);
       const doppler = dopplerFactor(this.own, source);

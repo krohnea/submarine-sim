@@ -162,6 +162,13 @@ const SUITE_TOOLS = [
     template: "src/probes/index.html",
   },
   {
+    id: "sea-life-weather",
+    label: "Sea life and weather",
+    blurb: "Whales, fish, shrimp, rain and currents: where they are, what they sound like and how loud, at any hour.",
+    entry: "src/ocean/main.ts",
+    template: "src/ocean/index.html",
+  },
+  {
     id: "towed-array",
     label: "Towed array",
     blurb:

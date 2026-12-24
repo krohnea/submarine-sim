@@ -14,6 +14,10 @@
  *   which asks the world. Keeping the world separate from screens is what
  *   lets it move to a shared server later for multiplayer.
  *
+ *   Sea life that makes sound (sea-life.ts), rain showers (rain.ts) and
+ *   currents that differ by place and depth (currents.ts) are optional parts
+ *   of a map; without them the sea is dry, silent and has one steady current.
+ *
  *   The tide (tide.ts) raises and lowers the sea surface over 12.42 hours;
  *   the world keeps the seafloor's depth below the surface up to date.
  *
@@ -35,11 +39,14 @@ import {
   WanderController,
   type Controller,
 } from "./controllers.ts";
+import { currentAt, type CurrentVelocity } from "./currents.ts";
+import { rainNoiseDb, rainRateAt } from "./rain.ts";
 import type { Scenario, VesselSpec } from "./scenario.ts";
+import { SeaLife } from "./sea-life.ts";
 import { SeaSurface } from "./surface.ts";
 import { Terrain, type TerrainLineCheck } from "./terrain.ts";
-import { bearingTo, clamp, horizontalDistance, slantDistance, type Position } from "./units.ts";
-import { Vessel } from "./vessel.ts";
+import { bearingTo, clamp, horizontalDistance, knotsToMps, slantDistance, type Position } from "./units.ts";
+import { Vessel, type SoundSource } from "./vessel.ts";
 import { buildShip, shipSeed } from "./vessel-classes.ts";
 import { Wreck } from "./wreck.ts";
 import { tideHeight } from "./tide.ts";
@@ -147,6 +154,10 @@ export class World {
   readonly propagation = new PropagationCache();
   readonly surface: SeaSurface;
   readonly vessels: Vessel[] = [];
+  /** Animals that make sound (sea-life.ts). */
+  readonly seaLife: SeaLife[];
+  /** Everything the sonar can hear: every vessel, then the sea life. */
+  readonly soundSources: readonly SoundSource[];
   readonly controllers = new Map<string, Controller>();
   readonly history = new Map<string, Position[]>();
   readonly events: WorldEvent[] = [];
@@ -192,6 +203,10 @@ export class World {
       this.history.set(vessel.id, []);
       this.controllers.set(vessel.id, makeController(spec.controller));
     }
+    this.seaLife = (scenario.seaLife ?? []).map((spec) => new SeaLife(spec, shipSeed(scenario.seed, spec.id)));
+    for (const animal of this.seaLife) this.history.set(animal.id, []);
+    this.soundSources = [...this.vessels, ...this.seaLife];
+    this.moveSeaLife();
     this.recordHistory();
   }
 
@@ -223,7 +238,7 @@ export class World {
     for (const vessel of this.vessels) {
       const wasGrounded = vessel.grounded;
       this.controllers.get(vessel.id)?.update(vessel, dt);
-      vessel.step(dt, this.terrain, this.water);
+      vessel.step(dt, this.terrain, this.currentAt(vessel));
       if (vessel.side === "player") this.keepInsideMap(vessel);
       if (vessel.grounded && !wasGrounded) {
         this.logEvent(vessel.id, `${vessel.name} ran aground at ${vessel.depth.toFixed(0)} m`);
@@ -232,6 +247,7 @@ export class World {
       }
     }
     this.timeSeconds += dt;
+    this.moveSeaLife();
     if (this.timeSeconds >= this.nextHistoryTime) this.recordHistory();
     for (const listener of this.tickListeners) listener(this, dt);
   }
@@ -252,6 +268,29 @@ export class World {
     vessel.atMapEdge = hit;
   }
 
+  private moveSeaLife(): void {
+    if (this.seaLife.length === 0) return;
+    const hour = this.waterField.hourOfDay(this.timeSeconds);
+    for (const animal of this.seaLife) animal.update(this.timeSeconds, hour);
+  }
+
+  /** The current at a map point and depth (see currents.ts). */
+  currentAt(p: Position): CurrentVelocity {
+    return currentAt(this.scenario.water, this.water.currentVelocity, knotsToMps(this.surface.windKnots), p);
+  }
+
+  /** How hard it is raining on the surface above a map point right now, mm per hour. */
+  rainAt(x: number, y: number): number {
+    return rainRateAt(this.scenario.rain, x, y, this.timeSeconds);
+  }
+
+  /** Sea noise where a listener is: wind and waves, plus any rain overhead, dB re 1 µPa²/Hz. */
+  seaNoiseDb(frequencyHz: number, at: Position): number {
+    const wind = this.surface.ambientNoiseDb(frequencyHz, at.depth);
+    const rain = this.rainAt(at.x, at.y);
+    return rain > 0 ? 10 * Math.log10(10 ** (wind / 10) + 10 ** (rainNoiseDb(frequencyHz, rain) / 10)) : wind;
+  }
+
   /** The water column at a map point right now. */
   waterAt(x: number, y: number): WaterColumn {
     return this.waterField.columnAt(x, y, this.timeSeconds);
@@ -261,7 +300,9 @@ export class World {
    * Describe the sound reaching a listener from a source: straight-line
    * geometry plus the traced, bent paths (cached; see propagation.ts).
    */
-  soundPath(listener: Position, source: Position): SoundPathInfo {
+  soundPath(listener: Position, from: Position): SoundPathInfo {
+    // A school of fish is heard from its nearer part when you are in or beside it.
+    const source = from instanceof SeaLife ? from.heardAt(listener) : from;
     const slantRange = slantDistance(listener, source);
     const local = this.waterAt(listener.x, listener.y);
     const propagation = this.propagation.get(
@@ -316,7 +357,7 @@ export class World {
   }
 
   /**
-   * Mission time (seconds) of the oldest point in every vessel's history.
+   * Mission time (seconds) of the oldest point in every vessel's and animal's history.
    * Point i was recorded at historyStartSeconds + i × HISTORY_INTERVAL_SECONDS.
    * It is 0 until a mission runs past the 2-hour limit and old points drop off.
    */
@@ -327,9 +368,9 @@ export class World {
   }
 
   private recordHistory(): void {
-    for (const vessel of this.vessels) {
-      const track = this.history.get(vessel.id)!;
-      track.push({ x: vessel.x, y: vessel.y, depth: vessel.depth });
+    for (const source of this.soundSources) {
+      const track = this.history.get(source.id)!;
+      track.push({ x: source.x, y: source.y, depth: source.depth });
       if (track.length > HISTORY_MAX_POINTS) track.shift();
     }
     this.nextHistoryTime += HISTORY_INTERVAL_SECONDS;

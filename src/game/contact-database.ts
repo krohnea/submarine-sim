@@ -15,6 +15,11 @@
  *     - whether it can run quiet (some lines can disappear)
  *   The player checks which class all their measurements fit.
  *
+ *   The window has two pages, picked with the buttons at its top: Ships
+ *   (submarines too) and Sea Life, the animals that make sound
+ *   (src/world/sea-life.ts). It opens on the page last looked at. Animals have no fixed pitches or blade counts to list, so each card says
+ *   what the animal looks like on every display instead.
+ *
  *   `describeClass` builds the rows as plain text (tested without a
  *   browser); `DatabaseView` shows them in a window opened with the
  *   Database button or the Esc menu. The game pauses while it is open, like
@@ -24,7 +29,7 @@
  *   links, so the offline game never connects to the internet.
  */
 
-import { VESSEL_CLASSES, type Range, type VesselClass } from "../world/index.ts";
+import { SEA_LIFE_CLASSES, VESSEL_CLASSES, type Range, type SeaLifeClass, type VesselClass } from "../world/index.ts";
 
 /** One line of the database card: a label and its value, as text. */
 export interface DatabaseRow {
@@ -68,6 +73,20 @@ export function shaftRateRangeHz(cls: VesselClass): Range {
         };
   const extra = cls.shafts === 2 ? (cls.secondShaftOffset?.max ?? 0) : 0;
   return { min: base.min, max: base.max * (1 + extra) };
+}
+
+/** The database rows for one kind of sea life. */
+export function describeSeaLife(kind: SeaLifeClass): DatabaseRow[] {
+  const s = kind.signs;
+  return [
+    { label: "Waterfall", value: s.waterfall },
+    { label: "LOFAR", value: s.lofar },
+    { label: "DEMON", value: s.demon },
+    { label: "By Ear", value: s.listening },
+    { label: "On a Ping", value: s.ping },
+    { label: "Where and When", value: s.where },
+    { label: "Sources", value: kind.sources.join(", "), sourceIds: kind.sources },
+  ];
 }
 
 /** The database rows for one class, in the order shown. */
@@ -133,22 +152,30 @@ function cellHtml(r: DatabaseRow, lookup: SourceLookup): string {
   return `${buttons.join(" ")} <span class="m-url">in the Manual's Sources</span>`;
 }
 
-/** The whole database as HTML: one card per class. */
-export function databaseHtml(lookup: SourceLookup, classes: readonly VesselClass[] = VESSEL_CLASSES): string {
-  return classes
-    .map(
-      (cls) =>
-        `<section class="db-class" data-class="${esc(cls.id)}"><h3>${esc(cls.name)}</h3>` +
-        `<p class="sub">${esc(cls.description)}</p><table><tbody>` +
-        describeClass(cls)
-          .map((r) => `<tr><th scope="row">${esc(r.label)}</th><td>${cellHtml(r, lookup)}</td></tr>`)
-          .join("") +
-        `</tbody></table></section>`,
-    )
-    .join("");
+/** The two pages of the database. */
+export type DatabasePage = "ships" | "sea-life";
+
+/** What the top of the window says on each page. */
+export const PAGE_INTRO: Record<DatabasePage, string> = {
+  ships:
+    "Every ship of a class is a little different, so each class lists ranges. A contact belongs to a class when everything you measure fits: LOFAR lines, DEMON shaft and blade rates, blade count and speed.",
+  "sea-life":
+    "Animals make sound and can echo a ping, so they can look like a ship at first. None has a propeller, so none ever gives a DEMON line.",
+};
+
+/** One page as HTML: a card per vessel class, or a card per kind of sea life. */
+export function databaseHtml(page: DatabasePage, lookup: SourceLookup): string {
+  const card = (c: { id: string; name: string; description: string }, rows: DatabaseRow[]) =>
+    `<section class="db-class" data-class="${esc(c.id)}"><h3>${esc(c.name)}</h3>` +
+    `<p class="sub">${esc(c.description)}</p><table><tbody>` +
+    rows.map((r) => `<tr><th scope="row">${esc(r.label)}</th><td>${cellHtml(r, lookup)}</td></tr>`).join("") +
+    `</tbody></table></section>`;
+  return page === "ships"
+    ? VESSEL_CLASSES.map((c) => card(c, describeClass(c))).join("")
+    : SEA_LIFE_CLASSES.map((k) => card(k, describeSeaLife(k))).join("");
 }
 
-/** The database window: open, close, and fill it once. */
+/** The database window: open, close, and switch between its two pages. */
 export class DatabaseView {
   private readonly overlay: HTMLElement;
   private returnFocus: HTMLElement | null = null;
@@ -165,7 +192,17 @@ export class DatabaseView {
     };
     this.overlay = byId("database");
     const body = byId("database-body");
-    body.innerHTML = databaseHtml(sourceFromManual(root));
+    const lookup = sourceFromManual(root);
+    const show = (page: DatabasePage) => {
+      body.innerHTML = databaseHtml(page, lookup);
+      body.scrollTop = 0;
+      byId("database-intro").textContent = PAGE_INTRO[page];
+      byId("database-ships").setAttribute("aria-pressed", String(page === "ships"));
+      byId("database-sea-life").setAttribute("aria-pressed", String(page === "sea-life"));
+    };
+    byId("database-ships").addEventListener("click", () => show("ships"));
+    byId("database-sea-life").addEventListener("click", () => show("sea-life"));
+    show("ships");
     body.addEventListener("click", (e) => {
       const b = (e.target as HTMLElement).closest<HTMLElement>("[data-source]");
       if (!b) return;

@@ -1895,6 +1895,7 @@
       <div class="gauge">
         <span>Sonar deafened by</span><b id="deafening"></b>
         <div class="meter"><i id="deaf-meter"></i></div>
+        <span id="rain" title="Rain on the surface above you is raising the sea noise by this much">&nbsp;</span>
       </div>
       <div class="gauge"><span>Position (estimated)</span><b id="position"></b><span id="pressure"></span></div>
       <div class="alerts">
@@ -2774,6 +2775,12 @@
             Both are on the surface and louder than the submarine, and the towed array mirrors them too. The bright
             streak straight ahead of the array is your own submarine.
           </p>
+          <p class="tips">
+            <b>The sea is alive here.</b> A whale, a school of fish and a bed of shrimp also show on the waterfall, and
+            a whale's streak looks just like a ship's. Whales and fish echo a ping too. None of them has a propeller, so
+            none gives a DEMON line; the <b>Database</b> lists what each looks like. If everything fades at once, look
+            for <b>rain</b> on the ship's condition strip: a shower is passing overhead. Wait it out.
+          </p>
         </div>
         <p class="tips">
           <b>Navigation.</b> The chart shows where you <i>think</i> you are; an unseen current slowly pushes you off.
@@ -2891,8 +2898,8 @@
       </div>
     </div>
 
-    <!-- The contact database: built from src/world/vessel-classes.ts by
-         contact-database.ts when the game starts. -->
+    <!-- The contact database: built from src/world/vessel-classes.ts and sea-life.ts
+         by contact-database.ts when the game starts. -->
     <div class="overlay manual" id="database" role="dialog" aria-modal="true" aria-labelledby="database-title" hidden>
       <div class="card">
         <div class="m-head">
@@ -2902,10 +2909,13 @@
               Close
             </button>
           </div>
-          <p class="sub" style="margin: 6px 0 0">
-            Every ship of a class is a little different, so each class lists ranges. A contact belongs to a class when
-            everything you measure fits: LOFAR lines, DEMON shaft and blade rates, blade count and speed.
-          </p>
+          <p class="sub" id="database-intro" style="margin: 6px 0 0"></p>
+          <div class="row seg" role="group" aria-label="Database page">
+            <button type="button" id="database-ships" aria-pressed="true" title="Ships and submarines">Ships</button>
+            <button type="button" id="database-sea-life" aria-pressed="false" title="Animals that make sound">
+              Sea Life
+            </button>
+          </div>
         </div>
         <div class="m-scroll" id="database-body"></div>
       </div>

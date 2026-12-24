@@ -10,10 +10,15 @@
  *     muffled when far away or behind a ridge, pulsing at its propeller blade
  *     rate, plus a pure tone for each machinery hum. The voice is placed
  *     left or right by the contact's bearing relative to your bow.
+ *   - Sea life has no steady hiss: whales are only notes, and fish and shrimp
+ *     are played as separate clicks, as many a second as sea-life.ts says, made fresh
+ *     every few seconds so they never repeat (pops.ts).
+ *   - Rain overhead raises the background hiss.
  *   - Pings: your own ping is a short loud tone; its echoes follow at their
  *     real travel time (sped up along with the game clock when time is
  *     compressed), each as a fainter copy of the ping.
  *
+ *   A whale's notes are high enough to hear, so they keep their real pitch.
  *   Pitches: many machinery hums are too low for laptop speakers (50-200 Hz),
  *   so tones are played SOUND_ENGINE.toneShift times higher (two octaves). Multiplying
  *   keeps their ratios, so harmonics still line up and a Doppler shift is
@@ -30,6 +35,8 @@
 import type { AudioScene, ContactSound, EchoTrace } from "../sensors/sonar-audio-model.ts";
 import { SONAR_AUDIO } from "../sensors/sonar-audio-model.ts";
 import type { PingBand } from "../sensors/active-sonar.ts";
+import type { PopSound } from "../world/index.ts";
+import { makePops } from "./pops.ts";
 
 /**
  * The sound engine's own settings (how the audio picture is turned into
@@ -61,15 +68,29 @@ export const SOUND_ENGINE = {
 };
 /** How quickly levels glide to new values, seconds (avoids clicks). */
 const GLIDE_SECONDS = 0.15;
+/** The same for a whale's notes: quicker, so one note ends before the next begins. */
+const NOTE_GLIDE_SECONDS = 0.03;
+/** Length of each new stretch of a crowd's pops, seconds. */
+const POP_STRETCH_SECONDS = 4;
 
 /** dB above the background -> RMS loudness on the 0-1 scale. */
 const amplitude = (db: number) => SOUND_ENGINE.referenceAmplitude * 10 ** (db / 20);
 /** A sine wave's peak is √2 times its RMS: tones use this so they match the hiss in power. */
 const SINE_PEAK = Math.SQRT2;
 
+/**
+ * How many times higher than real a contact's tones are played: machinery hums
+ * are raised so small speakers can play them, a whale's notes are not.
+ */
+export const toneShiftFor = (contact: Pick<ContactSound, "texture">): number =>
+  contact.texture === "tones only" ? 1 : SOUND_ENGINE.toneShift;
+
 /** One contact's set of sound nodes. */
 interface Voice {
-  noise: AudioBufferSourceNode;
+  /** Where its hiss (or a crowd's pops) goes in. */
+  input: AudioNode;
+  /** A crowd's pops are lined up until this moment on the sound clock, seconds. */
+  popsUntil: number;
   lowpass: BiquadFilterNode;
   /** Carries the blade beat: its gain wobbles at the blade rate. */
   beat: GainNode;
@@ -77,7 +98,7 @@ interface Voice {
   beatDepth: GainNode;
   level: GainNode;
   pan: StereoPannerNode;
-  tones: Map<string, { osc: OscillatorNode; gain: GainNode }>;
+  tones: Map<string, { osc: OscillatorNode; gain: GainNode; sounding: boolean }>;
 }
 
 export class SonarAudio {
@@ -129,7 +150,7 @@ export class SonarAudio {
     const seen = new Set<string>();
     for (const contact of scene.contacts) {
       seen.add(contact.key);
-      this.updateVoice(this.voices.get(contact.key) ?? this.addVoice(contact.key), contact, scene, now);
+      this.updateVoice(this.voices.get(contact.key) ?? this.addVoice(contact), contact, scene, now);
     }
     // A contact that left the world: fade it out.
     for (const [key, voice] of this.voices) {
@@ -221,11 +242,33 @@ export class SonarAudio {
     return low;
   }
 
-  private addVoice(key: string): Voice {
+  /**
+   * Keep a crowd's pops going: line up freshly made stretches, end to end, so
+   * that the sound never repeats. Called on every update; a stretch is only
+   * made when the last one is about to run out.
+   */
+  private feedPops(voice: Voice, pop: PopSound): void {
     const ctx = this.ctx!;
-    const noise = ctx.createBufferSource();
-    noise.buffer = this.noiseBuffer;
-    noise.loop = true;
+    if (voice.popsUntil > ctx.currentTime + 1) return;
+    const samples = makePops(pop, POP_STRETCH_SECONDS, ctx.sampleRate, Math.random);
+    // Scaled like the noise buffer, so the same gain gives the same loudness once filtered to the band.
+    const bandShare = (SONAR_AUDIO.topHz - SONAR_AUDIO.bottomHz) / (ctx.sampleRate / 2);
+    const scale = pop.ringHz ? 1 : 1 / Math.sqrt(bandShare);
+    const buffer = ctx.createBuffer(1, samples.length, ctx.sampleRate);
+    buffer.copyToChannel(
+      samples.map((v) => v * scale),
+      0,
+    );
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.connect(voice.input);
+    const start = Math.max(ctx.currentTime, voice.popsUntil);
+    source.start(start);
+    voice.popsUntil = start + POP_STRETCH_SECONDS;
+  }
+
+  private addVoice({ key, texture }: ContactSound): Voice {
+    const ctx = this.ctx!;
     const high = new BiquadFilterNode(ctx, { type: "highpass", frequency: SONAR_AUDIO.bottomHz });
     const lowpass = new BiquadFilterNode(ctx, { type: "lowpass", frequency: SONAR_AUDIO.topHz });
     // Blade beat: gain = 1 - depth/2 + (depth/2) x sine(blade rate).
@@ -235,10 +278,16 @@ export class SonarAudio {
     beatLfo.connect(beatDepth).connect(beat.gain);
     const level = new GainNode(ctx, { gain: 0 });
     const pan = new StereoPannerNode(ctx);
-    noise.connect(high).connect(lowpass).connect(beat).connect(level).connect(pan).connect(this.master);
-    noise.start(0, Math.random() * 2);
+    if (texture === undefined) {
+      const noise = ctx.createBufferSource();
+      noise.buffer = this.noiseBuffer;
+      noise.loop = true;
+      noise.connect(high);
+      noise.start(0, Math.random() * 2);
+    }
+    high.connect(lowpass).connect(beat).connect(level).connect(pan).connect(this.master);
     beatLfo.start();
-    const voice: Voice = { noise, lowpass, beat, beatLfo, beatDepth, level, pan, tones: new Map() };
+    const voice: Voice = { input: high, popsUntil: 0, lowpass, beat, beatLfo, beatDepth, level, pan, tones: new Map() };
     this.voices.set(key, voice);
     return voice;
   }
@@ -251,7 +300,9 @@ export class SonarAudio {
       db > SONAR_AUDIO.silentBelowDb
         ? amplitude(db + Math.min(SOUND_ENGINE.selfDeafeningCapDb, scene.selfDeafeningDb))
         : 0;
-    voice.level.gain.setTargetAtTime(relative(c.aboveNoiseDb), now, GLIDE_SECONDS);
+    const hiss = c.texture === "tones only" ? 0 : relative(c.aboveNoiseDb);
+    voice.level.gain.setTargetAtTime(hiss, now, GLIDE_SECONDS);
+    if (typeof c.texture === "object" && audible) this.feedPops(voice, c.texture);
     voice.lowpass.frequency.setTargetAtTime(c.lowpassHz, now, GLIDE_SECONDS);
     voice.pan.pan.setTargetAtTime(c.pan, now, GLIDE_SECONDS);
     const depth = c.bladeRateHz > 0 ? c.beatDepth : 0;
@@ -259,6 +310,8 @@ export class SonarAudio {
     voice.beatDepth.gain.setTargetAtTime(depth / 2, now, GLIDE_SECONDS);
     if (c.bladeRateHz > 0) voice.beatLfo.frequency.setTargetAtTime(c.bladeRateHz, now, GLIDE_SECONDS);
 
+    const shift = toneShiftFor(c);
+    const glide = c.texture === "tones only" ? NOTE_GLIDE_SECONDS : GLIDE_SECONDS;
     // Tones (below 20 Hz they're heard as the beat instead, so they're left out).
     const wanted = new Set<string>();
     for (const tone of c.tones) {
@@ -266,18 +319,23 @@ export class SonarAudio {
       wanted.add(tone.label);
       let t = voice.tones.get(tone.label);
       if (!t) {
-        const osc = new OscillatorNode(ctx, { frequency: tone.hz * SOUND_ENGINE.toneShift });
+        const osc = new OscillatorNode(ctx, { frequency: tone.hz * shift });
         const gain = new GainNode(ctx, { gain: 0 });
         osc.connect(gain).connect(voice.pan);
         osc.start();
-        t = { osc, gain };
+        t = { osc, gain, sounding: false };
         voice.tones.set(tone.label, t);
       }
-      t.osc.frequency.setTargetAtTime(tone.hz * SOUND_ENGINE.toneShift, now, GLIDE_SECONDS);
-      t.gain.gain.setTargetAtTime(SINE_PEAK * relative(tone.aboveNoiseDb), now, GLIDE_SECONDS);
+      // A new note starts at its own pitch instead of sliding there from the last one.
+      if (!t.sounding) t.osc.frequency.setValueAtTime(tone.hz * shift, now);
+      t.sounding = true;
+      t.osc.frequency.setTargetAtTime(tone.hz * shift, now, 2 * glide);
+      t.gain.gain.setTargetAtTime(SINE_PEAK * relative(tone.aboveNoiseDb), now, glide);
     }
     for (const [label, t] of voice.tones) {
-      if (!wanted.has(label)) t.gain.gain.setTargetAtTime(0, now, GLIDE_SECONDS);
+      if (wanted.has(label)) continue;
+      t.sounding = false;
+      t.gain.gain.setTargetAtTime(0, now, glide);
     }
   }
 }

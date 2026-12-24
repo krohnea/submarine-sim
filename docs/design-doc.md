@@ -95,8 +95,8 @@ Sound is the main way a submarine senses the world, and the ocean bends, blocks 
 | Terrain shadowing | Ridges and seamounts block sound, so a target behind one goes silent | Straight-line check against the seafloor, adjusted for bending |
 | Seafloor and surface echoes | Active pings bounce off rock, mud, the surface and metal hulls differently | A few surface types, each with its own echo strength |
 | Metal objects | Hulls and wrecks return strong, sharp echoes | Treated as strong reflectors with a size and shape |
-| Sea life | Whales, shrimp beds and fish schools add noise and false contacts | Sound sources with typical pitches and patterns |
-| Currents | Push your sub off course; flow noise hurts your own hearing at speed | Steady currents per area |
+| Sea life | Whales, shrimp beds and fish schools add noise and false contacts | Sound sources with measured pitches, loudness and patterns (built in v0.5.2) |
+| Currents | Push your sub off course; flow noise hurts your own hearing at speed | One steady current per map; from v0.5.2 also eddies, wind drift and fading with depth |
 | Doppler (pitch shift) | A moving source sounds higher when closing and lower when leaving | Real formula, used to tell if a contact is approaching |
 
 Anything a player could notice and reason about gets modeled. Anything they could never notice gets left out.
@@ -106,6 +106,8 @@ Anything a player could notice and reason about gets modeled. Anything they coul
 **Measuring the water: probes (M5, built in v0.5.0).** The player can launch a small expendable probe (an XBT, or expendable bathythermograph) from a signal tube. The submarine version floats up to the surface, sends readings back along a thin wire, and measures water temperature as it sinks (to 760 m for the real one). The game turns that into a sound speed profile: a graph of sound speed by depth. It shows where the layer line is, so the player can decide to hide below it or listen across it. Two kinds: temperature (4 aboard) and sound speed (2 aboard, measured directly, to 850 m). The graph is on the Water tab. The game never marks the layer: the player reads it off the bend and places their own mark. The chart shows where each probe was launched.
 
 **Mission 3, Below the Layer (M5, built in v0.5.0, towed array added in v0.5.1).** A training mission for the new tools. The player measures the layer (about 100 m there), reports it within 15 m, then dives below it and streams the towed array to hear a slow, quiet submarine, turns to tell its real bearing from the mirror image, and reports its position within 1 km. Hand-built and fixed, like Missions 1 and 2.
+
+**Sea life, rain and currents (M5, built in v0.5.2).** Mission 3 has a singing humpback, a distant fin whale, an evening fish chorus and a bed of snapping shrimp. Each sounds as its sources measured it, and the player tells them from ships by three signs: no propeller beat on DEMON, no steady line on LOFAR, and a wide but dim smudge where a crowd is. Whales and the fish school also echo a ping, so an active contact can be alive: a whale is one blip, a school a faint wide patch. The contact database has a page for sea life beside the ships, with a card for each, and the Debrief shows where they were. A rain shower passes overhead and hides faint contacts for a while. The current changes with place and depth, so dead reckoning drifts less when deep. Missions 1 and 2 have none of this.
 
 **Cavitation works both ways.** Your own sub cavitates if it goes too fast, especially when shallow (see Own noise). Other subs do too: a sudden wash of broad hissing noise on the display means a contact is sprinting near the surface, which can be heard from far away.
 
