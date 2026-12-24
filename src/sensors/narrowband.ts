@@ -63,7 +63,7 @@
  *       100 Hz, falling 20 dB per tenfold rise in pitch above that, read off
  *       Wenz's ambient-noise curves (Wenz 1962, J. Acoust. Soc. Am. 34:1936;
  *       summarised at https://dosits.org/science/advanced-topics/introduction-to-ocean-noise/).
- *     - The array gain is a single tuned number, the same one the waterfall
+ *     - The hull array gain is a single tuned number, the same one the waterfall
  *       uses, so the 24 km map plays at a good pace.
  *     - How deeply a propeller's hiss pulses, and how much weaker the shaft
  *       and twice-blade lines are, are tuned: no measured values found yet.
@@ -76,8 +76,8 @@
 
 import { addDecibels, ACOUSTICS, transmissionLossDb } from "./acoustics.ts";
 import { evenBackground } from "./normalizer.ts";
-import type { PassiveSonar } from "./passive-sonar.ts";
-import { beamLossDb, dopplerFactor } from "./sonar-audio-model.ts";
+import { gaussian, pointingLossDb, type SonarArray } from "./sonar-array.ts";
+import { dopplerFactor } from "./sonar-audio-model.ts";
 import type { Vessel, World } from "../world/index.ts";
 
 export const NARROWBAND = {
@@ -135,12 +135,6 @@ export interface NarrowbandLine {
   demon: Float32Array;
 }
 
-/** Normally distributed random number (mean 0, spread 1). */
-function gaussian(random: () => number): number {
-  const u = Math.max(1e-12, random());
-  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * random());
-}
-
 /** Put a line of `db` at `hz` into `levels` (power), shared with the neighbouring bin. */
 function addLine(power: Float64Array, binHz: number, hz: number, db: number): void {
   const exact = hz / binHz;
@@ -154,10 +148,11 @@ function addLine(power: Float64Array, binHz: number, hz: number, db: number): vo
 export class NarrowbandSonar {
   private readonly world: World;
   private readonly own: Vessel;
-  private readonly sonar: PassiveSonar;
+  /** The array it listens through: hull or towed. */
+  private readonly sonar: SonarArray;
   private readonly random: () => number;
 
-  constructor(world: World, own: Vessel, sonar: PassiveSonar, random: () => number = Math.random) {
+  constructor(world: World, own: Vessel, sonar: SonarArray, random: () => number = Math.random) {
     this.world = world;
     this.own = own;
     this.sonar = sonar;
@@ -166,16 +161,15 @@ export class NarrowbandSonar {
 
   /** Background noise per hertz at a pitch: sea noise plus our own hiss, dB re 1 µPa²/Hz. */
   noisePerHzDb(hz: number): number {
-    const wind = this.world.surface.ambientNoiseDb(hz, this.own.depth);
+    const wind = this.world.surface.ambientNoiseDb(hz, this.sonar.listener.depth);
     const shipping = NARROWBAND.shippingNoiseDb - 20 * Math.log10(Math.max(1, hz / 100));
     const sea = addDecibels(wind, shipping);
-    const self = this.sonar.noiseBudget().selfNoiseDb - 10 * Math.log10(NARROWBAND.hissBandHz);
-    return addDecibels(sea, self);
+    return addDecibels(sea, this.sonar.ownNoisePerHzDb(hz));
   }
 
   /** Loss (dB) from a contact to us at a low pitch, from the traced sound paths. */
   private lossDb(source: Vessel, hz: number): number {
-    return transmissionLossDb(this.world.soundPath(this.own, source), hz);
+    return transmissionLossDb(this.world.soundPath(this.sonar.listener, source), hz);
   }
 
   /**
@@ -198,8 +192,7 @@ export class NarrowbandSonar {
    * Exposed for tests.
    */
   hissExcessDb(source: Vessel, bearingDeg: number, widthDeg: number = ACOUSTICS.beamWidthDeg): number {
-    const hissPerHz =
-      source.noiseSignature(this.world.water).broadbandDb - 10 * Math.log10(NARROWBAND.hissBandHz);
+    const hissPerHz = source.noiseSignature(this.world.water).broadbandDb - 10 * Math.log10(NARROWBAND.hissBandHz);
     return this.excessPerHzDb(source, 100, hissPerHz, bearingDeg, widthDeg);
   }
 
@@ -210,30 +203,24 @@ export class NarrowbandSonar {
    * Exposed for tests.
    */
   bandHissDb(source: Vessel, bearingDeg: number, widthDeg: number = ACOUSTICS.beamWidthDeg): number {
-    const path = this.world.soundPath(this.own, source);
+    const path = this.world.soundPath(this.sonar.listener, source);
     return (
       this.sonar.signalExcessDb(source) -
       ACOUSTICS.processingGainDb -
-      beamLossDb(bearingDeg, path.bearingDeg, widthDeg)
+      pointingLossDb(this.sonar, bearingDeg, path.bearingDeg, widthDeg)
     );
   }
 
   /** The sonar equation both share: a level at the source, against the noise in 1 Hz at that pitch, dB. */
-  private excessPerHzDb(
-    source: Vessel,
-    hz: number,
-    levelDb: number,
-    bearingDeg: number,
-    widthDeg: number,
-  ): number {
-    const path = this.world.soundPath(this.own, source);
+  private excessPerHzDb(source: Vessel, hz: number, levelDb: number, bearingDeg: number, widthDeg: number): number {
+    const path = this.world.soundPath(this.sonar.listener, source);
     return (
       levelDb -
       this.lossDb(source, hz) -
       this.noisePerHzDb(hz) +
-      ACOUSTICS.arrayGainDb -
-      beamLossDb(bearingDeg, path.bearingDeg, widthDeg) -
-      this.sonar.baffleLossDb(path.bearingDeg)
+      this.sonar.arrayGainDb -
+      pointingLossDb(this.sonar, bearingDeg, path.bearingDeg, widthDeg) -
+      this.sonar.directionLossDb(path.bearingDeg, hz)
     );
   }
 

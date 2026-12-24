@@ -4,8 +4,8 @@
  *
  * Plain-language summary:
  *   Bundles together the world (the hidden truth) for the chosen mission,
- *   your sensors (passive sonar, active sonar, narrowband, fathometer, the
- *   pressure depth gauge, the water probes), your dead
+ *   your sensors (passive sonar with its hull and towed arrays, active sonar,
+ *   narrowband, fathometer, the pressure depth gauge, the water probes), your dead
  *   reckoning navigation, the mission score, and the recent sensor history
  *   the screens show. Starting a new game builds a fresh one of these.
  *
@@ -18,6 +18,10 @@
  *       same moment a narrowband line on the trained bearing or sector, if any
  *     - takes a fathometer sounding every 2 seconds, if switched on
  *     - moves on the water probe, if one is in the water
+ *     - moves the towed array along, and once it is all out takes its sweep
+ *       at the same moment as the hull array's. The waterfall, narrowband and
+ *       sound use whichever array you chose to listen with; contact trackers
+ *       keep following the array they were started on
  *     - sends an active ping when asked, or automatically if auto-ping is on
  *       (every autoPingIntervalSeconds, never more often than once per
  *       2 real seconds, and never before the last echoes are back)
@@ -29,7 +33,9 @@ import { FATHOMETER, Fathometer } from "../sensors/fathometer.ts";
 import { DepthGauge } from "../sensors/depth-gauge.ts";
 import { DeadReckoning } from "../sensors/navigation.ts";
 import { NarrowbandSonar, type NarrowbandLine } from "../sensors/narrowband.ts";
-import { PassiveSonar, type SonarSweep } from "../sensors/passive-sonar.ts";
+import { PassiveSonar } from "../sensors/passive-sonar.ts";
+import type { ArrayName, SonarArray, SonarSweep } from "../sensors/sonar-array.ts";
+import { TowedArray } from "../sensors/towed-array.ts";
 import { WaterProbes, type ProbeKind, type ProbeReading } from "../sensors/water-probe.ts";
 import { World, type Vessel } from "../world/index.ts";
 import { ContactLog } from "./contacts.ts";
@@ -56,7 +62,9 @@ export class Game {
   readonly fathometer: Fathometer;
   /** The pressure depth gauge: what the crew reads as "depth". */
   readonly depthGauge: DepthGauge;
-  readonly narrowband: NarrowbandSonar;
+  /** The towed array (aboard until you stream it). */
+  readonly towed: TowedArray;
+  private readonly narrowbands: Record<ArrayName, NarrowbandSonar>;
   /** The expendable water probes aboard and what they have measured. */
   readonly probes: WaterProbes;
   /** Newest narrowband line first; cleared whenever the trained bearing changes. */
@@ -67,11 +75,11 @@ export class Game {
   readonly mission: Mission;
   /** The contact log: trackers, Sierra numbers, solutions (lives only in this tab). */
   readonly contacts = new ContactLog();
-  /** Newest sweep first. */
-  readonly sweeps: SonarSweep[] = [];
+  /** Each array's sweeps, newest first. */
+  readonly arraySweeps: Record<ArrayName, SonarSweep[]> = { hull: [], towed: [] };
   /** Newest ping first. */
   readonly pings: PingResult[] = [];
-  /** Called whenever a new sweep is added (the waterfall listens for this). */
+  /** Called with each new sweep of the array you listen with (the waterfall listens for this). */
   onSweep: (sweep: SonarSweep) => void = () => {};
 
   /** Current active sonar settings (the ping panel edits these). */
@@ -102,6 +110,8 @@ export class Game {
   /** Width of the trained beam or sector, degrees (one beam unless a sector is dragged). */
   private trainedWidth: number = ACOUSTICS.beamWidthDeg;
 
+  /** Which array the waterfall, narrowband and sound use. */
+  private chosenArray: ArrayName = "hull";
   private sinceSweep = 0;
   private sinceSounding = 0;
   private pingRequested = false;
@@ -116,7 +126,11 @@ export class Game {
     this.activeSonar = new ActiveSonar(this.world, "player", random);
     this.fathometer = new Fathometer(this.world, "player");
     this.depthGauge = new DepthGauge(this.world, this.own);
-    this.narrowband = new NarrowbandSonar(this.world, this.own, this.sonar, random);
+    this.towed = new TowedArray(this.world, this.own, random);
+    this.narrowbands = {
+      hull: new NarrowbandSonar(this.world, this.own, this.sonar, random),
+      towed: new NarrowbandSonar(this.world, this.own, this.towed, random),
+    };
     this.probes = new WaterProbes(this.world, this.own, random);
     // The mission starts with an accurate position fix, as if just surveyed.
     this.navigation = new DeadReckoning({ x: this.own.x, y: this.own.y }, this.world.terrain.sizeMetres);
@@ -157,6 +171,52 @@ export class Game {
     this.narrowbandLines.length = 0;
   }
 
+  /** Which array you are listening with. */
+  get listeningWith(): ArrayName {
+    return this.chosenArray;
+  }
+
+  /** The array you are listening with, for the displays and the sound. */
+  get array(): SonarArray {
+    return this.chosenArray === "towed" ? this.towed : this.sonar;
+  }
+
+  /** The narrowband sonar of the array you are listening with. */
+  get narrowband(): NarrowbandSonar {
+    return this.narrowbands[this.chosenArray];
+  }
+
+  /** The sweeps of the array you are listening with, newest first. */
+  get sweeps(): SonarSweep[] {
+    return this.arraySweeps[this.chosenArray];
+  }
+
+  /** Listen with the other array. The towed one must be all the way out. False if it can't be used. */
+  listenWith(array: ArrayName): boolean {
+    if (array === "towed" && this.towed.state !== "out") return false;
+    if (array !== this.chosenArray) this.narrowbandLines.length = 0;
+    this.chosenArray = array;
+    return true;
+  }
+
+  /** Reel the towed array in: its trackers stop, and you listen with the hull array again. */
+  stowArray(): void {
+    this.listenWith("hull");
+    for (const c of this.contacts.contacts) if (c.array === "towed" && c.tracking) this.contacts.stop(c);
+    this.towed.recover();
+  }
+
+  /**
+   * Where you THINK an array is listening from (dead reckoning), and the way
+   * it points. Bearings are drawn from here: the towed array is well astern.
+   */
+  arrayPosition(array: ArrayName = this.chosenArray): { x: number; y: number; headingDeg: number } {
+    const { x, y } = this.navigation;
+    if (array === "hull") return { x, y, headingDeg: this.own.headingDeg };
+    const s = this.towed.shape;
+    return { x: x + s.x, y: y + s.y, headingDeg: s.headingDeg };
+  }
+
   /** Ask for a ping on the next tick (held until the last ping's echoes are all back). */
   requestPing(): void {
     this.pingRequested = true;
@@ -173,18 +233,26 @@ export class Game {
     return !!last && this.world.timeSeconds - last.timeSeconds < Game.listenSeconds(last.settings);
   }
 
+  /** One waterfall line from one array: kept, given to its trackers, and shown if it's the one you listen with. */
+  private takeSweep(name: ArrayName, array: SonarArray): void {
+    const sweep = array.sweep();
+    const kept = this.arraySweeps[name];
+    kept.unshift(sweep);
+    if (kept.length > SWEEP_HISTORY) kept.pop();
+    this.contacts.update(sweep, this.arrayPosition(name), name);
+    if (name === this.chosenArray) this.onSweep(sweep);
+  }
+
   private tick(dt: number): void {
     this.navigation.update(dt, this.own);
     this.probes.update(dt);
+    this.towed.update(dt);
 
     this.sinceSweep += dt;
     if (this.sinceSweep >= SWEEP_INTERVAL_SECONDS - 1e-9) {
       this.sinceSweep = 0;
-      const sweep = this.sonar.sweep();
-      this.sweeps.unshift(sweep);
-      if (this.sweeps.length > SWEEP_HISTORY) this.sweeps.pop();
-      this.contacts.update(sweep, { x: this.navigation.x, y: this.navigation.y, headingDeg: this.own.headingDeg });
-      this.onSweep(sweep);
+      this.takeSweep("hull", this.sonar);
+      if (this.towed.state === "out") this.takeSweep("towed", this.towed);
       if (this.trainedBearing !== null) {
         const line = this.narrowband.sample(this.trainedBearing, this.trainedWidth);
         this.narrowbandLines.unshift(line);

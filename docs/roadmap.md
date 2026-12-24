@@ -146,8 +146,8 @@ Inside every milestone, items are sorted into three groups (decided 2026-12-15):
 **Gameplay updates**
 
 - Step 1 (built, v0.5.0): temperature and sound-speed probes the player launches, in limited supply, with a graph of sound speed by depth on a new Water tab.
-- Step 1 (built, v0.5.0): Mission 3, Below the Layer, a new training mission for the new tools; the towed array joins it in step 2.
-- Step 2: towed array controls.
+- Step 1 (built, v0.5.0): Mission 3, Below the Layer, a new training mission for the new tools; the towed array joined it in step 2.
+- Step 2 (built, v0.5.1): towed array controls: stream and stow, listen with the hull or the towed array, and contact trackers on either. Mission 3 now needs the array, and teaches telling left from right by turning.
 - Step 3: whales, snapping shrimp and fish to tell apart from vessels, listed in the contact database.
 - Step 4: procedurally generated maps from a seed, with fairness checks (objectives reachable, about 15-minute missions). Press a button for a new random map, as often as you like, until you find one to play.
 - Step 4: New game uses a fresh random seed, shown on screen; type in a seed to replay or share a world. Hand-built missions stay fixed as training. No save files: a seed recreates the world, not the player’s actions.
@@ -155,7 +155,7 @@ Inside every milestone, items are sorted into three groups (decided 2026-12-15):
 
 **Physics updates**
 
-- Step 2: towed array behaviour (longer range, left/right ambiguity, speed and turn limits).
+- Step 2 (built, v0.5.1): towed array behaviour: longer range, left/right ambiguity, deaf while a turn bends it, flow noise, 2 to 18 knots.
 - Step 3: sea life that makes sound, and currents that vary by place and depth. (Echoes from sea life and one steady current per map are already built.)
 - Step 3: the sea-life layer rises and sinks at its measured speed (decided 2026-12-23).
 - Step 3: rain noise at the surface. (Wind and wave noise is already built.)

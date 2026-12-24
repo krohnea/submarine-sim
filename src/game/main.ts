@@ -23,6 +23,9 @@
  *   gauge's reading (depth-gauge.ts), at the middle of the hull, as on a
  *   real boat; the autopilot is given the true depth that makes the gauge
  *   read the order.
+ *   The towed array (towed-array.ts): Stream/Stow and "Listen With" buttons
+ *   under the waterfall. The waterfall, narrowband, sound, marks and new
+ *   contacts all follow the array chosen there.
  *   5. Every screen refresh: moves the world forward by the real time that
  *      passed times the time compression, then redraws (sound and gauges
  *      about 7 times a second).
@@ -61,6 +64,8 @@ import { DebriefView } from "./debrief-view.ts";
 import type { PingBand, PingBeam, PingPower } from "../sensors/active-sonar.ts";
 import { ACOUSTICS } from "../sensors/acoustics.ts";
 import type { ProbeKind } from "../sensors/water-probe.ts";
+import { TOWED_ARRAY } from "../sensors/towed-array.ts";
+import type { ArrayName } from "../sensors/sonar-array.ts";
 import { DEMON_BINS, LOFAR_BINS, NARROWBAND } from "../sensors/narrowband.ts";
 import { echoTrace, listenScene } from "../sensors/sonar-audio-model.ts";
 import { paintCentredSlider, setCentredSlider } from "../ui/centred-slider.ts";
@@ -202,6 +207,8 @@ function startMission(definition: MissionDefinition): void {
   waterfall.cursorBearing = null;
   waterfall.sector = null;
   refreshSector();
+  refreshArray();
+  refreshWaterfallHelp();
   depthOrderOnGauge = null;
   scope.reset();
   clearPin();
@@ -425,13 +432,20 @@ byId<HTMLInputElement>("relative").addEventListener("change", (e) => {
   const relative = (e.target as HTMLInputElement).checked;
   waterfall.setRelative(relative);
   for (const el of centreControls) el.disabled = relative;
+  refreshWaterfallHelp();
+});
+/** The words under "How to Read the Waterfall", for the bearing mode and the array in use. */
+function refreshWaterfallHelp(): void {
   setText(
     "wf-help",
-    relative
-      ? "Across: relative bearing, your bow at the centre (it shifts when you turn). Down: time, newest at top. Coral strips = your baffles (deaf zone)."
-      : "Across: true bearing, with the bearing you choose below in the middle. Down: time, newest at top. Bright = loud. Coral strip = your baffles (deaf zone).",
+    (byId<HTMLInputElement>("relative").checked
+      ? "Across: relative bearing, your bow at the centre (it shifts when you turn). Down: time, newest at top. "
+      : "Across: true bearing, with the bearing you choose below in the middle. Down: time, newest at top. Bright = loud. ") +
+      (game.listeningWith === "towed"
+        ? "Towed array: every contact shows twice, on its real bearing and mirrored across the array (short bar at the top = the way it points). The dotted line is the cursor's mirror image. Turn: the real streak stays, the mirror moves. A full coral strip = the array is bent or drooping, and deaf."
+        : "Coral strip = your baffles (deaf zone)."),
   );
-});
+}
 
 // ---- time compression ---------------------------------------------------------
 
@@ -460,6 +474,13 @@ refreshTime();
 
 const telegraphButtons = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-knots]"));
 function orderSpeed(knots: number): void {
+  // The towed array would not stand it: the order is refused, and the panel says why.
+  if (game.towed.inWater && knots > TOWED_ARRAY.maxKnots) {
+    arrayNote = `${knots} kn refused: ${TOWED_ARRAY.maxKnots} kn at most with the array out`;
+    announce(arrayNote);
+    return;
+  }
+  arrayNote = "";
   game.own.orders.speedKnots = knots;
 }
 for (const b of telegraphButtons) b.addEventListener("click", () => orderSpeed(Number(b.dataset.knots)));
@@ -596,19 +617,84 @@ function markBearing(): void {
     setText("cursor-bearing", "click the waterfall first");
     return;
   }
+  // The line starts from the array that heard it (the towed array is well astern).
+  const from = game.arrayPosition();
   game.mission.addMark({
     timeSeconds: game.world.timeSeconds,
-    fromX: game.navigation.x,
-    fromY: game.navigation.y,
+    fromX: from.x,
+    fromY: from.y,
     bearingDeg: waterfall.cursorBearing + 0.5,
   });
 }
 byId("mark").addEventListener("click", markBearing);
 
-// ---- contact log: trackers, side panel, Plot tab -----------------------------------------
+// ---- towed array: stream, stow, and which array to listen with -----------------------------
 
-/** What the trackers need to know about you: where you think you are, and your heading. */
-const ownForTracker = () => ({ x: game.navigation.x, y: game.navigation.y, headingDeg: game.own.headingDeg });
+/** Why the last order was refused, shown until the next one ("" = nothing to say). */
+let arrayNote = "";
+const arrayButtons = [...document.querySelectorAll<HTMLButtonElement>("[data-array]")];
+for (const b of arrayButtons) {
+  b.addEventListener("click", () => {
+    if (!game.listenWith(b.dataset.array as ArrayName)) return;
+    refreshArray();
+    showArrayChanged();
+  });
+}
+byId("array-stream").addEventListener("click", () => {
+  const { towed } = game;
+  if (towed.state === "stowed" || towed.state === "recovering") {
+    const tooFast = game.own.orders.speedKnots > TOWED_ARRAY.maxKnots;
+    arrayNote =
+      !tooFast && towed.stream() ? "" : `make ${TOWED_ARRAY.minKnots} to ${TOWED_ARRAY.maxKnots} kn to stream it`;
+  } else {
+    const changed = game.listeningWith === "towed";
+    game.stowArray();
+    arrayNote = "";
+    if (changed) showArrayChanged();
+  }
+  refreshArray();
+});
+
+/** The waterfall, narrowband displays and help follow the newly chosen array. */
+function showArrayChanged(): void {
+  waterfall.repaint();
+  lofar.clear();
+  demon.clear();
+  refreshWaterfallHelp();
+}
+
+/** What the towed array is doing, in a few words. */
+function arrayStatus(): string {
+  const { towed } = game;
+  const out = `${Math.round(towed.paidOutMetres)} of ${towed.fullLength} m`;
+  if (towed.state === "stowed") return "stowed";
+  if (towed.state === "recovering") return `coming in, ${out} still out`;
+  if (towed.state === "streaming") return towed.canStream ? `going out, ${out}` : `waiting for speed, ${out}`;
+  if (!towed.listening) return `drooping: needs ${TOWED_ARRAY.minKnots} kn`;
+  const seconds = towed.secondsToStraighten();
+  const pointing = `pointing ${pad3(towed.shape.headingDeg)}`;
+  if (towed.bent) return `bent by your turn, straight in ${clock(seconds)}`;
+  return seconds > 0 ? `${pointing}, on your new course in ${clock(seconds)}` : `out and straight, ${pointing}`;
+}
+
+/** Update the towed array's buttons and status. */
+function refreshArray(): void {
+  const { towed } = game;
+  for (const b of arrayButtons) {
+    b.setAttribute("aria-pressed", String(b.dataset.array === game.listeningWith));
+    if (b.dataset.array === "towed") b.disabled = towed.state !== "out";
+  }
+  const stowed = towed.state === "stowed" || towed.state === "recovering";
+  setText("array-stream", stowed ? "Stream Towed Array" : "Stow Towed Array");
+  setText("array-status", arrayStatus() + (arrayNote ? ` (${arrayNote})` : ""));
+  for (const b of telegraphButtons)
+    if (Number(b.dataset.knots) > TOWED_ARRAY.maxKnots) {
+      b.disabled = towed.inWater;
+      b.title = towed.inWater ? `Stow the towed array first: ${TOWED_ARRAY.maxKnots} kn at most while it is out` : "";
+    }
+}
+
+// ---- contact log: trackers, side panel, Plot tab -----------------------------------------
 
 /** Start a new contact on a bearing (the waterfall cursor, or the trained narrowband bearing). */
 function newContact(bearingDeg: number | null, from: string): void {
@@ -616,7 +702,7 @@ function newContact(bearingDeg: number | null, from: string): void {
     setText("cursor-bearing", `${from} first`);
     return;
   }
-  const c = game.contacts.create(bearingDeg, game.world.timeSeconds, ownForTracker());
+  const c = game.contacts.create(bearingDeg, game.world.timeSeconds, game.arrayPosition(), game.listeningWith);
   pickContact(c.label);
 }
 byId("track-new").addEventListener("click", () =>
@@ -631,7 +717,8 @@ function retrackAtCursor(label: string): void {
     setText("cursor-bearing", "click the waterfall first");
     return;
   }
-  game.contacts.retrack(c, waterfall.cursorBearing + 0.5, game.world.timeSeconds, ownForTracker());
+  const { listeningWith, world } = game;
+  game.contacts.retrack(c, waterfall.cursorBearing + 0.5, world.timeSeconds, game.arrayPosition(), listeningWith);
 }
 byId("track-picked").addEventListener("click", () => {
   if (contactsView.selected) retrackAtCursor(contactsView.selected);
@@ -973,7 +1060,7 @@ function updateSound(running: boolean, refreshScene: boolean): void {
   );
   audio.setPaused(!running);
   if (!audio.enabled || !running) return;
-  if (refreshScene) audio.update(listenScene(game.world, game.own, game.sonar, bearing, beam.widthDeg));
+  if (refreshScene) audio.update(listenScene(game.world, game.own, game.array, bearing, beam.widthDeg));
   const ping = game.pings[0];
   if (ping && ping.timeSeconds > lastPingHeard) {
     lastPingHeard = ping.timeSeconds;
@@ -1239,10 +1326,10 @@ function planesText(deg: number): string {
 }
 
 function updateInstruments(): void {
-  const { own, world, sonar, navigation } = game;
+  const { own, world, navigation } = game;
   const o = own.orders;
   const noise = own.noiseSignature(world.water);
-  const budget = sonar.noiseBudget();
+  const budget = game.array.noiseBudget();
   const gauge = game.depthGauge;
   const hullDepth = gauge.hullCentreDepth();
   const keelDepth = gauge.keelDepth();
@@ -1351,6 +1438,7 @@ function updateInstruments(): void {
   if (!byId("side-contacts-view").hidden) contactsView.render();
   if (tabOpen("plot")) plotView.refresh();
   if (tabOpen("water")) refreshWater();
+  refreshArray();
 }
 
 // ---- main loop -----------------------------------------------------------------------

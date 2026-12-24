@@ -16,7 +16,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Game } from "../src/game/game.ts";
 import { MISSIONS } from "../src/game/missions.ts";
-import { BEARING_BINS } from "../src/sensors/passive-sonar.ts";
+import { BEARING_BINS } from "../src/sensors/sonar-array.ts";
 import { TransitController, WanderController, createRandom, headingDifference } from "../src/world/index.ts";
 
 test("merchant ship holds a steady course along its lane and never dives", () => {

@@ -23,7 +23,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Game } from "../src/game/game.ts";
 import { MISSIONS, type MissionDefinition } from "../src/game/missions.ts";
-import { BEARING_BINS } from "../src/sensors/passive-sonar.ts";
+import { BEARING_BINS } from "../src/sensors/sonar-array.ts";
 import { createRandom, degToRad } from "../src/world/index.ts";
 
 test("a player using only sonar and chart can find the circling sub", () => {

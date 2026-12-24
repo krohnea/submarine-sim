@@ -16,7 +16,8 @@ import { Mission } from "../src/game/mission.ts";
 import { MISSIONS } from "../src/game/missions.ts";
 import { ACOUSTICS, addDecibels, thorpAbsorptionDbPerKm } from "../src/sensors/acoustics.ts";
 import { DeadReckoning } from "../src/sensors/navigation.ts";
-import { BEARING_BINS, PassiveSonar } from "../src/sensors/passive-sonar.ts";
+import { PassiveSonar } from "../src/sensors/passive-sonar.ts";
+import { BEARING_BINS } from "../src/sensors/sonar-array.ts";
 import { CIRCLING_SUB_SCENARIO, World, bearingTo, headingDifference } from "../src/world/index.ts";
 
 /** A world with both subs placed by hand in open deep water, nothing in between. */

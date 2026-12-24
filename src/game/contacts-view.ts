@@ -138,7 +138,7 @@ export class ContactsView {
         : Math.abs(rate) < 0.05
           ? ", steady"
           : `, drawing ${rate > 0 ? "right" : "left"} ${Math.abs(rate).toFixed(1)}°/min`;
-    let text = `${pad3(last.bearingDeg)}${trend}`;
+    let text = `${pad3(last.bearingDeg)}${trend}${c.array === "towed" ? " · towed array" : ""}`;
     if (c.solution) {
       const now = this.game.world.timeSeconds;
       const own = this.game.navigation;

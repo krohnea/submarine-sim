@@ -105,7 +105,7 @@ Anything a player could notice and reason about gets modeled. Anything they coul
 
 **Measuring the water: probes (M5, built in v0.5.0).** The player can launch a small expendable probe (an XBT, or expendable bathythermograph) from a signal tube. The submarine version floats up to the surface, sends readings back along a thin wire, and measures water temperature as it sinks (to 760 m for the real one). The game turns that into a sound speed profile: a graph of sound speed by depth. It shows where the layer line is, so the player can decide to hide below it or listen across it. Two kinds: temperature (4 aboard) and sound speed (2 aboard, measured directly, to 850 m). The graph is on the Water tab. The game never marks the layer: the player reads it off the bend and places their own mark. The chart shows where each probe was launched.
 
-**Mission 3, Below the Layer (M5, built in v0.5.0).** A training mission for the new tools. The player measures the layer (about 100 m there), reports it within 15 m, then dives below it to hear a submarine that is too faint from above, and reports its position within 1 km. The towed array joins it in the next step. Hand-built and fixed, like Missions 1 and 2.
+**Mission 3, Below the Layer (M5, built in v0.5.0, towed array added in v0.5.1).** A training mission for the new tools. The player measures the layer (about 100 m there), reports it within 15 m, then dives below it and streams the towed array to hear a slow, quiet submarine, turns to tell its real bearing from the mirror image, and reports its position within 1 km. Hand-built and fixed, like Missions 1 and 2.
 
 **Cavitation works both ways.** Your own sub cavitates if it goes too fast, especially when shallow (see Own noise). Other subs do too: a sudden wash of broad hissing noise on the display means a contact is sprinting near the surface, which can be heard from far away.
 
@@ -126,7 +126,7 @@ The controls the player gets:
 | Ping width | Wide sweep or narrow beam in one direction | Narrow is stronger and harder to detect, but covers less |
 | Listening filters | Focus on a pitch band, e.g. propeller blade rate | Cuts clutter, can hide things outside the band |
 | Scanning / steering | Point the array's attention at a bearing | Better on that bearing, worse elsewhere |
-| Towed array (later) | A long listening cable behind the sub | Hears farther, but useless during sharp turns |
+| Towed array (M5, built in v0.5.1) | A long line of hydrophones behind the sub | Hears farther, but shows every contact on both sides, is deaf while a turn bends it, and limits speed to 18 knots |
 
 ### Displays
 

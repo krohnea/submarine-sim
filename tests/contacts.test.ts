@@ -119,6 +119,7 @@ function syntheticContact(turn: boolean): { contact: Contact; truth: Solution } 
     classification: "Unknown",
     classId: null,
     createdSeconds: 0,
+    array: "hull",
     tracking: true,
     lastSeenSeconds: 1200,
     bearings,

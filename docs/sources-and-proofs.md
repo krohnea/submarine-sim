@@ -2,14 +2,14 @@
 
 _Snapshot of the project's working document, published with the code. Kept in step by hand, so the working copy may be newer._
 
-The game’s sensors read a simulated ocean built on real physics. This doc holds the measured proofs, the science behind them, every source, and every test, as of v0.5.0.
+The game’s sensors read a simulated ocean built on real physics. This doc holds the measured proofs, the science behind them, every source, and every test, as of v0.5.1.
 
 | Part | What it answers |
 | --- | --- |
-| [Proofs](#proofs) | Does the game really do it? 47 numbered proofs with measured numbers and steps to check them yourself |
+| [Proofs](#proofs) | Does the game really do it? 48 numbered proofs with measured numbers and steps to check them yourself |
 | [Physics](#physics) | What is the real science, how does the game simulate it, and what is simplified? Includes features not built yet |
 | [Sources](#sources) | Where does each number come from, how well was it checked, and what was tuned for gameplay? |
-| [Tests](#tests) | What does each of the 202 automated tests check, in plain words? |
+| [Tests](#tests) | What does each of the 213 automated tests check, in plain words? |
 
 ### Find a topic
 
@@ -22,6 +22,7 @@ Proof numbers never change, so other documents can point to them.
 | Seafloor and surface bounces, reverberation | 22, 23, 26, 43 | Bending, bouncing and scattering | Hamilton 1980, Chapman & Harris 1962 |
 | Passive sonar | 1, 2, 3, 17 | Sonar systems and displays | Urick 1983 |
 | Narrowband, DEMON, Doppler | 9, 10, 11, 37, 39, 41 | Sonar systems and displays | Hashmi & Raza 2023, Lampert 2010, Fernandes et al. 2022, Smith 2011, Zhang, Wang & Du 2025, Vishnu & Chitre 2017 |
+| Towed array | 48 | Sonar systems and displays | Barbagelata et al. 2008, Felisberto & Jesus 1996, Beerens & van IJsselmuide, Orfanidis |
 | Active sonar | 4, 5, 26 | Sonar systems and displays | Urick 1983 |
 | Fathometer | 6, 32 | Sonar systems and displays | Furuno manual, IHO C-13 |
 | Sound you hear | 12 | Listening by ear | Built from the same data as the displays |
@@ -92,6 +93,8 @@ Yes. Every sensor in the game takes its readings from the hidden simulated ocean
 **Update, 23 Dec 2026 (v0.4.17, Manual only):** all **190 of 190** automated tests pass: 1 new (test 68) and 1 removed (the automatic source link check; sources are now checked by hand). Later tests renumbered. The Manual's Sources tab now gives each source a one-line status; the detailed checking notes stay here, in the Sources part under Checking notes (proof 46). A few source entries were reworded to drop project-internal references. Game behaviour unchanged.
 
 **Update, 23 Dec 2026 (v0.5.0, water probes and Mission 3):** all **202 of 202** automated tests pass, 12 of them new (tests 169 to 180; later tests renumbered). The player can launch probes that measure the water, and a new training mission teaches finding the layer and listening below it. Missions 1 and 2 behave exactly as before (proof 47).
+
+**Update, 24 Dec 2026 (v0.5.1, towed array):** all **213 of 213** automated tests pass: 13 new for the towed array, and 2 of Mission 3's older tests replaced by them. The player can stream a long array behind the sub that hears farther but can't tell left from right, and Mission 3 now teaches it. Missions 1 and 2 behave exactly as before (proof 48).
 
 ### How the game is built
 
@@ -957,7 +960,7 @@ Each source in the Manual's **Sources** tab ends with one plain line: **Status:*
 
 The **Water** tab (key 8) launches two kinds of probe. A float takes the probe up to the surface; then it sinks and draws the water on a graph, about 2 minutes to 760 m. The probe reads the hidden water where and when it was launched and adds its own small error, inside the limits the maker gives: 0.1 °C, 0.25 m/s and 2% of depth. The game never marks the layer; the player reads it off the bend. A solid line was measured; a dashed line was calculated (a temperature probe’s sound speed).
 
-**The probe follows the real water** (measured 23 Dec 2026, tests 170 to 173): over five different probes every temperature reading stays inside those limits at every depth; the layer read off the graph is within 5 m of the true layer in the west, in the east (more than 10 m deeper there) and 4 hours later.
+**The probe follows the real water** (measured 23 Dec 2026, tests 183 to 186): over five different probes every temperature reading stays inside those limits at every depth; the layer read off the graph is within 5 m of the true layer in the west, in the east (more than 10 m deeper there) and 4 hours later.
 
 **Mission 3 teaches what it says.** The submarine's sound compared with what the sonar needs (0 dB is just visible), from the starting place, averaged over 10 minutes:
 
@@ -966,7 +969,7 @@ The **Water** tab (key 8) launches two kinds of probe. A float takes the probe u
 | 50 m, above the layer (100 m) | -2.9 dB: too faint |
 | 250 m, below the layer | +8.6 dB: clear |
 
-Nothing in the physics or the sonar was changed to get this: it comes from where the submarine is and how fast it goes. A scripted player using only the probe, the waterfall and the chart wins the mission (test 178).
+Nothing in the physics or the sonar was changed to get this: it comes from where the submarine is and how fast it goes. A scripted player using only the probe, the waterfall and the chart wins the mission (this test was replaced by test 166 in v0.5.1).
 
 **Missions 1 and 2 are unchanged.** The same scripted 40 minutes of each, with the same random noise, gives exactly the same waterfall, ping echoes and ship positions before and after. The Mission 2 briefing no longer says how deep the layer is; the player measures it.
 
@@ -979,6 +982,53 @@ Nothing in the physics or the sonar was changed to get this: it comes from where
 **Our guesses, marked ? in the Manual:** the float rises at 3 m/s, and the sound-speed probe falls like the temperature probe. No published figure was found for either. Left out: the sound the launch makes, and wires that break early.
 
 **Check it yourself:** in the suite, open **Water probes**. The teal line is the probe, the white dashes are the true water. Change East, or Mission time to 240 minutes, and the true layer moves; the probe follows. **Launch Another** gives a probe with different small errors.
+
+**Not checked by me:** Firefox (only Chromium is available here).
+
+#### 48. The towed array (v0.5.1)
+
+A 156 m line of hydrophones on a 500 m cable that the player streams behind the sub. It is worked out from its shape and place in the simulated sea, not given a bonus.
+
+**It hears more, for two reasons** (measured 24 Dec 2026, Mission 3's sea, 250 m deep, dB). It is about ten times longer than the hull array's effective length, which is worth 9.9 dB. And your own noise reaches it from far away:
+
+| Speed | Sea noise | Your noise at the hull array | Your noise at the towed array | Towed array's lead |
+| --- | --- | --- | --- | --- |
+| 4 kn | 95.8 | 74.2 | 76.8 | +9.8 dB |
+| 8 kn | 95.8 | 92.2 | 84.9 | +11.1 dB |
+| 12 kn | 95.8 | 102.8 | 93.0 | +15.8 dB |
+| 18 kn | 95.8 | 113.4 | 104.9 | +17.9 dB |
+
+At 4 knots the towed array's own noise is a little higher than the hull's: that is water flowing past it. Both are far below the sea's noise, so it costs nothing there.
+
+**A turn bends it, minutes later.** After ordering a 90° turn:
+
+| Speed | Sub on its new course after | Array bent (loses over 6 dB) | Worst loss, straight out to the side |
+| --- | --- | --- | --- |
+| 4 kn | 1 min 44 s | from 4 min 22 s to 6 min 44 s | 19.8 dB |
+| 8 kn | 54 s | from 2 min 14 s to 3 min 24 s | 19.7 dB |
+| 12 kn | 54 s | from 1 min 32 s to 2 min 34 s | 19.2 dB |
+
+**Left or right.** Every contact shows on its real bearing and mirrored across the array. After a turn the real one is still within 2° of the true bearing and the mirror image has moved by twice the turn (test 159). The sound and the narrowband displays hear both alike (test 160).
+
+**Mission 3 needs it.** The submarine moved from about 7 km to 11 km away and slowed from 5 to 4 knots. Its sound compared with what each array needs (0 dB is just visible), averaged over 10 minutes at 4 knots:
+
+| Your depth | Hull array | Towed array |
+| --- | --- | --- |
+| 50 m, above the layer | -11.3 dB | -2.8 dB |
+| 230 m, below the layer | -0.6 dB: barely there | +8.4 dB: clear |
+
+No sound rule or sonar number was changed for this. A scripted player using only the probe, the towed array and the chart wins (test 166). With six different sets of random noise its report was 269 to 525 m out, in 46 minutes of mission time. **History:** proof 47's Mission 3 table describes v0.5.0, before the submarine moved.
+
+**Missions 1 and 2 are unchanged.** The same scripted 20 minutes of each, with the same random noise, gives exactly the same waterfall, narrowband lines, soundings and ping echoes before and after:
+
+| Fingerprint of everything heard | Before (v0.5.0) | After (v0.5.1) |
+| --- | --- | --- |
+| Mission 1 | d361733cef4b714e | d361733cef4b714e |
+| Mission 2 | a3bcbf8186945584 | a3bcbf8186945584 |
+
+**Our guesses, marked ? in the Manual:** the cable's length, the winch's speed (2 m/s) and the 2-knot limit. **Simplified:** the array follows your track exactly and rides at the depth you had there; its hydrophones are taken to be close enough together at every pitch; its gain is worked out from the hull array's 5° beam at mid-band, and the hull array keeps that gain at low pitches too.
+
+**Check it yourself:** in the suite, open **Towed array** and press **Play**. The bend travels down the cable, the teal line drops while it passes, and only the amber mirror line ends up somewhere new.
 
 **Not checked by me:** Firefox (only Chromium is available here).
 
@@ -1073,7 +1123,7 @@ Terms: "waterfall" means the broadband bearing-time display; "narrowband display
 | Narrowband display (LOFAR) | Locks on one bearing and shows pitch across, time down. Machinery tones appear as steady lines that identify subs, ships and sea life. Core display for most missions. A few tones per vessel type. | [LOFAR](https://en.wikipedia.org/wiki/Low_Frequency_Analyzer_and_Recorder) |
 | DEMON processing | Pulls out the propeller's beat to show shaft count, shaft rate and blade rate. A class database turns that into an estimated speed, with error. | [LOFAR and DEMON](https://yaoqs.github.io/20240410/lofar-and-demon-analysis-technical-description) |
 | Contact database | Reference book of fictional vessel classes and their sound signatures. | General knowledge |
-| Towed array | A long cable behind the sub. Hears farther and away from own-ship noise, can hang below the layer, can't tell left from right until you turn, and limits speed and turning. | [Towed array](https://en.wikipedia.org/wiki/Towed_array_sonar), [JHU APL](https://secwww.jhuapl.edu/techdigest/Content/techdigest/pdf/V16-N03/16-03-Allensworth.pdf) |
+| Towed array | **Built in v0.5.1 (proof 48).** A long line of hydrophones behind the sub. Hears farther and away from own-ship noise, can hang below the layer, can't tell left from right until you turn, goes deaf while a turn bends it, and limits speed to 18 knots. | [Barbagelata et al. 2008](https://tos.org/oceanography/assets/docs/21-2_barbagelata.pdf), [Felisberto & Jesus 1996](https://www.siplab.fct.ualg.pt/pubs/pfelis1.96.pdf), [Towed array](https://en.wikipedia.org/wiki/Towed_array_sonar), [JHU APL](https://secwww.jhuapl.edu/techdigest/Content/techdigest/pdf/V16-N03/16-03-Allensworth.pdf) |
 | Submarine-launched temperature probe (SSXBT) | Launched from a signal tube, floats up, then profiles temperature from the surface to 760 m over a thin wire. Built in v0.5.0: the game turns it into a sound speed graph, with salinity assumed (35 ppt). Falls by the published formula, depth = 6.691 t − 0.00225 t² (Hanawa et al. 1994). Limited supply (4 aboard). | [Lockheed Martin SSXBT](https://www.lockheedmartin.com/content/dam/lockheed-martin/rms/documents/oceanographic-instrumentation/20050053_SSXBT_Aug2013.pdf), [NOAA](https://oceanexplorer.noaa.gov/technology/xbts/xbts.html) |
 | Sound velocity probe (SSXSV) | Same launch, measures sound speed directly to 850 m. Built in v0.5.0, 2 aboard. | [Lockheed Martin SSXBT](https://www.lockheedmartin.com/content/dam/lockheed-martin/rms/documents/oceanographic-instrumentation/20050053_SSXBT_Aug2013.pdf) |
 
@@ -1304,7 +1354,7 @@ Two of the ten findings are done. The rest of this part is the audit as written 
 | New: LOFAR added an unsourced 10 dB to a ship’s hiss and tones | Done in v0.4.8: tones gain 3 dB from the half-hertz slices (Smith 2011), hiss gains nothing (proof 39) |
 | New: DEMON’s 10 dB gain had no source | Done in v0.4.9: a formula worked out from Zhang, Wang and Du (2025) and Vishnu and Chitre (2017) replaced it (proof 41) |
 
-The game’s shared source list (`src/sources/sources.ts`, 59 entries) was built from this audit and merged on 22 Dec 2026 (PR 11). It is the master list: every source below has an entry there.
+The game’s shared source list (`src/sources/sources.ts`, 67 entries as of v0.5.1) was built from this audit and merged on 22 Dec 2026 (PR 11). It is the master list: every source below has an entry there.
 
 ### Read-through (v0.4.10, 22 Dec 2026)
 
@@ -1334,12 +1384,14 @@ Chapman-Harris units (per square metre or per square yard, about 0.8 dB) are sti
 **Link fixes:** Duncan 2009 pointed to another paper’s record. Porter & Bucker 1987 linked to the 2019 paper. Hashmi & Raza now have their full title and initials.
 
 
-### Checking notes (v0.4.17)
+### Checking notes (v0.4.17, extended in v0.5.1)
 
 The game's Manual shows only a one-line status for each source. The full note on how each source was checked is kept here, copied from the shared source list (`src/sources/sources.ts`, field `checked`) on 23 Dec 2026. The verdicts mean: Verified, the source says what the game uses; Weak, second-hand or unattributed, to be replaced; Not opened, not yet checked against the source itself.
 
 | Source (id) | Verdict | Checking note |
 | --- | --- | --- |
+| barbagelata-2008 | Verified | 2026-12-24: opened; beam-width rule (Box 3), left/right ambiguity, straightness and cable length read in the paper |
+| beerens-tno | Verified | 2026-12-24: opened; the per-knot rise, the comparison with sea states and the slope read in the paper. It gives no publication year; its sea trials were in 1997 |
 | bellhop-manual-2019 | Verified | 2026-12-22: Munk table compared (1,500.12 m/s at 1,400 m; 1,551.91 at 5,000 m) |
 | cfr-46-58-25-10 | Verified | 2026-12-22: re-read: 35° on one side to 30° on the other in 28 s or less, at deepest draft and full ahead service speed |
 | chapman-harris-1962 | Weak | 2026-12-22: original not open; citation confirmed in Ainslie, Harrison & Burns 1994 (the link). |
@@ -1349,9 +1401,11 @@ The game's Manual shows only a one-line status for each source. The full note on
 | dosits-scattering-layers | Verified | 2026-12-22: re-read; the page gives no echo strength or thickness |
 | dosits-speed-tutorial | Verified | 2026-12-18: all five values match the Manual |
 | duncan-2009 | Verified | 2026-12-22: full paper read (open copy on SciSpace); Table 1 matches. The earlier link pointed to a different 2012 record. |
+| felisberto-jesus-1996 | Verified | 2026-12-24: opened; array length, delayed course and loss of output in turns read in the paper |
 | fernandes-2022 | Verified | 2026-12-22: paper read: the LOFAR picture is made with a Hanning window, short-time FFT and two-pass split-window (TPSW) normalization, on Brazilian Navy recordings |
 | fofonoff-millard-1983 | Verified | 2026-12-18, against the NODC page |
 | francois-garrison-1982 | Verified | 2026-12-22: Table IV read and compared |
+| general-dynamics-towed | Verified | 2026-12-24: opened; 18 knots maximum operating speed read on the sheet |
 | hamilton-1980 | Verified | 2026-12-18, Table I compared |
 | hanawa-1994 | Verified | 2026-12-23: opened; formula and its mean error (about 1 m over 0-800 m) read in the report |
 | hashmi-raza-2023 | Verified | 2026-12-22: full paper read (open copy at UCL Discovery): shaft rpm = fm × 60, blade count = fh / fm |
@@ -1379,6 +1433,7 @@ The game's Manual shows only a one-line status for each source. The full note on
 | nrc-2003 | Verified | 2026-12-18, table values match |
 | nunez-2018 | Verified | 2026-12-22: paper opened (PMC6070163) |
 | okabe-ito-2008 | Verified | 2026-12-22: page opened; the colour set is in its Fig. 16 (an image), so the RGB values come from wong-2011 |
+| orfanidis-ewa | Verified | 2026-12-24: opened; both beam-width rules read in the chapter |
 | pamguard-spectrogram | Verified | 2026-12-22: Scales tab sets the min and max amplitude of the colour scale |
 | porter-2019 | Verified | 2026-12-22: equations compared with rays.ts |
 | porter-bucker-1987 | Verified | Paper not opened (no open copy). The same beam equations are in Porter 2019 (porter-2019), which cites it. The earlier link was to that 2019 paper. |
@@ -1482,6 +1537,86 @@ The before-and-after table of these measurements is in proof 36, in the Proofs p
 | Changes made for gameplay | None. Coefficients and gravity term match; check value 9,712.653 m at 10,000 dbar, 30° latitude. Gauge set for 45° latitude (game choice). |
 | Where in the code | src/sensors/depth-gauge.ts |
 | Checked | 2026-12-18, against the NODC page |
+| Verdict | Verified |
+
+#### Barbagelata, Guerrini & Troiano (2008): towed arrays
+
+| Field | Entry |
+| --- | --- |
+| Title | Thirty Years of Towed Arrays at NURC |
+| Author(s) | Barbagelata, A., Guerrini, P., Troiano, L. |
+| Year | 2008 |
+| Type | paper |
+| Published in | Oceanography 21(2):24-33 |
+| DOI / link | [tos.org](https://tos.org/oceanography/assets/docs/21-2_barbagelata.pdf) |
+| How the game uses it | Towed array: beam width = 51 x wavelength / length (degrees); every contact also shows mirrored left to right; useful only while straight; a longer cable leaves less of the ship's own noise at the array, by spherical spreading. |
+| Changes made for gameplay | Cable 500 m in the game, 1,000 m on the paper's example. Shorter means the bend after a turn passes sooner. |
+| Where in the code | src/sensors/towed-array.ts (HULL_EQUIVALENT_METRES, towedBeamWidthDeg, bearingsHeard, noiseBudget) |
+| Checked | 2026-12-24: opened; beam-width rule (Box 3), left/right ambiguity, straightness and cable length read in the paper |
+| Verdict | Verified |
+
+#### Beerens & van IJsselmuide (TNO): flow noise on a towed array
+
+| Field | Entry |
+| --- | --- |
+| Title | Nature and causes of flow-induced noise on a sonar with a towed triplet array receiver |
+| Author(s) | Beerens, S. P., van IJsselmuide, S. P. |
+| Year | not stated |
+| Type | conference paper |
+| Published in | TNO Physics and Electronics Laboratory, The Hague |
+| DOI / link | [publications.tno.nl](https://publications.tno.nl/publication/34618804/h6uUI9/pub445003.pdf) |
+| How the game uses it | Noise of water flowing past the towed array: about 2 dB more per knot, a little above sea state 1 at 15 knots, falling 30 dB for each tenfold rise in pitch above 200-300 Hz. |
+| Changes made for gameplay | "A little above" is taken as 1 dB, at 2,070 Hz (the paper's array is designed for that pitch). The same slope is used at every speed. |
+| Where in the code | src/sensors/towed-array.ts (TOWED_ARRAY.flow, flowNoisePerHzDb) |
+| Checked | 2026-12-24: opened; the per-knot rise, the comparison with sea states and the slope read in the paper. It gives no publication year; its sea trials were in 1997 |
+| Verdict | Verified |
+
+#### Felisberto & Jesus (1996): towed arrays in turns
+
+| Field | Entry |
+| --- | --- |
+| Title | Beamforming of deformed towed array |
+| Author(s) | Felisberto, P., Jesus, S. M. |
+| Year | 1996 |
+| Type | paper |
+| Published in | IEE Proceedings - Radar, Sonar and Navigation 143(3):210-215 |
+| DOI / link | [www.siplab.fct.ualg.pt](https://www.siplab.fct.ualg.pt/pubs/pfelis1.96.pdf) |
+| How the game uses it | The towed array's length (156 m); that it follows the ship's course with a delay; and that its output falls sharply while a turn bends it. |
+| Changes made for gameplay | The game's array follows the sub's track exactly; the way a real cable cuts corners is left out. |
+| Where in the code | src/sensors/towed-array.ts (TOWED_ARRAY.arrayMetres, shape, bendLossDb) |
+| Checked | 2026-12-24: opened; array length, delayed course and loss of output in turns read in the paper |
+| Verdict | Verified |
+
+#### General Dynamics UK: towed array speed limit
+
+| Field | Entry |
+| --- | --- |
+| Title | Towed Array Sonar (data sheet) |
+| Author(s) | General Dynamics UK |
+| Year | not stated |
+| Type | maker's data |
+| Published in | General Dynamics UK |
+| DOI / link | [generaldynamics.uk.com](https://generaldynamics.uk.com/wp-content/uploads/2025/08/Towed-Array-Sonar_072723.pdf) |
+| How the game uses it | Fastest speed with the towed array out: 18 knots. |
+| Changes made for gameplay | None. |
+| Where in the code | src/sensors/towed-array.ts (TOWED_ARRAY.maxKnots) |
+| Checked | 2026-12-24: opened; 18 knots maximum operating speed read on the sheet |
+| Verdict | Verified |
+
+#### Orfanidis: beam width of a line array
+
+| Field | Entry |
+| --- | --- |
+| Title | Electromagnetic Waves and Antennas, chapter 23: Array Design Methods |
+| Author(s) | Orfanidis, S. J. |
+| Year | not stated |
+| Type | online textbook |
+| Published in | Rutgers University |
+| DOI / link | [www.ece.rutgers.edu](https://www.ece.rutgers.edu/%7eorfanidi/ewa/ch23.pdf) |
+| How the game uses it | How a line array's beam widens when it looks away from straight out to the side: width divided by the sine of the angle, up to a widest value at the ends. |
+| Changes made for gameplay | Written for radio aerials; the geometry is the same for sound. |
+| Where in the code | src/sensors/towed-array.ts (towedBeamWidthDeg) |
+| Checked | 2026-12-24: opened; both beam-width rules read in the chapter |
 | Verdict | Verified |
 
 #### Hanawa et al. (1994): how fast a probe falls
@@ -2314,7 +2449,7 @@ Every link in the source tables was opened on 18 Dec 2026 unless its row says �
 
 ### Automated tests: what each one checks
 
-The game has **202 automated tests in 29 files**, and on 23 Dec 2026 (version 0.5.0) all 202 passed. They run with `npm test`, and the website only updates when every one passes. Numbers match the suite’s Tests tab; test names are as written in the code.
+The game has **213 automated tests in 30 files**, and on 24 Dec 2026 (version 0.5.1) all 213 passed. They run with `npm test`, and the website only updates when every one passes. Numbers match the suite’s Tests tab; test names are as written in the code.
 
 #### active-sonar (Mission 1 map)
 
@@ -2584,81 +2719,97 @@ The game has **202 automated tests in 29 files**, and on 23 Dec 2026 (version 0.
 | 152 | dark chart: the known low-contrast shallow-water cases are unchanged (none added) | No new hard-to-see dark chart colours creep in. |
 | 153 | every visit starts dark, and nothing reads the computer’s dark/light setting | The game always opens dark and never looks at your computer’s setting. |
 
+#### towed-array (the towed array and Mission 3, v0.5.1)
+
+| # | Test | What it checks, in plain words |
+| --- | --- | --- |
+| 154 | streaming takes the cable's length over the winch speed, and reeling in puts it away | It takes about 5 and a half minutes either way, and reeling in stops its trackers (proof 48). |
+| 155 | the array can't be streamed too slow or too fast, and droops deaf when you stop | The speed limits are real, and a drooping array hears next to nothing. |
+| 156 | with the array aboard, everything you hear is exactly as without one | Leaving the array aboard changes nothing you hear. |
+| 157 | the array lies along the track you made, behind you, at the depth you had there | It isn't dragged along stiffly: it goes where you went, as deep as you were. |
+| 158 | a turn reaches the array minutes later, bends it deaf, then leaves it straight on the new course | The bend travels down the cable, deafens the array, and passes. |
+| 159 | every contact shows on both sides of the array, and only the real one stays put when you turn | The mirror image is real behaviour, and turning really does tell you which side is true. |
+| 160 | the sound and narrowband hear a contact just as well on its mirror bearing | All three ways of listening agree about the mirror image. |
+| 161 | beam width and gain follow the published rules for a line of hydrophones | The array's sharpness and gain come from its length, by published rules. |
+| 162 | flow noise rises 2 dB per knot and sits just above sea state 1 at 15 knots | Water noise on the array matches the published sea trials. |
+| 163 | the array hears past your own noise: at 12 knots it gains far more over the hull array than at 4 | The faster you go, the more it helps to have the hydrophones far from your own noise. |
+| 164 | bearings from the towed array are kept from where the array is, not the sub | Bearing lines and trackers start from the array, several hundred metres behind you. |
+| 165 | Mission 3: hearing the submarine clearly takes both the layer and the towed array | The training mission really needs both tools it teaches. |
+| 166 | a player using only the probe, the towed array and the chart can win Mission 3 | A robot player wins Mission 3 using only what the player sees. |
+
 #### traffic (civilian ships)
 
 | # | Test | What it checks, in plain words |
 | --- | --- | --- |
-| 154 | merchant ship holds a steady course along its lane and never dives | The merchant behaves like a ship in a shipping lane. |
-| 155 | merchant ship turns back at the end of the lane | It reverses at the lane’s end instead of leaving the map. |
-| 156 | fishing boats stay near their patch and change course | Fishing boats wander their fishing ground, as real ones do. |
-| 157 | ship noise matches the published levels used in hulls.ts | Each ship’s loudness matches the published measurements for its class (within 2.5 dB, since ships now vary). |
-| 158 | the merchant ship shows on the waterfall at its true bearing | Civilian ships are heard where they really are (proof 13). |
+| 167 | merchant ship holds a steady course along its lane and never dives | The merchant behaves like a ship in a shipping lane. |
+| 168 | merchant ship turns back at the end of the lane | It reverses at the lane’s end instead of leaving the map. |
+| 169 | fishing boats stay near their patch and change course | Fishing boats wander their fishing ground, as real ones do. |
+| 170 | ship noise matches the published levels used in hulls.ts | Each ship’s loudness matches the published measurements for its class (within 2.5 dB, since ships now vary). |
+| 171 | the merchant ship shows on the waterfall at its true bearing | Civilian ships are heard where they really are (proof 13). |
 
 #### treasure-hunt (Mission 1)
 
 | # | Test | What it checks, in plain words |
 | --- | --- | --- |
-| 159 | a player using only pings and the chart can find the wreck (seed 1) | A robot player wins Mission 1 using only what the player sees. |
-| 160 | a player using only pings and the chart can find the wreck (seed 7) | The same, with different random sonar noise, so a win isn’t luck. |
-| 161 | a player using only pings and the chart can find the wreck (seed 42) | The same, with a third set of random noise. |
+| 172 | a player using only pings and the chart can find the wreck (seed 1) | A robot player wins Mission 1 using only what the player sees. |
+| 173 | a player using only pings and the chart can find the wreck (seed 7) | The same, with different random sonar noise, so a win isn’t luck. |
+| 174 | a player using only pings and the chart can find the wreck (seed 42) | The same, with a third set of random noise. |
 
 #### vessel-classes (vessel classes, milestone 4)
 
 | # | Test | What it checks, in plain words |
 | --- | --- | --- |
-| 162 | every ship’s values sit inside its class ranges, for several seeds | Every ship’s own values (loudness, shaft speed, hums) stay inside its class’s published ranges (proof 27). |
-| 163 | the same seed gives the same ships; a different seed gives different ones | Ships vary from mission to mission seed, but the same seed always rebuilds the same ships. |
-| 164 | the twin-shaft ferry turns two shafts at slightly different, constant rates | The ferry’s two controllable-pitch propellers turn at a steady speed, 1 to 2 % apart. |
-| 165 | DEMON shows the ferry’s two shaft lines a little apart | A twin-shaft ship shows two sets of propeller lines on DEMON. |
-| 166 | the quiet state silences the enemy’s pump and lowers its machinery floor | Going quiet switches off the pump hum and lowers the machinery noise by 6 dB, leaving the generator (proof 28). |
-| 167 | every class cites at least one source from the shared list | Every vessel class names its sources from the shared source list, which the Database shows as numbers. |
-| 168 | the contact database lists every class with its LOFAR lines | The in-game Database lists every class, what to expect on LOFAR and DEMON, and has no clickable links. |
+| 175 | every ship’s values sit inside its class ranges, for several seeds | Every ship’s own values (loudness, shaft speed, hums) stay inside its class’s published ranges (proof 27). |
+| 176 | the same seed gives the same ships; a different seed gives different ones | Ships vary from mission to mission seed, but the same seed always rebuilds the same ships. |
+| 177 | the twin-shaft ferry turns two shafts at slightly different, constant rates | The ferry’s two controllable-pitch propellers turn at a steady speed, 1 to 2 % apart. |
+| 178 | DEMON shows the ferry’s two shaft lines a little apart | A twin-shaft ship shows two sets of propeller lines on DEMON. |
+| 179 | the quiet state silences the enemy’s pump and lowers its machinery floor | Going quiet switches off the pump hum and lowers the machinery noise by 6 dB, leaving the generator (proof 28). |
+| 180 | every class cites at least one source from the shared list | Every vessel class names its sources from the shared source list, which the Database shows as numbers. |
+| 181 | the contact database lists every class with its LOFAR lines | The in-game Database lists every class, what to expect on LOFAR and DEMON, and has no clickable links. |
 
-#### water-probe (water probes and Mission 3, v0.5.0)
+#### water-probe (water probes and Mission 3's layer report, v0.5.0)
 
 | # | Test | What it checks, in plain words |
 | --- | --- | --- |
-| 169 | a probe falls by the published formula: 760 m in about two minutes | A probe sinks as fast as real ones do (proof 47). |
-| 170 | the temperature probe reports the true water, within the errors real probes have | Five different probes: every reading is the hidden water, wrong by no more than a real probe is. |
-| 171 | the sound-speed probe measures sound speed directly and gives no temperature | The second kind of probe reads the speed of sound itself. |
-| 172 | a probe stops at the seafloor, or at the end of its wire in deep water | It can’t measure below the bottom, or deeper than 760 m or 850 m. |
-| 173 | the layer read off a probe follows the real layer from place to place and hour to hour | Measure somewhere else, or later, and the graph changes with the real water. |
-| 174 | one probe in the water at a time, and the stock comes from the map and runs out | Probes are limited, and each map decides how many you carry. |
-| 175 | a probe's chart mark is where you thought you were, not where you were | The chart doesn’t give away your true position. |
-| 176 | Mission 3: the submarine is too faint above the layer and clear below it | The training mission really teaches what it says. |
-| 177 | Mission 3 ends only when both the layer and the submarine are found, in either order | Both jobs must be done; the order is up to you. |
-| 178 | a player using only the probe, the sonar and the chart can win Mission 3 | A robot player wins Mission 3 using only what the player sees. |
-| 179 | the graph's scales use round steps | The graph’s numbers are easy to read. |
-| 180 | the graph says which lines were measured and which were calculated | A temperature probe’s sound speed is worked out, not measured, and the graph shows that with a dashed line. |
+| 182 | a probe falls by the published formula: 760 m in about two minutes | A probe sinks as fast as real ones do (proof 47). |
+| 183 | the temperature probe reports the true water, within the errors real probes have | Five different probes: every reading is the hidden water, wrong by no more than a real probe is. |
+| 184 | the sound-speed probe measures sound speed directly and gives no temperature | The second kind of probe reads the speed of sound itself. |
+| 185 | a probe stops at the seafloor, or at the end of its wire in deep water | It can’t measure below the bottom, or deeper than 760 m or 850 m. |
+| 186 | the layer read off a probe follows the real layer from place to place and hour to hour | Measure somewhere else, or later, and the graph changes with the real water. |
+| 187 | one probe in the water at a time, and the stock comes from the map and runs out | Probes are limited, and each map decides how many you carry. |
+| 188 | a probe's chart mark is where you thought you were, not where you were | The chart doesn’t give away your true position. |
+| 189 | Mission 3 ends only when both the layer and the submarine are found, in either order | Both jobs must be done; the order is up to you. |
+| 190 | the graph's scales use round steps | The graph’s numbers are easy to read. |
+| 191 | the graph says which lines were measured and which were calculated | A temperature probe’s sound speed is worked out, not measured, and the graph shows that with a dashed line. |
 
 #### world (the hidden ocean)
 
 | # | Test | What it checks, in plain words |
 | --- | --- | --- |
-| 181 | sound speed matches Mackenzie’s published check value | Sound speed from temperature, saltiness and depth matches Mackenzie (1981). |
-| 182 | water pressure grows about 1 bar per 10 m of depth | Pressure rises with depth as in real seawater. |
-| 183 | water has a mixed layer, a thermocline, and sound speed peaks at the layer | The water column has the real layered shape. |
-| 184 | the same seed always builds the same seafloor | A map can be rebuilt exactly. |
-| 185 | a different seed changes the small bumps but keeps the big features | Random detail varies; the ridge, seamount and canyon stay put. |
-| 186 | seafloor features are where the scenario puts them | The map matches its description. |
-| 187 | a ridge or seamount blocks a straight line; open water does not | Line-of-sight through the seafloor works. |
-| 188 | the enemy sub keeps driving its circle for two hours | The enemy stays on its circle for a whole mission. |
-| 189 | a sub turns, changes depth and speed toward its orders at realistic rates | Subs can’t turn, dive or speed up instantly. |
-| 190 | a fixed rudder turns the sub at a rate set by rudder angle and speed | More rudder or more speed turns faster. |
-| 191 | left and right rudder turn equally fast | Turning is symmetrical. |
-| 192 | diving planes change depth both ways at a rate set by angle and speed | Planes work like the rudder, up and down. |
-| 193 | the rudder and planes swing to their orders at 2.5° per second, not instantly | The control surfaces take time to move. |
-| 194 | on autopilot the rudder and planes also lag, and a 90° turn still ends without overshoot | The autopilot steers smoothly with real lag. |
-| 195 | holding a steady course, the autopilot leaves the rudder still (no hunting) | No needless rudder swinging on a steady course. |
-| 196 | the current pushes a stopped sub along | Currents move everything in the water. |
-| 197 | driving into the seamount runs aground and logs it | The seafloor is solid. |
-| 198 | going faster is louder, and deep water delays cavitation | Speed makes noise, and depth pressure delays propeller cavitation, as on real subs. |
-| 199 | sound path reports bearing, range, layer and travel time | The sensors get complete sound-path answers. |
-| 200 | simulation runs identically regardless of how time is chopped up | Running at 1× or 300× gives the same result. |
-| 201 | a snapshot is plain data that survives a trip through JSON | The world can be saved and restored exactly (for replays later). |
+| 192 | sound speed matches Mackenzie’s published check value | Sound speed from temperature, saltiness and depth matches Mackenzie (1981). |
+| 193 | water pressure grows about 1 bar per 10 m of depth | Pressure rises with depth as in real seawater. |
+| 194 | water has a mixed layer, a thermocline, and sound speed peaks at the layer | The water column has the real layered shape. |
+| 195 | the same seed always builds the same seafloor | A map can be rebuilt exactly. |
+| 196 | a different seed changes the small bumps but keeps the big features | Random detail varies; the ridge, seamount and canyon stay put. |
+| 197 | seafloor features are where the scenario puts them | The map matches its description. |
+| 198 | a ridge or seamount blocks a straight line; open water does not | Line-of-sight through the seafloor works. |
+| 199 | the enemy sub keeps driving its circle for two hours | The enemy stays on its circle for a whole mission. |
+| 200 | a sub turns, changes depth and speed toward its orders at realistic rates | Subs can’t turn, dive or speed up instantly. |
+| 201 | a fixed rudder turns the sub at a rate set by rudder angle and speed | More rudder or more speed turns faster. |
+| 202 | left and right rudder turn equally fast | Turning is symmetrical. |
+| 203 | diving planes change depth both ways at a rate set by angle and speed | Planes work like the rudder, up and down. |
+| 204 | the rudder and planes swing to their orders at 2.5° per second, not instantly | The control surfaces take time to move. |
+| 205 | on autopilot the rudder and planes also lag, and a 90° turn still ends without overshoot | The autopilot steers smoothly with real lag. |
+| 206 | holding a steady course, the autopilot leaves the rudder still (no hunting) | No needless rudder swinging on a steady course. |
+| 207 | the current pushes a stopped sub along | Currents move everything in the water. |
+| 208 | driving into the seamount runs aground and logs it | The seafloor is solid. |
+| 209 | going faster is louder, and deep water delays cavitation | Speed makes noise, and depth pressure delays propeller cavitation, as on real subs. |
+| 210 | sound path reports bearing, range, layer and travel time | The sensors get complete sound-path answers. |
+| 211 | simulation runs identically regardless of how time is chopped up | Running at 1× or 300× gives the same result. |
+| 212 | a snapshot is plain data that survives a trip through JSON | The world can be saved and restored exactly (for replays later). |
 
 #### writes-nothing (privacy)
 
 | # | Test | What it checks, in plain words |
 | --- | --- | --- |
-| 202 | no page stores or exports anything (no browser storage, cookies, downloads or clipboard) | No page in the game or the suite stores anything on your computer or offers a save or export. |
+| 213 | no page stores or exports anything (no browser storage, cookies, downloads or clipboard) | No page in the game or the suite stores anything on your computer or offers a save or export. |

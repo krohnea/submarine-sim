@@ -49,7 +49,7 @@
 import { degToRad, headingDifference, type Vessel, type World } from "../world/index.ts";
 import { ACTIVE_SONAR, type PingResult } from "./active-sonar.ts";
 import { ACOUSTICS, thorpAbsorptionDbPerKm } from "./acoustics.ts";
-import type { PassiveSonar } from "./passive-sonar.ts";
+import { pointingLossDb, type SonarArray } from "./sonar-array.ts";
 
 /**
  * The listening model's settings. Not frozen: the audio test bench
@@ -189,13 +189,13 @@ export function beamLossDb(
 }
 
 /**
- * Build the audio picture for `own`'s sonar, listening on `beamBearingDeg`
+ * Build the audio picture for `own`'s sonar (hull or towed array), listening on `beamBearingDeg`
  * (null = all round) with a beam `beamWidthDeg` wide (default: one beam).
  */
 export function listenScene(
   world: World,
   own: Vessel,
-  sonar: PassiveSonar,
+  sonar: SonarArray,
   beamBearingDeg: number | null,
   beamWidthDeg: number = ACOUSTICS.beamWidthDeg,
 ): AudioScene {
@@ -203,13 +203,13 @@ export function listenScene(
   const contacts: ContactSound[] = [];
   for (const source of world.vessels) {
     if (source === own) continue;
-    const path = world.soundPath(own, source);
+    const path = world.soundPath(sonar.listener, source);
     const signature = source.noiseSignature(world.water);
     const aboveNoiseDb = Math.min(
       SONAR_AUDIO.maxAboveNoiseDb,
       sonar.signalExcessDb(source) -
         SONAR_AUDIO.earPenaltyDb -
-        beamLossDb(beamBearingDeg, path.bearingDeg, beamWidthDeg),
+        pointingLossDb(sonar, beamBearingDeg, path.bearingDeg, beamWidthDeg),
     );
     let lowpassHz = Math.min(SONAR_AUDIO.topHz, absorptionCutoffHz(path.slantRange));
     // Sound that only reaches us by bending over a ridge loses its high pitches.
