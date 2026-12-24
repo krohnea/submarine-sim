@@ -11,7 +11,8 @@
  *
  *   This file also answers "what was that contact, really?": for each
  *   contact in your log, it compares the bearings your tracker recorded
- *   with the true bearing from your true position to every other vessel
+ *   with the true bearing from your true position to every other vessel (and
+ *   singing whale, fish school or shrimp bed)
  *   at the same moments, and picks the vessel that matches best. A match
  *   needs the typical (median) miss to be within MATCH_DEG; otherwise the
  *   contact is reported as not matching any vessel (noise, or a trace that
@@ -42,7 +43,7 @@ export interface RecordedTrack {
   intervalSeconds: number;
 }
 
-/** The world's true track for one vessel, as a RecordedTrack. */
+/** The world's true track for one vessel or animal, as a RecordedTrack. */
 export function trueTrack(world: World, vesselId: string): RecordedTrack {
   return {
     points: world.history.get(vesselId) ?? [],
@@ -105,7 +106,7 @@ function median(values: number[]): number {
 /** What the Debrief says a contact really was. */
 export interface ContactTruth {
   label: string;
-  /** The vessel it matched, or null when nothing matched within MATCH_DEG. */
+  /** The vessel or animal it matched, or null when nothing matched within MATCH_DEG. */
   vesselId: string | null;
   vesselName: string | null;
   /** Typical (median) miss against the best vessel, degrees; null if there were no bearings to check. */
@@ -120,7 +121,7 @@ export interface ContactTruth {
 export function identifyContacts(contacts: readonly Contact[], world: World): ContactTruth[] {
   const player = world.vessels.find((v) => v.side === "player");
   const ownTrack = player ? trueTrack(world, player.id) : null;
-  const others = world.vessels.filter((v) => v.side !== "player");
+  const others = world.soundSources.filter((v) => v !== player);
   return contacts.map((c) => {
     let best: { id: string; name: string; miss: number } | null = null;
     for (const v of others) {

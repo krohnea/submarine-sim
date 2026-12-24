@@ -1390,6 +1390,7 @@ function updateInstruments(): void {
   setText("chart-plus-tide", `${(chartDepth + tide).toFixed(0)} m`);
   setText("own-noise", `${noise.broadbandDb.toFixed(0)} dB`);
   setText("deafening", budget.selfDeafeningDb < 0.5 ? "none" : `+${budget.selfDeafeningDb.toFixed(0)} dB`);
+  setText("rain", budget.rainDb < 0.5 ? "\u00a0" : `rain overhead +${budget.rainDb.toFixed(0)} dB`);
   setText("position", position(navigation));
   const sounding = game.fathometer.history.at(-1);
   const underKeel = !game.fathometerOn ? "off" : sounding ? `${sounding.underKeelMetres.toFixed(0)} m` : "…";

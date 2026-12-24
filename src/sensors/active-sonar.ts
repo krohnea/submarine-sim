@@ -35,6 +35,9 @@
  *     low  (3.5 kHz): reaches far, but blurry: a wide beam and long pulse
  *     high (25 kHz):  fades within a couple of km, but sharp: shapes show
  *
+ *   Whales and fish schools (world/sea-life.ts) echo too. A whale is a single
+ *   blip, much weaker than a sub's; a school is a wide patch.
+ *
  *   Every ping is also recorded in the world as a loud sound (a transient),
  *   because anyone listening can hear it.
  *
@@ -145,7 +148,7 @@ export class ActiveSonar {
   effectiveNoiseDb(band: PingBand): number {
     const b = ACTIVE_SONAR.bands[band];
     const bandwidth = 1 / b.pulseSeconds;
-    const ambient = this.world.surface.ambientNoiseDb(b.frequencyHz, this.own.depth) + 10 * Math.log10(bandwidth);
+    const ambient = this.world.seaNoiseDb(b.frequencyHz, this.own) + 10 * Math.log10(bandwidth);
     const self = this.own.noiseSignature(this.world.water).broadbandDb - ACOUSTICS.hullIsolationDb;
     return addDecibels(ambient, self) - b.arrayGainDb;
   }
@@ -354,6 +357,42 @@ export class ActiveSonar {
       const square = Math.abs(Math.sin(degToRad(target.headingDeg - path.bearingDeg)));
       const targetStrength = 10 + 12 * square;
       addEcho(bin, path.slantRange, sourceDb - 2 * path.propagation.lossDb(band.frequencyHz) + targetStrength);
+    }
+
+    // Animals. A whale is one target, like a sub but weaker. A school is a
+    // patch of echoing water at one depth: every cell of it sends some back.
+    for (const animal of world.seaLife) {
+      const echo = animal.kind.echo;
+      if (echo?.kind === "body") {
+        const path = world.soundPath(own, animal);
+        const bin = Math.floor((path.bearingDeg / 360) * bins) % bins;
+        if (!looked[bin]) continue;
+        const square = Math.abs(Math.sin(degToRad(animal.headingDeg - path.bearingDeg)));
+        const targetStrength = echo.endOnDb + (echo.broadsideDb - echo.endOnDb) * square;
+        addEcho(bin, path.slantRange, sourceDb - 2 * path.propagation.lossDb(band.frequencyHz) + targetStrength);
+      } else if (echo?.kind === "school") {
+        const east = animal.x - own.x;
+        const north = animal.y - own.y;
+        for (let bin = 0; bin < bins; bin++) {
+          if (!looked[bin]) continue;
+          const bearing = ((bin + 0.5) * 360) / bins;
+          const sx = Math.sin(degToRad(bearing));
+          const sy = Math.cos(degToRad(bearing));
+          // Where this slice's middle line enters and leaves the school's circle.
+          const along = east * sx + north * sy;
+          const halfSquared = animal.radiusMetres ** 2 - (east * sy - north * sx) ** 2;
+          if (halfSquared <= 0) continue;
+          const half = Math.sqrt(halfSquared);
+          const field = fieldFor(bearing);
+          const end = Math.min(settings.rangeMetres, along + half);
+          for (let r = Math.max(0, Math.floor((along - half) / cell)); (r + 0.5) * cell < end; r++) {
+            const h = (r + 0.5) * cell;
+            const strength = echo.perSquareMetreDb + 10 * Math.log10(h * binWidthRad * cell);
+            const loss = 2 * ActiveSonar.fieldLossDb(field, h, animal.depth);
+            addEcho(bin, Math.hypot(h, animal.depth - own.depth), sourceDb - loss + strength);
+          }
+        }
+      }
     }
 
     // Each listening beam is wider than one slice, so echoes smear sideways.

@@ -9,6 +9,8 @@
  *     - rocks that are missing from the player's chart (dashed ring + label)
  *     - sunken ships, drawn to scale but enlarged so they can be seen
  *     - a vessel: an arrow pointing along its heading, with a name label
+ *     - sea life that makes sound: a ring around a school or bed, a dot for a whale
+ *     - rain showers, as a ring where the rain has dropped to a third
  *     - a 2 km scale bar and a north arrow
  *   Each function is given the canvas, the world, and a `toScreen` function
  *   that turns map metres into canvas pixels, so it works at any size.
@@ -16,7 +18,7 @@
  *   proofing suite never switches, so it always draws in the dark colours).
  */
 
-import type { World } from "../world/index.ts";
+import { showerCentre, type World } from "../world/index.ts";
 import { rgba, ui } from "./theme.ts";
 
 /** Turns map metres (x east, y north) into canvas pixels. */
@@ -112,6 +114,75 @@ export function drawVesselMarker(
   ctx.fillRect(lx - 4, y - 21, w + 8, 18);
   ctx.fillStyle = color;
   ctx.fillText(label, lx, y - 8);
+  ctx.restore();
+}
+
+/**
+ * Sea life that makes sound: a dashed ring over a school or bed, or a dot for
+ * a whale, with its name. `at` gives where each one was (null = don't draw it).
+ */
+export function drawSeaLife(
+  ctx: CanvasRenderingContext2D,
+  world: World,
+  toScreen: ToScreen,
+  pixelsPerMetre: number,
+  at: (id: string) => { x: number; y: number } | null,
+  labelOf: (id: string, name: string) => string,
+): void {
+  const size = world.terrain.sizeMetres;
+  ctx.save();
+  ctx.strokeStyle = rgba(ui.lime, 0.9);
+  ctx.font = "600 12px system-ui, sans-serif";
+  ctx.lineWidth = 1.5;
+  for (const animal of world.seaLife) {
+    const p = at(animal.id);
+    if (!p) continue;
+    // One outside the area is pinned to its edge, with how far away it is.
+    const inside = { x: Math.min(size, Math.max(0, p.x)), y: Math.min(size, Math.max(0, p.y)) };
+    const awayKm = Math.hypot(p.x - inside.x, p.y - inside.y) / 1000;
+    const [x, y] = toScreen(inside);
+    ctx.beginPath();
+    ctx.setLineDash(animal.radiusMetres > 0 ? [5, 4] : []);
+    ctx.arc(x, y, Math.max(5, animal.radiusMetres * pixelsPerMetre), 0, Math.PI * 2);
+    ctx.stroke();
+    const label = labelOf(animal.id, animal.name) + (awayKm > 0 ? ` · ${awayKm.toFixed(1)} km off the map` : "");
+    const w = ctx.measureText(label).width;
+    const lx = Math.max(4, Math.min(size * pixelsPerMetre - w - 6, x - w / 2));
+    const ly = Math.min(size * pixelsPerMetre - 8, Math.max(18, y + 22));
+    ctx.fillStyle = ui.labelBacking;
+    ctx.fillRect(lx - 4, ly - 13, w + 8, 18);
+    ctx.fillStyle = rgba(ui.lime);
+    ctx.fillText(label, lx, ly);
+  }
+  ctx.restore();
+}
+
+/** Rain showers at a mission time: a dotted ring where the rain has dropped to a third of its heaviest. */
+export function drawRain(
+  ctx: CanvasRenderingContext2D,
+  world: World,
+  toScreen: ToScreen,
+  pixelsPerMetre: number,
+  timeSeconds: number,
+): void {
+  ctx.save();
+  ctx.strokeStyle = rgba(ui.teal, 0.9);
+  ctx.fillStyle = rgba(ui.teal, 0.12);
+  ctx.setLineDash([1, 5]);
+  ctx.lineCap = "round";
+  ctx.lineWidth = 2;
+  ctx.font = "11px system-ui, sans-serif";
+  for (const s of world.scenario.rain ?? []) {
+    const [x, y] = toScreen(showerCentre(s, timeSeconds));
+    ctx.beginPath();
+    ctx.arc(x, y, s.radiusMetres * pixelsPerMetre, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.save();
+    ctx.fillStyle = rgba(ui.teal);
+    ctx.fillText("rain", x - 10, y + 4);
+    ctx.restore();
+  }
   ctx.restore();
 }
 

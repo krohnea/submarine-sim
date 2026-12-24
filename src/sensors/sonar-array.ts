@@ -13,7 +13,7 @@
 
 import { addDecibels } from "./acoustics.ts";
 import { beamLossDb } from "./sonar-audio-model.ts";
-import type { Position, Vessel } from "../world/index.ts";
+import { headingDifference, SeaLife, type Position, type SoundSource } from "../world/index.ts";
 
 /** The arrays the player can listen with. */
 export type ArrayName = "hull" | "towed";
@@ -31,7 +31,7 @@ export interface SonarSweep {
 
 /** The noise budget at an array's hydrophones right now. */
 export interface NoiseBudget {
-  /** Sea noise across the listening band. */
+  /** Sea noise across the listening band, with any rain overhead. */
   ambientDb: number;
   /** Noise you make yourself: your machinery and propeller, and water flowing past the hydrophones. */
   selfNoiseDb: number;
@@ -39,6 +39,8 @@ export interface NoiseBudget {
   totalDb: number;
   /** How much your own noise is raising the background (0 = not at all). */
   selfDeafeningDb: number;
+  /** How much rain overhead is raising the sea noise (0 = dry). */
+  rainDb: number;
 }
 
 export interface SonarArray {
@@ -50,7 +52,7 @@ export interface SonarArray {
   /** Your own noise at the array in a 1 Hz slice at this pitch, dB re 1 µPa²/Hz. */
   ownNoisePerHzDb(hz: number): number;
   /** Signal excess (dB) of a source on the beam pointed straight at it, before random flicker. */
-  signalExcessDb(source: Vessel): number;
+  signalExcessDb(source: SoundSource): number;
   /** Extra loss (dB) for a true bearing the array hears badly (e.g. the baffles), at a pitch (default: mid-band). */
   directionLossDb(trueBearingDeg: number, hz?: number): number;
   /**
@@ -78,10 +80,28 @@ export function pointingLossDb(
   return Math.min(...array.bearingsHeard(contactBearingDeg).map((b) => beamLossDb(beamBearingDeg, b, widthDeg)));
 }
 
-/** Adds up a noise budget from sea noise and your own. */
-export function budgetOf(ambientDb: number, selfNoiseDb: number): NoiseBudget {
+/** Adds up a noise budget from sea noise, how much rain raises it, and your own noise. */
+export function budgetOf(dryDb: number, rainDb: number, selfNoiseDb: number): NoiseBudget {
+  const ambientDb = dryDb + rainDb;
   const totalDb = addDecibels(ambientDb, selfNoiseDb);
-  return { ambientDb, selfNoiseDb, totalDb, selfDeafeningDb: totalDb - ambientDb };
+  return { ambientDb, selfNoiseDb, totalDb, selfDeafeningDb: totalDb - ambientDb, rainDb };
+}
+
+/** Half the angle a source fills as seen from a listener, degrees (0 for a ship or a single animal). */
+export function halfAngleOf(source: SoundSource, listener: Position): number {
+  return source instanceof SeaLife ? source.halfAngleDeg(listener) : 0;
+}
+
+/** What one beam misses of a source wider than itself, dB (0 for a ship). */
+export function spreadLossDb(halfAngleDeg: number, beamWidthDeg: number): number {
+  return 10 * Math.log10(Math.max(1, (2 * halfAngleDeg) / beamWidthDeg));
+}
+
+/** The bearing inside a wide source that lies nearest to where the beam points (its middle, for a ship). */
+export function nearestBearing(beamDeg: number | null, middleDeg: number, halfAngleDeg: number): number {
+  if (beamDeg === null || halfAngleDeg === 0) return middleDeg;
+  const off = headingDifference(middleDeg, beamDeg);
+  return middleDeg + Math.max(-halfAngleDeg, Math.min(halfAngleDeg, off));
 }
 
 /** Normally distributed random number (mean 0, spread 1), Box-Muller method. */

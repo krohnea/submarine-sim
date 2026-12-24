@@ -1,0 +1,178 @@
+<!doctype html>
+<!--
+  index.html — page layout for the "Sea life and weather" tool of the Proofing and
+  testing suite.
+
+  Plain-language summary:
+    Shows the parts of the sea that differ by place, depth and hour: the
+    animals that make sound, rain showers, the current, and the sea-life
+    layer. This file only describes WHERE things go and how they look;
+    behaviour is in main.ts next to it. The build pastes the code in at
+    APP_SCRIPT.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sea life and weather</title>
+    <!-- FONT_FACE: the build puts nothing here (lite). No web fonts are fetched. -->
+    <style>
+      /*
+  VOICE: a calm engineering instrument; exact numbers, little decoration.
+  IDEA: the living, moving sea laid out as one map and two graphs.
+  COLOUR: white arrows = current; lime = sea life; teal = rain and measured lines.
+  LAYOUT: controls on top; map beside the call picture and the layer graph (stacked when narrow).
+*/
+      :root {
+        color-scheme: dark;
+        --bg: #0b1a1e;
+        --panel: #10252b;
+        --line: rgba(230, 238, 240, 0.12);
+        --ink: #e6eef0;
+        --muted: #8fa6ad;
+        --teal: #5fd4c4;
+        --lime: #c8e66f;
+        --coral: #ff8a7a;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          14px/1.45 "IBM Plex Sans",
+          system-ui,
+          "Segoe UI",
+          Roboto,
+          "Helvetica Neue",
+          Arial,
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: end;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 17px;
+        margin: 0 12px 0 0;
+      }
+      label {
+        display: flex;
+        flex-direction: column;
+        font-size: 12px;
+        color: var(--muted);
+        gap: 2px;
+      }
+      select,
+      button,
+      input {
+        font: inherit;
+        color: var(--ink);
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        min-height: 34px;
+        padding: 0 8px;
+      }
+      .views {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        gap: 12px;
+        padding: 0 12px 12px;
+      }
+      .views figure {
+        margin: 0;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 8px;
+      }
+      .views figcaption {
+        color: var(--muted);
+        font-size: 12px;
+        margin-bottom: 4px;
+      }
+      canvas {
+        width: 100%;
+        display: block;
+      }
+      table {
+        border-collapse: collapse;
+        margin: 0 12px 12px;
+        font-size: 13px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 2px 12px 2px 0;
+      }
+      th {
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .note {
+        padding: 0 12px 8px;
+        color: var(--muted);
+        font-size: 12px;
+        margin: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Sea Life and Weather</h1>
+      <label
+        >Map
+        <select id="map">
+          <option value="layer">Mission 3: below the layer</option>
+          <option value="treasure">Mission 1: treasure hunt</option>
+          <option value="circling">Mission 2: circling sub</option>
+        </select>
+      </label>
+      <label
+        >Mission time (minutes)
+        <input id="minutes" type="range" min="0" max="240" step="1" value="0" />
+      </label>
+      <label
+        >Depth (m)
+        <input id="depth" type="range" min="0" max="400" step="10" value="0" />
+      </label>
+      <label
+        >Call shown
+        <select id="animal"></select>
+      </label>
+    </header>
+    <p class="note" id="summary"></p>
+    <div class="views">
+      <figure>
+        <figcaption>
+          The current at the chosen depth (white arrows), sea life (lime) and rain (teal). Click to put your listener
+          there (white dot).
+        </figcaption>
+        <canvas id="chart" width="880" height="880"></canvas>
+      </figure>
+      <figure>
+        <figcaption>One minute of the animal's call at the animal itself: pitch across, time down</figcaption>
+        <canvas id="call" width="880" height="420"></canvas>
+        <figcaption style="margin-top: 10px">
+          Depth of the sea-life layer (echoes pings) over a day: teal = now, grey dashes = before v0.5.2
+        </figcaption>
+        <canvas id="layer" width="880" height="330"></canvas>
+      </figure>
+      <figure>
+        <figcaption>In numbers, at the listener</figcaption>
+        <table>
+          <tbody id="numbers"></tbody>
+        </table>
+      </figure>
+    </div>
+    <!-- APP_SCRIPT -->
+  </body>
+</html>

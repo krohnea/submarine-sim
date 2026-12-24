@@ -46,10 +46,10 @@
  *   travel time, so the gap you hear IS the range).
  */
 
-import { degToRad, headingDifference, type Vessel, type World } from "../world/index.ts";
+import { degToRad, headingDifference, type NoiseSignature, type SoundSource, type World } from "../world/index.ts";
 import { ACTIVE_SONAR, type PingResult } from "./active-sonar.ts";
 import { ACOUSTICS, thorpAbsorptionDbPerKm } from "./acoustics.ts";
-import { pointingLossDb, type SonarArray } from "./sonar-array.ts";
+import { halfAngleOf, nearestBearing, pointingLossDb, type SonarArray } from "./sonar-array.ts";
 
 /**
  * The listening model's settings. Not frozen: the audio test bench
@@ -82,6 +82,9 @@ export const SONAR_AUDIO = {
   beatDepthCavitating: 0.6,
 };
 
+/** The ear hears changes this quick, seconds (our choice). */
+const EAR_SECONDS = 0.1;
+
 /** One steady hum as heard here. */
 export interface HeardTone {
   /** Real pitch after Doppler, hertz (the sound engine shifts it up for speakers). */
@@ -109,13 +112,15 @@ export interface ContactSound {
   /** Doppler factor (1 = no shift, above 1 = closing). */
   doppler: number;
   tones: HeardTone[];
+  /** Not a steady hiss: separate pulses (fish, shrimp), or only notes (whales). Left out for vessels. */
+  texture?: NoiseSignature["texture"];
 }
 
 /** What the headphones carry at one moment. */
 export interface AudioScene {
   /** True bearing the listening beam points at, or null for "all round". */
   beamBearingDeg: number | null;
-  /** How much your own noise raises the background hiss, dB. */
+  /** How much your own noise, and any rain overhead, raise the background hiss, dB. */
   selfDeafeningDb: number;
   contacts: ContactSound[];
 }
@@ -136,7 +141,7 @@ export function absorptionCutoffHz(rangeMetres: number): number {
 }
 
 /** Velocity (m/s east, north) of a vessel through the water. */
-function velocity(v: Vessel): { east: number; north: number } {
+function velocity(v: SoundSource): { east: number; north: number } {
   const h = degToRad(v.headingDeg);
   return { east: Math.sin(h) * v.speedMps, north: Math.cos(h) * v.speedMps };
 }
@@ -146,7 +151,11 @@ function velocity(v: Vessel): { east: number; north: number } {
  * f' = f (c + v_l) / (c + v_s), with v_l = listener speed toward the source
  * and v_s = source speed away from the listener, both along the line between them.
  */
-export function dopplerFactor(listener: Vessel, source: Vessel, soundSpeed: number = SONAR_AUDIO.soundSpeed): number {
+export function dopplerFactor(
+  listener: SoundSource,
+  source: SoundSource,
+  soundSpeed: number = SONAR_AUDIO.soundSpeed,
+): number {
   const dx = source.x - listener.x;
   const dy = source.y - listener.y;
   const d = Math.hypot(dx, dy) || 1;
@@ -194,22 +203,31 @@ export function beamLossDb(
  */
 export function listenScene(
   world: World,
-  own: Vessel,
+  own: SoundSource,
   sonar: SonarArray,
   beamBearingDeg: number | null,
   beamWidthDeg: number = ACOUSTICS.beamWidthDeg,
 ): AudioScene {
   const budget = sonar.noiseBudget();
   const contacts: ContactSound[] = [];
-  for (const source of world.vessels) {
+  for (const source of world.soundSources) {
     if (source === own) continue;
     const path = world.soundPath(sonar.listener, source);
-    const signature = source.noiseSignature(world.water);
+    // The displays average over 2 s; the ear follows a whale's notes one by one.
+    const signature = source.noiseSignature(world.water, EAR_SECONDS);
+    const averaged = source.noiseSignature(world.water);
+    const middle = path.bearingDeg;
     const aboveNoiseDb = Math.min(
       SONAR_AUDIO.maxAboveNoiseDb,
-      sonar.signalExcessDb(source) -
+      sonar.signalExcessDb(source) +
+        (signature.broadbandDb - averaged.broadbandDb) -
         SONAR_AUDIO.earPenaltyDb -
-        pointingLossDb(sonar, beamBearingDeg, path.bearingDeg, beamWidthDeg),
+        pointingLossDb(
+          sonar,
+          beamBearingDeg,
+          nearestBearing(beamBearingDeg, middle, halfAngleOf(source, sonar.listener)),
+          beamWidthDeg,
+        ),
     );
     let lowpassHz = Math.min(SONAR_AUDIO.topHz, absorptionCutoffHz(path.slantRange));
     // Sound that only reaches us by bending over a ridge loses its high pitches.
@@ -237,9 +255,10 @@ export function listenScene(
       beatDepth: signature.cavitating ? SONAR_AUDIO.beatDepthCavitating : SONAR_AUDIO.beatDepth,
       doppler,
       tones,
+      ...(signature.texture ? { texture: signature.texture } : {}),
     });
   }
-  return { beamBearingDeg, selfDeafeningDb: budget.selfDeafeningDb, contacts };
+  return { beamBearingDeg, selfDeafeningDb: budget.selfDeafeningDb + budget.rainDb, contacts };
 }
 
 /** A ping's echoes as a sound: echo strength over time since the ping left. */

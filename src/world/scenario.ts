@@ -30,6 +30,9 @@ import {
   ROPAX_FERRY_CLASS,
   type VesselClass,
 } from "./vessel-classes.ts";
+import type { CurrentDetailSpec } from "./currents.ts";
+import type { ShowerSpec } from "./rain.ts";
+import { FIN_WHALE, FISH_CHORUS, HUMPBACK, SNAPPING_SHRIMP, type SeaLifeSpec } from "./sea-life.ts";
 import type { TideSpec } from "./tide.ts";
 import type { HullPerformance, NoiseProfile } from "./vessel.ts";
 
@@ -109,9 +112,11 @@ export interface WaterSpec {
   /** Very deep water temperature that the deep layer slowly approaches. */
   deepTemperature: number;
   deepSalinity: number;
-  /** One steady current for the whole area: compass direction it flows TOWARD, and speed. */
+  /** The area's general current: compass direction it flows TOWARD, and speed (at the surface). */
   currentTowardDeg: number;
   currentKnots: number;
+  /** Optional: how the current differs by place and depth (see currents.ts). Left out = the same everywhere. */
+  currentDetail?: CurrentDetailSpec;
   /** Optional: how the layers change from place to place and over time (see water.ts). */
   variation?: WaterVariationSpec;
 }
@@ -130,6 +135,8 @@ export interface ScatteringSpec {
   /** Centre depth of the layer by day and by night (m). */
   dayDepthM: number;
   nightDepthM: number;
+  /** How fast it rises at dusk and sinks at dawn, metres per second. */
+  migrationMps: number;
 }
 
 /**
@@ -232,6 +239,10 @@ export interface Scenario {
    * for typical open-ocean values (DEFAULT_SCATTERING).
    */
   scattering?: ScatteringSpec;
+  /** Optional: animals that make sound (see sea-life.ts). Leave out for none. */
+  seaLife?: SeaLifeSpec[];
+  /** Optional: rain showers (see rain.ts). Leave out for dry weather. */
+  rain?: ShowerSpec[];
   /**
    * Optional: how many water probes the player's sub carries (see
    * src/sensors/water-probe.ts). Leave out for the usual load.
@@ -478,7 +489,11 @@ export const LAYER_TRAINING_SCENARIO: Scenario = {
   baseDepthWest: 420,
   baseDepthEast: 620,
   ridges: [{ start: { x: 0, y: 3_000 }, end: { x: 7_000, y: 24_000 }, crestDepth: 220, halfWidth: 900 }],
-  seamounts: [{ x: 20_000, y: 19_000, summitDepth: 150, radius: 1_500 }],
+  seamounts: [
+    { x: 20_000, y: 19_000, summitDepth: 150, radius: 1_500 },
+    // A bank shallow and warm enough for snapping shrimp.
+    { x: 22_000, y: 14_000, summitDepth: 40, radius: 1_800 },
+  ],
   canyons: [],
   water: {
     ...CIRCLING_SUB_SCENARIO.water,
@@ -486,7 +501,34 @@ export const LAYER_TRAINING_SCENARIO: Scenario = {
     // Stirred deeper than in Missions 1 and 2 (about 60 m there).
     mixedLayerDepth: 100,
     thermoclineBottomDepth: 220,
+    // An eddy sits between you and the submarine, and everything slows with depth:
+    // the estimate on the chart drifts differently here than there, and less below the layer.
+    currentDetail: {
+      fadeDepthMetres: 200,
+      eddies: [{ x: 14_000, y: 14_000, radiusMetres: 3_500, peakKnots: 0.4, clockwise: true }],
+      windTowardDeg: 60,
+      latitudeDeg: 38,
+    },
   },
+  // Sea life on every side except the north, where the submarine is: a whale
+  // singing beyond the western edge, a fin whale far outside the area, a school of fish
+  // to the south, and shrimp on the shallow bank to the south-east.
+  seaLife: [
+    { id: "humpback", name: "Humpback whale", kind: HUMPBACK, x: -4_000, y: 5_000, depth: 20, swimKnots: 1.9, swimRadiusMetres: 700 }, // prettier-ignore
+    { id: "fin-whale", name: "Fin whale", kind: FIN_WHALE, x: -12_000, y: 27_000, depth: 15, swimKnots: 3, swimRadiusMetres: 2_000 }, // prettier-ignore
+    { id: "fish", name: "Fish chorus", kind: FISH_CHORUS, x: 4_000, y: 4_000, depth: 110, radiusMetres: 1_200 },
+    {
+      id: "shrimp",
+      name: "Snapping shrimp",
+      kind: SNAPPING_SHRIMP,
+      x: 22_000,
+      y: 14_000,
+      depth: 40,
+      radiusMetres: 700,
+    },
+  ],
+  // One heavy shower, blown from the west across the middle of the area about half an hour in.
+  rain: [{ x: 3_500, y: 7_600, towardDeg: 60, knots: 10, radiusMetres: 3_000, peakMmPerHour: 30 }],
   vessels: [
     {
       ...CIRCLING_SUB_SCENARIO.vessels[0],

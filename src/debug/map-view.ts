@@ -23,7 +23,14 @@ import { BOTTOM_TYPES, CircleController, bearingTo, type Position, type Vessel, 
 import { trackCanvasSize, type SizedCanvas } from "../ui/canvas.ts";
 import { renderBathymetry } from "../ui/bathymetry.ts";
 import { COLORS, sideColor } from "../ui/palette.ts";
-import { drawScaleAndNorth, drawUnchartedRocks, drawVesselMarker, drawWrecks } from "../ui/map-layers.ts";
+import {
+  drawRain,
+  drawScaleAndNorth,
+  drawSeaLife,
+  drawUnchartedRocks,
+  drawVesselMarker,
+  drawWrecks,
+} from "../ui/map-layers.ts";
 
 /** Pixel resolution of the cached seafloor image (independent of screen size). */
 const CHART_RESOLUTION = 600;
@@ -88,6 +95,10 @@ export class MapView {
     const toScreen = (p: { x: number; y: number }) => this.toScreen(p);
     drawUnchartedRocks(this.surface.ctx, this.world, toScreen, this.surface.width / size);
     drawWrecks(this.surface.ctx, this.world, toScreen);
+    const perMetre = this.surface.width / size;
+    drawRain(this.surface.ctx, this.world, toScreen, perMetre, this.world.timeSeconds);
+    const whereNow = (id: string) => this.world.seaLife.find((a) => a.id === id) ?? null;
+    drawSeaLife(this.surface.ctx, this.world, toScreen, perMetre, whereNow, (_id, name) => name);
     for (const vessel of this.world.vessels) this.drawTrail(vessel);
     this.drawSoundLine();
     for (const vessel of this.world.vessels) this.drawVessel(vessel);

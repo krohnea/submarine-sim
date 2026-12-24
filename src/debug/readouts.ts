@@ -140,13 +140,17 @@ function updateSonarCheck(world: World): void {
 
 function updateEnvironment(world: World): void {
   const s = world.surface;
-  const c = world.water.currentVelocity;
+  const player = world.vessels.find((v) => v.side === "player");
+  const c = player ? world.currentAt(player) : world.water.currentVelocity;
+  const toward = (Math.atan2(c.east, c.north) * 180) / Math.PI;
   set("env-sea", `${s.seaState} (${s.description}), waves ~${s.waveHeightM} m, wind ~${s.windKnots} kn`);
   set("env-ambient", `${s.ambientNoiseDb(1000).toFixed(1)} dB at 1 kHz (100 m deep)`);
   set(
     "env-current",
-    `${mpsToKnots(Math.hypot(c.east, c.north)).toFixed(1)} kn toward ${pad3(world.scenario.water.currentTowardDeg)}`,
+    `${mpsToKnots(Math.hypot(c.east, c.north)).toFixed(1)} kn toward ${pad3((toward + 360) % 360)}${player ? ", at your sub" : ""}`,
   );
+  const rain = player ? world.rainAt(player.x, player.y) : 0;
+  set("env-rain", rain > 0 ? `${rain.toFixed(1)} mm per hour over your sub` : "none over your sub");
   set("env-sld", `${world.water.sonicLayerDepth.toFixed(0)} m`);
   const tide = world.scenario.tide;
   set(

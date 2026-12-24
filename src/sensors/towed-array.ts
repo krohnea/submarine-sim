@@ -63,11 +63,28 @@ import {
   normalizeHeading,
   SeaSurface,
   type Position,
+  type SoundSource,
   type Vessel,
   type World,
 } from "../world/index.ts";
-import { ACOUSTICS, addDecibels, ambientBandLevelDb, BAND_CENTRE_HZ, transmissionLossDb } from "./acoustics.ts";
-import { BEARING_BINS, budgetOf, gaussian, type NoiseBudget, type SonarArray, type SonarSweep } from "./sonar-array.ts";
+import {
+  ACOUSTICS,
+  addDecibels,
+  ambientBandLevelDb,
+  BAND_CENTRE_HZ,
+  rainRiseDb,
+  transmissionLossDb,
+} from "./acoustics.ts";
+import {
+  BEARING_BINS,
+  budgetOf,
+  gaussian,
+  halfAngleOf,
+  spreadLossDb,
+  type NoiseBudget,
+  type SonarArray,
+  type SonarSweep,
+} from "./sonar-array.ts";
 
 export const TOWED_ARRAY = {
   /** Cable between the sub and the first hydrophone, and the hydrophone section itself, metres. */
@@ -348,7 +365,9 @@ export class TowedArray implements SonarArray {
 
   noiseBudget(): NoiseBudget {
     const ship = this.own.noiseSignature(this.world.water).broadbandDb - this.ownNoiseLossDb;
-    return budgetOf(this.ambientDb(), addDecibels(ship, flowNoiseBandDb(this.own.speedKnots)));
+    const ambient = this.ambientDb();
+    const rain = rainRiseDb(this.world, this.listener, ambient);
+    return budgetOf(ambient, rain, addDecibels(ship, flowNoiseBandDb(this.own.speedKnots)));
   }
 
   private ambientDb(): number {
@@ -373,7 +392,7 @@ export class TowedArray implements SonarArray {
     return [trueBearingDeg, normalizeHeading(2 * this.shape.headingDeg - trueBearingDeg)];
   }
 
-  signalExcessDb(source: Vessel): number {
+  signalExcessDb(source: SoundSource): number {
     const path = this.world.soundPath(this.listener, source);
     return (
       source.noiseSignature(this.world.water).broadbandDb -
@@ -381,22 +400,28 @@ export class TowedArray implements SonarArray {
       this.noiseBudget().totalDb +
       this.arrayGainDb +
       ACOUSTICS.processingGainDb -
-      this.directionLossDb(path.bearingDeg)
+      this.directionLossDb(path.bearingDeg) -
+      spreadLossDb(halfAngleOf(source, this.listener), this.drawnWidthDeg(path.bearingDeg))
     );
+  }
+
+  /** Width of one beam as the waterfall draws it: it shows whole degrees, so a finer beam than 1.5° can't be drawn. */
+  private drawnWidthDeg(trueBearingDeg: number): number {
+    const off = headingDifference(this.shape.headingDeg, trueBearingDeg);
+    return Math.max(1.5, towedBeamWidthDeg(this.arrayMetres, BAND_CENTRE_HZ, off));
   }
 
   /** One waterfall line. Each contact appears on both sides of the array, and your own sub ahead of it. */
   sweep(): SonarSweep {
     const levels = new Float32Array(BEARING_BINS);
     const { listener, own, world, shape } = this;
-    const streaks: { bearing: number; excess: number; width: number }[] = [];
-    const add = (bearingDeg: number, excess: number) => {
-      const off = headingDifference(shape.headingDeg, bearingDeg);
-      // The display shows whole degrees, so a finer beam than that can't be drawn.
-      const width = Math.max(1.5, towedBeamWidthDeg(this.arrayMetres, BAND_CENTRE_HZ, off));
-      for (const bearing of this.bearingsHeard(bearingDeg)) streaks.push({ bearing, excess, width });
+    const streaks: { bearing: number; excess: number; width: number; half: number }[] = [];
+    const add = (bearingDeg: number, excess: number, half = 0) => {
+      const width = this.drawnWidthDeg(bearingDeg);
+      for (const bearing of this.bearingsHeard(bearingDeg)) streaks.push({ bearing, excess, width, half });
     };
-    for (const v of world.vessels) if (v !== own) add(world.soundPath(listener, v).bearingDeg, this.signalExcessDb(v));
+    for (const v of world.soundSources)
+      if (v !== own) add(world.soundPath(listener, v).bearingDeg, this.signalExcessDb(v), halfAngleOf(v, listener));
     // Your own sub, heard like any other ship, at the forward end.
     const toOwn = normalizeHeading((Math.atan2(-shape.x, -shape.y) * 180) / Math.PI);
     add(
@@ -412,7 +437,7 @@ export class TowedArray implements SonarArray {
       const bearing = bin + 0.5;
       const parts = [gaussian(this.random) * 1.5];
       for (const s of streaks) {
-        const off = Math.abs(headingDifference(s.bearing, bearing));
+        const off = Math.max(0, Math.abs(headingDifference(s.bearing, bearing)) - s.half);
         if (off > s.width * 3) continue;
         parts.push(s.excess - 12 * (off / s.width) ** 2 + gaussian(this.random) * 1.5);
       }

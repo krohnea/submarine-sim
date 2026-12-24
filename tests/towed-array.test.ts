@@ -24,12 +24,14 @@ import { MISSIONS, type MissionDefinition } from "../src/game/missions.ts";
 import { listenScene } from "../src/sensors/sonar-audio-model.ts";
 import { SeaSurface, createRandom, degToRad, headingDifference } from "../src/world/index.ts";
 
-/** Mission 3 without the civilian ships. */
+/** Mission 3 without the civilian ships, sea life and rain. */
 const QUIET: MissionDefinition = {
   ...MISSIONS.layer,
   scenario: {
     ...MISSIONS.layer.scenario,
     vessels: MISSIONS.layer.scenario.vessels.filter((v) => v.side !== "neutral"),
+    seaLife: [],
+    rain: [],
   },
 };
 

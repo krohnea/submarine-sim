@@ -26,7 +26,7 @@
  *       easy to tune. The physics itself is never tuned for gameplay.
  */
 
-import type { SoundPathInfo, World } from "../world/index.ts";
+import { rainNoiseDb, type Position, type SoundPathInfo, type World } from "../world/index.ts";
 
 export const ACOUSTICS = {
   /** Our sonar listens over this band of pitches (hertz). */
@@ -75,13 +75,29 @@ export function transmissionLossDb(path: SoundPathInfo, frequencyHz: number = BA
  * low to the high pitch.
  */
 export function ambientBandLevelDb(world: World, depthM: number): number {
+  return bandLevelDb((hz) => world.surface.ambientNoiseDb(hz, depthM));
+}
+
+/** How much rain overhead raises the sea noise `ambientDb` across the listening band, dB (0 when dry). */
+export function rainRiseDb(world: World, at: Position, ambientDb: number): number {
+  const rate = world.rainAt(at.x, at.y);
+  return rate > 0
+    ? addDecibels(
+        ambientDb,
+        bandLevelDb((hz) => rainNoiseDb(hz, rate)),
+      ) - ambientDb
+    : 0;
+}
+
+/** Adds up a noise curve (dB per hertz) over the listening band. */
+function bandLevelDb(perHzDb: (hz: number) => number): number {
   const steps = 60;
   const ratio = ACOUSTICS.bandHighHz / ACOUSTICS.bandLowHz;
   let power = 0;
   for (let i = 0; i < steps; i++) {
     const f0 = ACOUSTICS.bandLowHz * ratio ** (i / steps);
     const f1 = ACOUSTICS.bandLowHz * ratio ** ((i + 1) / steps);
-    power += 10 ** (world.surface.ambientNoiseDb((f0 + f1) / 2, depthM) / 10) * (f1 - f0);
+    power += 10 ** (perHzDb((f0 + f1) / 2) / 10) * (f1 - f0);
   }
   return 10 * Math.log10(power);
 }

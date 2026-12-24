@@ -10,7 +10,7 @@
  *
  *   What goes into each slice:
  *     - background noise, which flickers randomly (as real noise does)
- *     - any sub whose sound reaches us, smeared across a few degrees
+ *     - any vessel or sea life whose sound reaches us, smeared across a few degrees
  *       (the beam width), and quieter if it is behind us in the "baffles"
  *   How loud a sub is here comes from the passive sonar equation in
  *   acoustics.ts, using the real geometry of the hidden world.
@@ -22,9 +22,18 @@
  *   sonar reads the world; the screens read the sonar.
  */
 
-import { headingDifference, type Vessel, type World } from "../world/index.ts";
-import { ACOUSTICS, addDecibels, ambientBandLevelDb, transmissionLossDb } from "./acoustics.ts";
-import { BEARING_BINS, budgetOf, gaussian, type NoiseBudget, type SonarArray, type SonarSweep } from "./sonar-array.ts";
+import { headingDifference, type SoundSource, type Vessel, type World } from "../world/index.ts";
+import { ACOUSTICS, addDecibels, ambientBandLevelDb, rainRiseDb, transmissionLossDb } from "./acoustics.ts";
+import {
+  BEARING_BINS,
+  budgetOf,
+  gaussian,
+  halfAngleOf,
+  spreadLossDb,
+  type NoiseBudget,
+  type SonarArray,
+  type SonarSweep,
+} from "./sonar-array.ts";
 
 export class PassiveSonar implements SonarArray {
   readonly arrayGainDb = ACOUSTICS.arrayGainDb;
@@ -57,7 +66,8 @@ export class PassiveSonar implements SonarArray {
   /** The noise we have to listen through, including our own. */
   noiseBudget(): NoiseBudget {
     const selfNoiseDb = this.own.noiseSignature(this.world.water).broadbandDb - ACOUSTICS.hullIsolationDb;
-    return budgetOf(this.ambientAtOwnDepthDb(), selfNoiseDb);
+    const ambient = this.ambientAtOwnDepthDb();
+    return budgetOf(ambient, rainRiseDb(this.world, this.own, ambient), selfNoiseDb);
   }
 
   /** Sea noise across the listening band at our current depth (sea noise is a little quieter deeper down). */
@@ -76,7 +86,7 @@ export class PassiveSonar implements SonarArray {
    * before random flicker. Above about 0 it shows on the waterfall.
    * Exposed so tests and the debug map can check what the sonar "should" hear.
    */
-  signalExcessDb(source: Vessel): number {
+  signalExcessDb(source: SoundSource): number {
     const path = this.world.soundPath(this.own, source);
     const sourceLevel = source.noiseSignature(this.world.water).broadbandDb;
     const noise = this.noiseBudget().totalDb;
@@ -86,7 +96,8 @@ export class PassiveSonar implements SonarArray {
       noise +
       ACOUSTICS.arrayGainDb +
       ACOUSTICS.processingGainDb -
-      this.baffleLossDb(path.bearingDeg)
+      this.baffleLossDb(path.bearingDeg) -
+      spreadLossDb(halfAngleOf(source, this.own), ACOUSTICS.beamWidthDeg)
     );
   }
 
@@ -103,9 +114,15 @@ export class PassiveSonar implements SonarArray {
   /** Listen in every direction once and return one waterfall line. */
   sweep(): SonarSweep {
     const levels = new Float32Array(BEARING_BINS);
-    const sources = this.world.vessels
+    const sources = this.world.soundSources
       .filter((v) => v !== this.own)
-      .map((v) => ({ bearing: this.world.soundPath(this.own, v).bearingDeg, excess: this.signalExcessDb(v) }));
+      .map((v) => {
+        const bearing = this.world.soundPath(this.own, v).bearingDeg;
+        const half = halfAngleOf(v, this.own);
+        // The baffles hide only the part of a wide source that lies in them, so its loss is taken bearing by bearing.
+        const excess = this.signalExcessDb(v) + (half > 0 ? this.baffleLossDb(bearing) : 0);
+        return { bearing, excess, half };
+      });
 
     for (let bin = 0; bin < BEARING_BINS; bin++) {
       const bearing = bin + 0.5;
@@ -114,11 +131,12 @@ export class PassiveSonar implements SonarArray {
       const inBaffles = this.baffleLossDb(bearing) > 0;
       const parts = [gaussian(this.random) * 1.5 + (inBaffles ? 1.5 : 0)];
       for (const s of sources) {
-        const offBeam = Math.abs(headingDifference(s.bearing, bearing));
+        const offBeam = Math.max(0, Math.abs(headingDifference(s.bearing, bearing)) - s.half);
         if (offBeam > ACOUSTICS.beamWidthDeg * 3) continue;
         // Beam shape: full strength on the bearing, fading off to the sides.
         const beamLoss = 12 * (offBeam / ACOUSTICS.beamWidthDeg) ** 2;
-        parts.push(s.excess - beamLoss + gaussian(this.random) * 1.5);
+        const hidden = s.half > 0 ? this.baffleLossDb(bearing) : 0;
+        parts.push(s.excess - hidden - beamLoss + gaussian(this.random) * 1.5);
       }
       levels[bin] = addDecibels(...parts);
     }
