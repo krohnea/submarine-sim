@@ -20,6 +20,10 @@
  *   TRACKER.loseAfterSeconds, the tracker reports "lost" and stops; the
  *   player can put it back on the trace.
  *
+ *   A tracker belongs to the array it was started on (hull or towed) and
+ *   follows only that array's sweeps. Bearings from the towed array are kept
+ *   with the array's estimated position, well behind the sub.
+ *
  *   Target motion analysis (TMA): bearings alone don't give range. The
  *   player proposes a solution (range and bearing now, the target's course
  *   and speed); `predictBearing` works out what bearing that track would
@@ -33,7 +37,7 @@
  *   Nothing here is saved anywhere: the log lives only in the open tab.
  */
 
-import type { SonarSweep } from "../sensors/passive-sonar.ts";
+import type { ArrayName, SonarSweep } from "../sensors/sonar-array.ts";
 import { normalizeHeading } from "../world/index.ts";
 
 /** Tracker settings. */
@@ -76,7 +80,7 @@ export type Classification = (typeof CLASSIFICATIONS)[number];
 export interface BearingRecord {
   timeSeconds: number;
   bearingDeg: number;
-  /** Where you THOUGHT you were (dead reckoning), and your heading, at that moment. */
+  /** Where you THOUGHT the listening array was (dead reckoning), and which way it pointed, at that moment. */
   ownX: number;
   ownY: number;
   ownHeadingDeg: number;
@@ -103,6 +107,8 @@ export interface Contact {
   /** Optional class picked from the contact database (vessel class id). */
   classId: string | null;
   createdSeconds: number;
+  /** The array its tracker listens with. */
+  array: ArrayName;
   tracking: boolean;
   /** When the tracker last saw the trace. */
   lastSeenSeconds: number;
@@ -114,13 +120,18 @@ export interface Contact {
 export class ContactLog {
   readonly contacts: Contact[] = [];
   private nextNumber = 1;
-  /** The last few sweeps' levels, newest last, for averaging. */
-  private readonly recent: Float32Array[] = [];
+  /** Each array's last few sweeps, newest last, for averaging. */
+  private readonly recent: Record<ArrayName, Float32Array[]> = { hull: [], towed: [] };
   /** Called whenever something in the log changes (the screens listen). */
   onChange: () => void = () => {};
 
-  /** Start a new contact with a tracker on `bearingDeg`. */
-  create(bearingDeg: number, now: number, own: { x: number; y: number; headingDeg: number }): Contact {
+  /** Start a new contact with a tracker on `bearingDeg`, following one array. `own` is where that array is. */
+  create(
+    bearingDeg: number,
+    now: number,
+    own: { x: number; y: number; headingDeg: number },
+    array: ArrayName = "hull",
+  ): Contact {
     const n = this.nextNumber++;
     const contact: Contact = {
       label: `S-${n}`,
@@ -128,6 +139,7 @@ export class ContactLog {
       classification: "Unknown",
       classId: null,
       createdSeconds: now,
+      array,
       tracking: true,
       lastSeenSeconds: now,
       bearings: [],
@@ -140,7 +152,14 @@ export class ContactLog {
   }
 
   /** Put an existing contact's tracker back on a trace (after it was lost, or onto a new bearing). */
-  retrack(contact: Contact, bearingDeg: number, now: number, own: { x: number; y: number; headingDeg: number }): void {
+  retrack(
+    contact: Contact,
+    bearingDeg: number,
+    now: number,
+    own: { x: number; y: number; headingDeg: number },
+    array: ArrayName = "hull",
+  ): void {
+    contact.array = array;
     contact.tracking = true;
     contact.lastSeenSeconds = now;
     this.record(contact, bearingDeg, now, own);
@@ -170,16 +189,17 @@ export class ContactLog {
   }
 
   /**
-   * Feed a new waterfall sweep to every running tracker. `own` is your dead
-   * reckoning estimate and heading at the sweep's time.
+   * Feed a new waterfall sweep to every running tracker on that array. `own`
+   * is the array's dead reckoning position and heading at the sweep's time.
    */
-  update(sweep: SonarSweep, own: { x: number; y: number; headingDeg: number }): void {
-    this.recent.push(sweep.levels);
-    if (this.recent.length > TRACKER.averageSweeps) this.recent.shift();
-    const averaged = averageLevels(this.recent);
+  update(sweep: SonarSweep, own: { x: number; y: number; headingDeg: number }, array: ArrayName = "hull"): void {
+    const recent = this.recent[array];
+    recent.push(sweep.levels);
+    if (recent.length > TRACKER.averageSweeps) recent.shift();
+    const averaged = averageLevels(recent);
     let changed = false;
     for (const c of this.contacts) {
-      if (!c.tracking) continue;
+      if (!c.tracking || c.array !== array) continue;
       const last = c.bearings.at(-1);
       if (!last) continue;
       const found = findTrace(averaged, last.bearingDeg);

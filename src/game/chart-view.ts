@@ -18,6 +18,9 @@
  *       (dotted while the solution is weak, solid once it is good)
  *     - your hand-plotted marks and search areas (plot-marks.ts)
  *     - where you launched each water probe (P1, P2...)
+ *     - the towed array, when it is out: a thin line astern for the cable,
+ *       thicker for the hydrophones. Bearings heard with it start from its
+ *       middle, not from the sub
  *   Clicking the chart does what the chosen chart tool says: move the
  *   report pin (the default), plot a mark, add a search-area corner, move
  *   or erase a mark.
@@ -241,7 +244,8 @@ export class ChartView {
     if (this.cursorBearing !== null) {
       ctx.strokeStyle = rgba(ui.lime, 0.4);
       ctx.setLineDash([3, 5]);
-      this.line(navigation.x, navigation.y, this.cursorBearing + 0.5);
+      const from = this.game.arrayPosition();
+      this.line(from.x, from.y, this.cursorBearing + 0.5);
       ctx.setLineDash([]);
     }
 
@@ -257,6 +261,7 @@ export class ChartView {
     const [ox, oy] = this.toScreen(navigation.x, navigation.y);
     ctx.lineTo(ox, oy);
     ctx.stroke();
+    this.drawTowedArray();
     ctx.save();
     ctx.translate(ox, oy);
     ctx.rotate(degToRad(own.headingDeg));
@@ -298,6 +303,30 @@ export class ChartView {
       ctx.stroke();
       ctx.lineWidth = 1;
     }
+  }
+
+  /** The towed array where you think it is: thin cable, thick hydrophone section. */
+  private drawTowedArray(): void {
+    const { towed, navigation } = this.game;
+    if (!towed.inWater) return;
+    const { ctx } = this.surface;
+    ctx.save();
+    ctx.strokeStyle = rgba(ui.peach);
+    const points = towed.line();
+    for (const hydrophones of [false, true]) {
+      ctx.lineWidth = hydrophones ? 3.5 : 1.2;
+      ctx.beginPath();
+      let started = false;
+      for (const p of points) {
+        if (hydrophones && !p.hydrophones) continue;
+        const [sx, sy] = this.toScreen(navigation.x + p.x, navigation.y + p.y);
+        if (started) ctx.lineTo(sx, sy);
+        else ctx.moveTo(sx, sy);
+        started = true;
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 
   /**

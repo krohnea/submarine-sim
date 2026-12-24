@@ -1,5 +1,5 @@
 /**
- * passive-sonar.ts — your sub's listening sonar.
+ * passive-sonar.ts — your sub's listening sonar: the hull array.
  *
  * Plain-language summary:
  *   Every couple of seconds the sonar "listens" in all directions at once,
@@ -15,43 +15,19 @@
  *   How loud a sub is here comes from the passive sonar equation in
  *   acoustics.ts, using the real geometry of the hidden world.
  *
- *   This is the ONLY way the player's screens learn about other subs. The
+ *   (The towed array, towed-array.ts, is the other set of hydrophones. Both
+ *   answer the same questions, listed in sonar-array.ts.)
+ *
+ *   The two arrays are the ONLY way the player's screens learn about other subs. The
  *   sonar reads the world; the screens read the sonar.
  */
 
 import { headingDifference, type Vessel, type World } from "../world/index.ts";
 import { ACOUSTICS, addDecibels, ambientBandLevelDb, transmissionLossDb } from "./acoustics.ts";
+import { BEARING_BINS, budgetOf, gaussian, type NoiseBudget, type SonarArray, type SonarSweep } from "./sonar-array.ts";
 
-export const BEARING_BINS = 360;
-
-/** One line of the waterfall: what the sonar heard in every direction at one moment. */
-export interface SonarSweep {
-  timeSeconds: number;
-  /** Loudness relative to the average background, in dB, one per degree of true bearing. */
-  levels: Float32Array;
-  /** Own heading when the sweep was taken, to show where the baffles were. */
-  ownHeadingDeg: number;
-}
-
-/** The noise budget at our hydrophones right now, for the instrument panel. */
-export interface NoiseBudget {
-  /** Sea noise across the listening band. */
-  ambientDb: number;
-  /** Our own machinery and flow noise reaching our hydrophones. */
-  selfNoiseDb: number;
-  /** Both together. */
-  totalDb: number;
-  /** How much our own noise is raising the background (0 = not at all). */
-  selfDeafeningDb: number;
-}
-
-/** Normally distributed random number (mean 0, spread 1), Box-Muller method. */
-function gaussian(random: () => number): number {
-  const u = Math.max(1e-12, random());
-  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * random());
-}
-
-export class PassiveSonar {
+export class PassiveSonar implements SonarArray {
+  readonly arrayGainDb = ACOUSTICS.arrayGainDb;
   private readonly world: World;
   private readonly own: Vessel;
   private readonly random: () => number;
@@ -64,12 +40,24 @@ export class PassiveSonar {
     this.random = random;
   }
 
+  /** The hull array listens from the sub itself. */
+  get listener(): Vessel {
+    return this.own;
+  }
+
+  ownNoisePerHzDb(): number {
+    return this.noiseBudget().selfNoiseDb - 10 * Math.log10(ACOUSTICS.bandHighHz - ACOUSTICS.bandLowHz);
+  }
+
+  /** The hull array can tell every bearing apart. */
+  bearingsHeard(trueBearingDeg: number): number[] {
+    return [trueBearingDeg];
+  }
+
   /** The noise we have to listen through, including our own. */
   noiseBudget(): NoiseBudget {
     const selfNoiseDb = this.own.noiseSignature(this.world.water).broadbandDb - ACOUSTICS.hullIsolationDb;
-    const ambientDb = this.ambientAtOwnDepthDb();
-    const totalDb = addDecibels(ambientDb, selfNoiseDb);
-    return { ambientDb, selfNoiseDb, totalDb, selfDeafeningDb: totalDb - ambientDb };
+    return budgetOf(this.ambientAtOwnDepthDb(), selfNoiseDb);
   }
 
   /** Sea noise across the listening band at our current depth (sea noise is a little quieter deeper down). */
@@ -106,6 +94,10 @@ export class PassiveSonar {
   baffleLossDb(trueBearingDeg: number): number {
     const relative = headingDifference(this.own.headingDeg, trueBearingDeg);
     return Math.abs(relative) > 180 - ACOUSTICS.baffleHalfWidthDeg ? ACOUSTICS.baffleLossDb : 0;
+  }
+
+  directionLossDb(trueBearingDeg: number): number {
+    return this.baffleLossDb(trueBearingDeg);
   }
 
   /** Listen in every direction once and return one waterfall line. */

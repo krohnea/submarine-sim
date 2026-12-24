@@ -237,6 +237,11 @@ export interface Scenario {
    * src/sensors/water-probe.ts). Leave out for the usual load.
    */
   probes?: { temperature: number; soundSpeed: number };
+  /**
+   * Optional: the towed array the player's sub carries (see
+   * src/sensors/towed-array.ts), metres. Leave out for the usual one.
+   */
+  towedArray?: { cableMetres: number; arrayMetres: number };
   vessels: VesselSpec[];
 }
 
@@ -457,13 +462,14 @@ export const TREASURE_HUNT_SCENARIO: Scenario = {
 /**
  * Mission 3 map ("Below the Layer"): a training patch of its own, with a
  * deeper layer than Missions 1 and 2, so the player has to measure it.
- * You start 50 m deep, inside the surface duct. A sub patrols a small circle
- * (small, so two bearings a while apart still cross close to it)
- * about 7.5 km away at 280 m, well below the layer: from the start its sound
- * is a few dB too faint to see, and from below the layer it is about 10 dB
- * louder and clear. That comes only from where everything is placed and how
- * fast it moves (tests/water-probe.test.ts checks it); the sound rules and
- * the sonar are the same as everywhere else.
+ * You start 50 m deep, inside the surface duct. A slow, quiet sub patrols a
+ * small circle (small, so two bearings a while apart still cross close to
+ * it) about 11 km away at 280 m, well below the layer. It takes two things
+ * to hear it clearly: go below the layer, and stream the towed array. The
+ * hull array alone finds it too faint above the layer and only just there
+ * below it. That comes only from where everything is placed and how fast it
+ * moves (tests/water-probe.test.ts and tests/towed-array.test.ts check it);
+ * the sound rules and the sonar are the same as everywhere else.
  */
 export const LAYER_TRAINING_SCENARIO: Scenario = {
   ...CIRCLING_SUB_SCENARIO,
@@ -492,11 +498,11 @@ export const LAYER_TRAINING_SCENARIO: Scenario = {
     },
     {
       ...CIRCLING_SUB_SCENARIO.vessels[1],
-      x: 13_500,
-      y: 16_500,
+      x: 14_500,
+      y: 20_200,
       depth: 280,
-      speedKnots: 5,
-      controller: { kind: "circle", centerX: 13_500, centerY: 16_000, radius: 500, clockwise: true },
+      speedKnots: 4,
+      controller: { kind: "circle", centerX: 14_500, centerY: 20_000, radius: 200, clockwise: true },
     },
     // One ship leaving to the east, and one fishing boat to the west: enough to practise telling them apart.
     merchantShip("merchant", "Merchant ship", 36_000, 12),

@@ -162,6 +162,14 @@ const SUITE_TOOLS = [
     template: "src/probes/index.html",
   },
   {
+    id: "towed-array",
+    label: "Towed array",
+    blurb:
+      "The game's towed array from above: how a turn bends it, what it hears, and the mirror image that gives away which side is real.",
+    entry: "src/array/main.ts",
+    template: "src/array/index.html",
+  },
+  {
     id: "manual",
     label: "Manual",
     blurb: "The game's full Manual, the same as in the game: how to play, the real science, and its sources.",

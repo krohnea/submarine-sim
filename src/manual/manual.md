@@ -154,6 +154,21 @@ Why it works: [[science: Arrays, Beams and Baffles]] [[science: The Sonar Equati
 - **New Contact** (or B, N, Num Enter) puts a tracker on the cursor bearing and logs it as a new contact (S-1, S-2...). See _Contacts: Your Contact Log_.
 - **Drag sideways** across the waterfall to shade a listening sector (up to 120°). The sound and the narrowband displays then listen to that whole sector. A wider sector hears more contacts but each one stands out less. **Clear Sector** goes back to the cursor. Without dragging: put the cursor on one edge, press **Start Sector at Cursor**, move the cursor to the other edge and press it again.
 
+### Towed Array
+
+**A long line of hydrophones you trail far behind you. It hears farther than the hull, but shows every contact twice.**
+
+- **Stream Towed Array** (under the waterfall) pays it out. That takes about 5 and a half minutes, at 2 to 18 knots. **Stow Towed Array** reels it back in just as slowly.
+- **Hull Array** and **Towed Array** choose what you listen with. The waterfall, the narrowband displays, the sound, your marks and new contacts all follow that choice. A tracker already running stays on the array it was started on.
+- **Every contact shows twice:** on its real bearing, and as a mirror image on the other side of the array. The short bar at the top of the waterfall shows which way the array points, and the dotted line shows the cursor's mirror image.
+- **To find the real one, turn.** The real streak stays near its bearing. The mirror image jumps by twice your turn.
+- **Turns make it deaf for a while.** The array follows the path you took, so the bend reaches it minutes later. The strip at the top turns coral while it's bent, and the words beside the buttons count down to when it's straight again. At 4 knots that is about 5 and a half minutes after you finish turning, at 8 knots about half that.
+- **Slower than 2 knots** it droops and hears next to nothing. **Faster than 18 knots** isn't allowed while it's out: Flank is refused until you stow it.
+- The bright streak dead ahead of the array is your own submarine. Contacts close to dead ahead or dead astern of it are blurred.
+- Bearings start from the array, not from you: both charts draw it as a line behind your position.
+
+Why it works: [[science: Towed Arrays]] [[science: Arrays, Beams and Baffles]]
+
 ### Active Sonar: The Scope
 
 **Ping, and echoes paint in around you; but everyone nearby hears the ping.**
@@ -435,6 +450,19 @@ Why it works: [[science: Layers in the Water]] [[science: How Sound Bends]] [[sc
 
 Why it works: [[science: Arrays, Beams and Baffles]] [[science: Layers in the Water]]
 
+### Using the Towed Array
+
+**Stream it early, go slow, turn on purpose.**
+
+- **Stream it before you need it,** on a steady course at 4 knots or so.
+- **Put it below the layer** if that's where the contact may be. The array rides at the depth you passed through, so it follows you down.
+- **Plan your turns.** Write down both bearings first, turn, wait until the array is straight, then see which streak stayed. That turn also gives you the second leg you need to find range.
+- **Keep contacts off to the side.** The array hears bearings most sharply at right angles to itself.
+- **Use the hull array while the towed one is bent.** It works through any turn.
+- It has no baffles, so it also hears what is following you.
+
+Why it works: [[science: Towed Arrays]] [[science: Bearings-Only Ranging]]
+
 ### Reading the Waterfall
 
 **A straight line holds its bearing; a leaning line is moving across you.**
@@ -548,8 +576,8 @@ Why it works: [[science: Pressure and Depth]]
 - Silent things like wrecks need active sonar. Noisy things are found by listening.
 - Charts can be wrong. Trust your fathometer, then check.
 - Clear your baffles: turn now and then to listen behind you.
-- Heard on the towed array but not the bow? The contact may be far away: the towed array hears low pitches better and trails away from your own noise. **(not in the game yet)**
-- The towed array can't tell left from right until you turn. **(not in the game yet)**
+- Heard on the towed array but not the hull array? The contact may be far away: the towed array is longer and trails away from your own noise.
+- The towed array can't tell left from right until you turn.
 
 ## The Real Science
 
@@ -715,8 +743,22 @@ Whether you hear something comes down to one sum:
 
 - A sonar array is many hydrophones working together. By combining them with tiny time delays, the sonar listens in one direction at a time: a **beam**.[^urick-1983]
 - A narrow beam hears less of the background noise, so a faint contact stands out more. Listening over a wide sector lets in more noise, so each contact stands out less.
-- The bow array can't hear directly behind the submarine: the hull and the propeller's noise are in the way. That blind area is the **baffles**.
-- **Towed array:** a long line of hydrophones trailed far behind the submarine, away from its own noise, good at low frequencies. It can't tell left from right on its own until the submarine turns. **(not in the game yet)**
+- The hull array can't hear directly behind the submarine: the hull and the propeller's noise are in the way. That blind area is the **baffles**.
+- **Towed array:** a long line of hydrophones trailed far behind the submarine, away from its own noise. It can't tell left from right on its own until the submarine turns. See _Towed Arrays_, next.
+
+### Towed Arrays
+
+**Longer and farther from your own noise, so it hears more; a plain line, so it can't tell left from right.**
+
+- **Length gives gain.** The game's array is 156 m long, the size of a published research array.[^felisberto-jesus-1996] Its beams are 51 × wavelength ÷ length degrees wide, looking straight out to the side.[^barbagelata-2008] By the same rule the hull array's 5° beam is that of a line only 16 m long, so the towed array's gain is 10 log₁₀(156 ÷ 16) = 10 dB more.
+- **Beams widen toward the ends.** 30° away from dead ahead or dead astern a beam is twice as wide as out to the side, and right at the ends it is widest of all.[^orfanidis-ewa]
+- **Distance keeps your own noise away.** Your noise spreads out on its way down the cable, so a longer cable means less of it at the array.[^barbagelata-2008] The game's cable is 500 m,[?] which takes about 55 dB off.
+- **Water rushing past makes its own noise:** about 2 dB more for every knot. In sea trials it was a little above a calm sea's noise (sea state 1) at 15 knots, and much stronger at low pitches.[^beerens-tno]
+- **Left or right?** A straight line of hydrophones hears exactly the same from both sides, so a contact and its mirror image look alike until the array points another way.[^barbagelata-2008]
+- **Bends make it deaf.** The array follows the ship's track, a delayed copy of its course.[^felisberto-jesus-1996] While it is bent, the hydrophones' signals no longer line up when they are added together. The game adds them up along the array's real curve, so the loss comes from its shape: up to about 20 dB in the middle of a 60° turn, and less at low pitches. Published arrays are useful only while straight.[^barbagelata-2008]
+- **Speed limit:** a present-day towed array's maker gives 18 knots.[^general-dynamics-towed]
+- **Our guesses:** the winch runs at 2 m/s,[?] and below 2 knots the array droops and hears next to nothing.[?]
+- **Simplified:** the array keeps the depth you had when you passed each spot, where a real one also hangs a little lower when slow. Its hydrophones are taken to be close enough together at every pitch. Your listening beam for the narrowband displays and the sound is 5° wide with either array.
 
 ### LOFAR: Reading Machinery Tones
 

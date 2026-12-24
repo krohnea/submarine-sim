@@ -27,7 +27,7 @@
  *   moves the cursor without touching the sector.
  */
 
-import { BEARING_BINS, type SonarSweep } from "../sensors/passive-sonar.ts";
+import { BEARING_BINS, type SonarSweep } from "../sensors/sonar-array.ts";
 import { ACOUSTICS } from "../sensors/acoustics.ts";
 import { headingDifference, normalizeHeading } from "../world/index.ts";
 import { trackCanvasSize, type SizedCanvas } from "../ui/canvas.ts";
@@ -183,7 +183,8 @@ export class WaterfallView {
     this.repaint();
   }
 
-  private repaint(): void {
+  /** Redraw everything from the kept sweeps (also after switching between the hull and towed arrays). */
+  repaint(): void {
     this.clear();
     this.game.sweeps.forEach((sweep, rowIndex) => this.paintRow(sweep, rowIndex));
     this.draw();
@@ -233,7 +234,11 @@ export class WaterfallView {
     ctx.fillStyle = rgba(sonar.strip);
     ctx.fillRect(0, AXIS_HEIGHT, width, BAFFLE_STRIP);
     ctx.fillStyle = rgba(sonar.coral, 0.55);
-    for (let c = 0; c < 360; c++) {
+    const { towed } = this.game;
+    const onTowed = this.game.listeningWith === "towed";
+    // The towed array has no baffles, but all of it goes deaf while it is bent or drooping.
+    if (onTowed && (towed.bent || !towed.listening)) ctx.fillRect(0, AXIS_HEIGHT, width, BAFFLE_STRIP);
+    for (let c = 0; c < 360 && !onTowed; c++) {
       const trueBearing = (this.relative ? heading : this.trueCentre) + c - 180 + 0.5;
       if (Math.abs(headingDifference(heading, trueBearing)) > 180 - ACOUSTICS.baffleHalfWidthDeg) {
         ctx.fillRect(col(c), AXIS_HEIGHT, col(c + 1) - col(c) + 0.5, BAFFLE_STRIP);
@@ -292,6 +297,23 @@ export class WaterfallView {
       ctx.lineTo(cx, height);
       ctx.stroke();
       ctx.setLineDash([]);
+      // The towed array can't tell left from right: a faint line shows the cursor's mirror image across it.
+      if (onTowed) {
+        const mx = x(towed.bearingsHeard(this.cursorBearing + 0.5)[1]);
+        ctx.strokeStyle = rgba(sonar.lime, 0.45);
+        ctx.setLineDash([1, 6]);
+        ctx.beginPath();
+        ctx.moveTo(mx, top);
+        ctx.lineTo(mx, height);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    }
+    // The way the towed array points: a line, because everything to its left is mirrored to its right.
+    if (onTowed) {
+      const ax = x(towed.shape.headingDeg);
+      ctx.fillStyle = rgba(sonar.peach);
+      ctx.fillRect(ax - 1.5, AXIS_HEIGHT - 9, 3, 9);
     }
   }
 }

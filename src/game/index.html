@@ -1992,7 +1992,35 @@
                 title="Click a streak to put the cursor on it"
               ></canvas>
             </div>
-            <div class="row" style="margin-top: 8px">
+            <div class="row" style="margin-top: 8px" role="group" aria-label="Listening array">
+              <span>Listen with:</span>
+              <button
+                type="button"
+                data-array="hull"
+                aria-pressed="true"
+                title="The hydrophones on your hull: always ready, deaf behind you"
+              >
+                Hull Array
+              </button>
+              <button
+                type="button"
+                data-array="towed"
+                aria-pressed="false"
+                disabled
+                title="The long array behind you: hears farther, but shows every contact on both sides (stream it first)"
+              >
+                Towed Array
+              </button>
+              <button
+                type="button"
+                id="array-stream"
+                title="Pay the towed array out behind you, or reel it in (about 5 and a half minutes either way)"
+              >
+                Stream Towed Array
+              </button>
+              <span>Towed array: <b id="array-status">stowed</b></span>
+            </div>
+            <div class="row" style="margin-top: 6px">
               <span>Cursor bearing: <b id="cursor-bearing">click the waterfall</b></span>
               <button
                 type="button"
@@ -2446,8 +2474,8 @@
                 the bottom. From the surface the sound speed creeps up with depth, then turns back sharply as the water
                 gets colder. That turning point is the layer. Click it to put your layer mark there. Sound made above
                 the layer tends to stay above it, so listen on both sides. The layer moves with time and place: old or
-                far-off readings can be wrong. A solid line was measured by the probe; a dashed line was calculated from the
-                temperature it measured.
+                far-off readings can be wrong. A solid line was measured by the probe; a dashed line was calculated from
+                the temperature it measured.
               </p>
             </details>
             <div class="row seg charttools" role="group" aria-label="Launch a probe">
@@ -2710,8 +2738,8 @@
           <h2>Mission 3: Below the Layer</h2>
           <p>
             A training patrol. The sea lies in layers, and sound has trouble crossing from one to the next. A submarine
-            is somewhere north of you, hiding under the layer. Find out how deep the layer is, then go below it and
-            listen.
+            is somewhere north of you, slow, quiet and hiding under the layer. Find out how deep the layer is, then go
+            below it and listen with the array you tow behind you.
           </p>
           <ol>
             <li>
@@ -2724,17 +2752,27 @@
               Within 15 m counts.
             </li>
             <li>
-              <b>Go below it.</b> Look at the waterfall first, then order a depth at least 100 m deeper than the layer
-              on the <b>Helm</b> tab, and look again. A new streak should appear.
+              <b>Go below it.</b> On the <b>Helm</b> tab, order a depth at least 100 m deeper than the layer. With the
+              hull array, the submarine is barely there at best.
             </li>
             <li>
-              <b>Report the submarine.</b> Mark its bearing, move across the line, mark again, and report where the
-              lines cross. Within 1 km counts.
+              <b>Stream the towed array.</b> Stay at 4 knots and press <b>Stream Towed Array</b> under the waterfall. It
+              takes about 5 and a half minutes. Then press <b>Towed Array</b>: faint contacts stand out, but each one
+              shows twice, once on its real bearing and once mirrored across the array.
+            </li>
+            <li>
+              <b>Turn to tell left from right.</b> Note both streaks, then steer 090. The array goes deaf while the bend
+              passes along it. Once it is straight again, the streak that stayed near its old bearing is the real one.
+            </li>
+            <li>
+              <b>Report the submarine.</b> Mark the real bearing, keep going 4 or 5 kilometres, mark again, and report
+              where the lines cross. Within 1 km counts.
             </li>
           </ol>
           <p class="tips">
             <b>You're not alone.</b> A merchant ship is leaving to the east and a fishing boat works to the north-west.
-            Both are on the surface and louder than the submarine.
+            Both are on the surface and louder than the submarine, and the towed array mirrors them too. The bright
+            streak straight ahead of the array is your own submarine.
           </p>
         </div>
         <p class="tips">

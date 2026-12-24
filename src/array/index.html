@@ -1,0 +1,190 @@
+<!doctype html>
+<!--
+  index.html — page layout for the "Towed array" tool of the Proofing and
+  testing suite.
+
+  Plain-language summary:
+    Drives a sub with the game's towed array out through a turn in an empty
+    patch of sea, seen from above, and shows what the array hears against
+    what is really there. This file only describes WHERE things go and how
+    they look; behaviour is in main.ts next to it. The build pastes the code
+    in at APP_SCRIPT.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Towed array</title>
+    <!-- FONT_FACE: the build puts nothing here (lite). No web fonts are fetched. -->
+    <style>
+      /*
+  VOICE: a calm engineering instrument; exact numbers, little decoration.
+  IDEA: the array from above, bending behind the sub, beside what it hears that moment.
+  COLOUR: teal = your sub and array; coral = the real contact; amber = its mirror image.
+  LAYOUT: controls on top, the view from above and the bearings side by side, noise by speed below.
+*/
+      :root {
+        color-scheme: dark;
+        --bg: #0b1a1e;
+        --panel: #10252b;
+        --line: rgba(230, 238, 240, 0.12);
+        --ink: #e6eef0;
+        --muted: #8fa6ad;
+        --teal: #5fd4c4;
+        --lime: #c8e66f;
+        --coral: #ff8a7a;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          14px/1.45 "IBM Plex Sans",
+          system-ui,
+          "Segoe UI",
+          Roboto,
+          "Helvetica Neue",
+          Arial,
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: end;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 17px;
+        margin: 0 12px 0 0;
+      }
+      label {
+        display: flex;
+        flex-direction: column;
+        font-size: 12px;
+        color: var(--muted);
+        gap: 2px;
+      }
+      select,
+      button,
+      input {
+        font: inherit;
+        color: var(--ink);
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        accent-color: var(--teal);
+        min-height: 34px;
+        padding: 0 8px;
+      }
+      .views {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr));
+        gap: 12px;
+        padding: 0 12px 12px;
+      }
+      .views figure {
+        margin: 0;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 8px;
+      }
+      .views figcaption {
+        color: var(--muted);
+        font-size: 12px;
+        margin-bottom: 4px;
+      }
+      canvas {
+        width: 100%;
+        aspect-ratio: 4 / 3;
+        display: block;
+      }
+      table {
+        border-collapse: collapse;
+        margin: 0 12px 12px;
+        font-size: 13px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 2px 12px 2px 0;
+      }
+      th {
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .note {
+        padding: 0 12px 8px;
+        color: var(--muted);
+        font-size: 12px;
+        margin: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Towed Array</h1>
+      <label
+        >Turn right by (degrees)
+        <input id="turn" type="number" min="0" max="180" step="10" value="60" style="width: 100px" />
+      </label>
+      <label
+        >Speed
+        <select id="speed">
+          <option>4</option>
+          <option>8</option>
+          <option>12</option>
+          <option>18</option>
+        </select>
+      </label>
+      <label
+        >Contact's bearing (degrees)
+        <input id="bearing" type="number" min="0" max="359" step="5" value="110" style="width: 100px" />
+      </label>
+      <label style="flex: 1 1 240px"
+        ><span>Time since the turn was ordered: <b id="time-text"></b></span>
+        <input id="time" type="range" min="0" max="600" step="5" value="0" style="padding: 0" />
+      </label>
+      <button type="button" id="play">Play</button>
+    </header>
+    <p class="note">
+      This runs the game's own array (src/sensors/towed-array.ts) behind the game's own sub in Mission 3's sea. The
+      contact stays still, 6 km away. Drag the time slider through the turn: the bend travels down the cable, the array
+      goes deaf while it is bent, and afterwards only the mirror image has moved.
+    </p>
+    <div class="views">
+      <figure>
+        <figcaption>
+          From above, north up: your sub, its cable and the hydrophones (thick). Lines from the array: the real contact
+          (coral) and its mirror image (amber)
+        </figcaption>
+        <canvas id="map" width="880" height="660"></canvas>
+      </figure>
+      <figure>
+        <figcaption>What the array hears now, by true bearing (teal), and what the hull array hears (white)</figcaption>
+        <canvas id="levels" width="880" height="660"></canvas>
+      </figure>
+      <figure>
+        <figcaption>At this moment</figcaption>
+        <table>
+          <tbody id="numbers"></tbody>
+        </table>
+      </figure>
+      <figure>
+        <figcaption>
+          Your own noise at each array, by speed, at 250 m deep (dB). Sea noise is the same for both
+        </figcaption>
+        <table>
+          <tbody id="noise"></tbody>
+        </table>
+      </figure>
+    </div>
+    <!-- APP_SCRIPT -->
+  </body>
+</html>
