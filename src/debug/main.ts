@@ -3,7 +3,8 @@
  *
  * Plain-language summary:
  *   1. Builds the hidden world of the chosen mission's map (Mission 2, the
- *      circling sub, unless you pick another in the Map menu).
+ *      circling sub, unless you pick another in the Map menu). "Random map"
+ *      shows a code box: type a code from the game to see that map's truth.
  *   2. Connects the views (map, cross-section, water charts, readouts).
  *   3. Connects the developer controls: map choice, time speed, restart, and a simple
  *      helm for your sub (heading, speed, depth sliders, or click the map).
@@ -26,6 +27,7 @@ import {
   clamp,
   type Scenario,
 } from "../world/index.ts";
+import { formatCode, generateMap, parseCode } from "../generator/index.ts";
 import { MapView } from "./map-view.ts";
 import { formatClock, updateReadouts, type PerformanceStats } from "./readouts.ts";
 import { SectionView } from "./section-view.ts";
@@ -44,7 +46,22 @@ const MAPS: Record<string, Scenario> = {
   layer: LAYER_TRAINING_SCENARIO,
 };
 const mapPicker = byId<HTMLSelectElement>("scenario");
-const chosenMap = () => MAPS[mapPicker.value] ?? CIRCLING_SUB_SCENARIO;
+/** Where a random map's code is typed; only shown while "Random map" is chosen. */
+const codeInput = byId<HTMLInputElement>("map-code");
+
+/**
+ * The map to show. For a random map the code is turned into its map by the
+ * game's own generator. A code that makes no sense shows SUB-1 instead, and
+ * the box is rewritten so it always names the map on the screen.
+ */
+function chosenMap(): Scenario {
+  const random = mapPicker.value === "random";
+  byId("code-box").hidden = !random;
+  if (!random) return MAPS[mapPicker.value] ?? CIRCLING_SUB_SCENARIO;
+  const code = parseCode(codeInput.value, "sub") ?? { goal: "sub", seed: 1 };
+  codeInput.value = formatCode(code);
+  return generateMap(code).scenario;
+}
 
 const buildStart = performance.now();
 let world = new World(chosenMap());
@@ -96,6 +113,7 @@ function restart(): void {
 }
 byId("restart").addEventListener("click", restart);
 mapPicker.addEventListener("change", restart);
+codeInput.addEventListener("change", restart);
 refreshTimeButtons();
 
 // ---- developer helm for the player's sub -------------------------------------

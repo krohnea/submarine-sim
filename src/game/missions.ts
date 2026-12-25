@@ -6,7 +6,8 @@
  *   looking for (a vessel or a wreck), how close a report must be to count,
  *   whether the player must also measure the water's layer first, and a few
  *   presentation details. Adding a mission means adding an entry
- *   here and its briefing text in index.html.
+ *   here and its briefing text in index.html. Random maps make their own
+ *   definition when they are generated (random-map.ts).
  */
 
 import {
@@ -19,14 +20,26 @@ import {
 /** The missions on the menu. */
 export type MissionId = "treasure" | "circling" | "layer";
 
+/**
+ * What a mission asks for:
+ * - "vessel" or "wreck": find that one thing, by its id in the scenario.
+ * - "contacts": work out what every one of these ships and animals is (random maps).
+ * - "none": nothing at all; the player explores as long as they like (random maps, freeplay).
+ */
+export type MissionTarget =
+  | { kind: "vessel" | "wreck"; id: string }
+  | { kind: "contacts"; ids: string[] }
+  | { kind: "none" };
+
 export interface MissionDefinition {
-  /** A menu mission's id, or "bench" for the developer audio test bench (src/bench/). */
-  id: MissionId | "bench";
+  /** A menu mission's id, "random" for a generated map, or "bench" for the developer audio test bench (src/bench/). */
+  id: MissionId | "random" | "bench";
+  /** Its number on the menu (0 when it isn't on it). */
   number: number;
   title: string;
   scenario: Scenario;
-  /** What the player must find: a vessel or a wreck, by its id in the scenario. */
-  target: { kind: "vessel" | "wreck"; id: string };
+  /** What the player must do (see MissionTarget). */
+  target: MissionTarget;
   /** A report within this distance of the target counts as found. */
   successRadiusMetres: number;
   /**
@@ -41,6 +54,8 @@ export interface MissionDefinition {
   startSonar: "passive" | "active";
   /** What the target is called in messages. */
   targetName: string;
+  /** Random maps only (random-map.ts): the code that recreates the map, the orders, and what the crew knows. */
+  randomMap?: { code: string; orders: string; facts: { label: string; text: string }[] };
 }
 
 export const MISSIONS: Record<MissionId, MissionDefinition> = {

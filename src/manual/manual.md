@@ -58,6 +58,29 @@ You command a submarine you can never see from outside. Everything you know come
 - Opening **Missions** mid-mission is safe: **Back to Your Mission** (or Esc, or a click outside the menu) returns you to it. Picking a mission while one is under way asks you to click it twice, because it throws away the mission you're in.
 - To stop and see what was really there, open **Briefing** and press **Give Up and Debrief** (twice, to be sure).
 
+### Random Maps
+
+**A new sea every time: roll maps until you like one, or type a code to get one back.**
+
+Choose **Random Map** from the **Missions** menu and pick a goal:
+
+| Goal | What to do |
+| --- | --- |
+| **Find the wreck** | Search the dashed box with active sonar. Report within 500 m. |
+| **Find the submarine** | Listen for a submarine patrolling somewhere in the dashed box. Report within 1 km. |
+| **Identify every contact** | Start a contact on every trace, choose what each one is in the contact log, then press **Report My Contacts**. You hear how many are right, but not which. |
+| **Freeplay** | No goal, and nothing to win or lose. A wreck or a submarine may be there, or not. A report tells you whether you found one. End it from the **Briefing** with **End and Debrief**. |
+
+- **New Map** makes another map, as often as you like. The picture is your chart, with your starting place and the box to search.
+- **Play This Map** opens its briefing.
+- **The code is the map.** A code such as SUB-482913 always makes the same sea, ships and target. Type one in and press **Get Map** to play it again, or read it out to a friend. The code is on this screen, in the briefing and in the Debrief.
+- **Use the same version of the game.** Another version may make a different map from the same code, so note the version beside it.
+- **Nothing is saved.** A code brings back the map, not what you did in it.
+- **Every map is checked before you see it.** The game makes sure you can sail there, and that what you are looking for can be heard or seen from more than one place. Maps that fail are thrown away.
+- **The chart has gaps.** It is drawn from depths measured along survey lines, shown as dots on the **Chart** tab. A peak between the lines isn't on it, so keep the fathometer on.
+
+Why it works: [[science: The Shape of the Seafloor]] [[science: How Charts Are Made]]
+
 ### The Screen at a Glance
 
 **The strip on top shows your ship; the tabs below show one screen at a time; the side panel is always in view.**
@@ -306,7 +329,7 @@ Why it works: [[science: Bearings-Only Ranging]]
 
 **After a mission, see what was really there next to what you thought.**
 
-When you find the target, or give up from the **Briefing**, the Debrief shows what really happened.
+When you finish the mission, or end it from the **Briefing**, the Debrief shows what really happened.
 
 - **True Map** shows the real seafloor, rocks missing from your chart, wrecks, every vessel's real track, sea life and rain showers. Tick **Bottom types** to colour the seafloor mud, sand or rock. Your own plot is drawn faintly on top, so you can see how far off it was. Ships beyond the operating area are shown at its edge.
 - **Your Chart** shows only what you had: the chart, where you thought you were, your bearing lines, contacts, marks and reports.
@@ -867,6 +890,38 @@ Whether you hear something comes down to one sum:
 - A submarine's depth gauge actually measures pressure and converts it to depth with a standard formula (UNESCO 1983). Real seawater density varies, so the conversion is very slightly off. The game reproduces that small error.[^fofonoff-millard-1983] The seawater density formula it uses for this has no source yet.[?]
 - Depth is measured at a fixed point on the hull. The keel sits deeper, which matters near the seafloor.
 
+### The Shape of the Seafloor
+
+**Shelf, slope, plain, hills and mountains each have their own size and steepness.**
+
+Random maps are built from the main kinds of real seafloor:
+
+| Seafloor | What it's like | In the game |
+| --- | --- | --- |
+| Shelf | The flooded edge of a continent. Almost flat: about a tenth of a degree.[^miracosta-shelf] | Often sand, 100-175 m deep |
+| Shelf edge and slope | The shelf ends at about 135 m deep, then drops away at about 4 degrees.[^webb-margins] | Down to 700-1,500 m |
+| Submarine canyon | A valley cut into the slope, several kilometres wide.[^harris-macmillan-lawler-2015] | About 1.5-4.5 km wide |
+| Seamount | An old volcano. Bell-shaped, steepest at about 14 degrees.[^gevorgian-2023] | 420-2,500 m high |
+| Ridge | A mountain chain more than 1,000 m high.[^chamberlin-seafloor] | Crosses the map, with a lower pass |
+| Abyssal hills | Rough, deep seafloor with hills 300-1,000 m high.[^chamberlin-seafloor] | 2,000-3,200 m deep |
+
+**Differs from its source:** real deep seafloor often lies deeper than on these maps. The depths of the deep plains, and of the deep shelf some maps use, are the game's own choice.[?]
+
+**The water** follows the season. At mid-latitudes the stirred top layer is about 20 m deep in summer and 150 m in winter.[^deboyer-montegut-2004] The surface is 8 to 15 °C warmer in summer than in winter.[^webb-temperature] How deep the thermocline reaches, and how cold it is there, are the game's own estimates.[?]
+
+**Traffic** differs by type. Cargo ships hold a steady lane. Fishing boats tow slowly, at 2.5 to 5.5 knots for a trawler, and some lie almost still while they work their gear.[^desouza-2016] How many ships and animals a map has is the game's own choice.[?]
+
+### How Charts Are Made
+
+**A chart is a set of measured depths joined up by guesswork.**
+
+- For most of history, surveyors measured depth one spot at a time: first with a weighted line, later with an echo sounder looking straight down. Both left gaps between the survey ship's lines.[^noaa-survey-age-2015]
+- Many charts still mix old and new surveys, so one part can be far better than another.[^noaa-survey-age-2015]
+- An international standard says how far apart the lines may be. In its 1998 edition, offshore lines could be 4 times the water depth apart, with positions good to 150 m plus 5% of the depth.[^iho-s44-1998]
+- On random maps the game does the same. A pretend survey ship runs its lines over the hidden seafloor, with errors of that size, and your chart is drawn only from what it measured. In hand-built missions the chart is the true seafloor with some rocks left out.
+
+**Differs from its source:** lines on random maps are never more than 2.5 km apart, even in deep water where the standard allows more.
+
 ### Tides and Currents
 
 **Real water depth is chart depth plus tide, and currents push you off your plot.**
@@ -876,7 +931,7 @@ Whether you hear something comes down to one sum:
 - **Currents** carry the whole submarine with them. Your speed log measures speed through the water, not over the ground, so a current pushes you off your plotted position without any instrument noticing.
 - **Currents change with place.** Slowly turning eddies from a few hundred metres to 10 km across are common in the upper ocean,[^mcwilliams-2016] so the current here may not be the current over there.
 - **Currents change with depth.** Wind drags the surface along, 45° to the right of the wind in the northern half of the world. Each slice of water below turns further right and moves more slowly, until the drag is gone.[^stewart-ipo-ekman] In a moderate breeze that takes about 60 m.
-- The game has a 2 m tide. Missions 1 and 2 have one steady current. Mission 3 has a current that fades with depth, an eddy and wind drift; the eddy's shape and speed, and how fast the current fades, are the game's own choices.[?] Tidal currents come later.
+- The game has a 2 m tide. Missions 1 and 2 have one steady current. Mission 3 and the random maps have a current that fades with depth and wind drift, and often an eddy; the eddy's shape and speed, and how fast the current fades, are the game's own choices.[?] Tidal currents come later.
 
 ### Colours Anyone Can Read
 

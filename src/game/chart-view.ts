@@ -199,6 +199,15 @@ export class ChartView {
       ctx.fillText(`${km}`, 2, gy - 2);
     }
 
+    // Random maps, detailed chart: a dot at every depth the surveyors measured. Between the dots the chart is a guess.
+    if (this.detailed) {
+      ctx.fillStyle = ui.gridLabel;
+      for (const s of this.game.world.chartTerrain.soundings) {
+        const [sx, sy] = this.toScreen(s.x, s.y);
+        ctx.fillRect(sx - 1, sy - 1, 2, 2);
+      }
+    }
+
     // Search area.
     const area = this.game.definition.searchArea;
     if (area) {

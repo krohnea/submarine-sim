@@ -13,12 +13,38 @@
  *   true layer at the place and time that probe was launched. The mission is
  *   over when everything asked for has been found, in either order.
  *
+ *   Random maps add two kinds of mission. In "identify every contact" the
+ *   player classifies the contacts in their log and hands the whole list in;
+ *   the answer says how many of the ships and animals they have right, but
+ *   not which. In freeplay there is nothing to win: a report says whether a
+ *   wreck or a submarine is really there, and the mission carries on.
+ *
  *   This file only keeps score; it never draws anything.
  */
 
 import type { ProbeReading } from "../sensors/water-probe.ts";
-import type { World } from "../world/index.ts";
+import { SeaLife, Vessel, type SoundSource, type World } from "../world/index.ts";
+import type { Classification, Contact } from "./contacts.ts";
 import type { MissionDefinition } from "./missions.ts";
+import { identifyContacts } from "./replay.ts";
+
+/** What the player should call each vessel class in the contact log. */
+const RIGHT_NAME: Record<string, Classification> = {
+  "bulk-carrier": "Merchant",
+  "container-ship": "Container ship",
+  "ropax-ferry": "Ferry",
+  "fishing-boat": "Fishing",
+  "enemy-sub-a": "Submarine",
+};
+
+/** The right classification for a ship or animal ("Biologic" is the sonar crews' word for sea life). */
+export function rightClassification(source: SoundSource): Classification {
+  if (source instanceof SeaLife) return "Biologic";
+  return (source instanceof Vessel && RIGHT_NAME[source.classId ?? ""]) || "Unknown";
+}
+
+/** In freeplay, a report this close to a wreck or a submarine counts, metres: the same as in the missions. */
+const FREEPLAY_RADIUS = { wreck: 500, vessel: 1_000 } as const;
 
 /** A bearing line the player drew from their estimated position. */
 export interface BearingMark {
@@ -34,8 +60,16 @@ export interface Report {
   x: number;
   y: number;
   found: boolean;
-  /** True distance from the enemy, revealed only in the debrief. */
+  /** True distance from the target, revealed only in the debrief (Infinity in freeplay when there is nothing to find). */
   errorMetres: number;
+}
+
+/** One hand-in of the contact log, in "identify every contact". */
+export interface ContactsReport {
+  timeSeconds: number;
+  /** How many of the ships and animals were classified correctly, out of how many. */
+  right: number;
+  total: number;
 }
 
 /** One report of the layer's depth, read off a probe's graph. */
@@ -57,6 +91,7 @@ export class Mission {
   readonly marks: BearingMark[] = [];
   readonly reports: Report[] = [];
   readonly layerReports: LayerReport[] = [];
+  readonly contactsReports: ContactsReport[] = [];
   readonly definition: MissionDefinition;
   private readonly world: World;
 
@@ -65,10 +100,35 @@ export class Mission {
     this.definition = definition;
   }
 
-  /** Where the target truly is right now (hidden from the player's screens). */
-  targetPosition(): { x: number; y: number } {
+  /** Where the target truly is right now (hidden from the player's screens). Null when the mission has no single target. */
+  targetPosition(): { x: number; y: number } | null {
     const t = this.definition.target;
-    return t.kind === "vessel" ? this.world.getVessel(t.id) : this.world.getWreck(t.id);
+    if (t.kind === "vessel") return this.world.getVessel(t.id);
+    if (t.kind === "wreck") return this.world.getWreck(t.id);
+    return null;
+  }
+
+  /**
+   * Check the whole contact log ("identify every contact"). A ship or animal
+   * counts when at least one contact followed it and every contact that did
+   * carries the right name. Contacts still marked Unknown are ignored.
+   */
+  reportContacts(contacts: readonly Contact[]): ContactsReport {
+    const target = this.definition.target;
+    const ids = target.kind === "contacts" ? target.ids : [];
+    const truths = identifyContacts(contacts, this.world);
+    let right = 0;
+    for (const id of ids) {
+      const source = this.world.soundSources.find((s) => s.id === id)!;
+      const names = contacts
+        .filter((c, i) => truths[i].vesselId === id && c.classification !== "Unknown")
+        .map((c) => c.classification);
+      if (names.length > 0 && names.every((n) => n === rightClassification(source))) right++;
+    }
+    const result = { timeSeconds: this.world.timeSeconds, right, total: ids.length };
+    this.contactsReports.push(result);
+    if (ids.length > 0 && right === ids.length) this.state = "found";
+    return result;
   }
 
   addMark(mark: BearingMark): void {
@@ -118,17 +178,29 @@ export class Mission {
 
   /** Check a reported position against the hidden truth. */
   report(x: number, y: number): Report {
+    const away = (p: { x: number; y: number }) => Math.hypot(p.x - x, p.y - y);
     const target = this.targetPosition();
-    const errorMetres = Math.hypot(target.x - x, target.y - y);
+    let errorMetres: number;
+    let found: boolean;
+    if (target) {
+      errorMetres = away(target);
+      found = errorMetres <= this.definition.successRadiusMetres;
+    } else {
+      // Freeplay: is there any wreck or submarine near here?
+      const wrecks = this.world.wrecks.map(away);
+      const subs = this.world.vessels.filter((v) => v.side === "enemy").map(away);
+      errorMetres = Math.min(...wrecks, ...subs);
+      found = wrecks.some((d) => d <= FREEPLAY_RADIUS.wreck) || subs.some((d) => d <= FREEPLAY_RADIUS.vessel);
+    }
     const result: Report = {
       timeSeconds: this.world.timeSeconds,
       x,
       y,
-      found: errorMetres <= this.definition.successRadiusMetres,
+      found,
       errorMetres,
     };
     this.reports.push(result);
-    this.finishIfDone();
+    if (target) this.finishIfDone();
     return result;
   }
 }

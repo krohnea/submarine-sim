@@ -70,6 +70,42 @@ export interface CanyonSpec {
 }
 
 /**
+ * How the general seafloor deepens in one direction, as a list of points: used
+ * for a flat shelf that breaks into a steeper slope and levels out below it.
+ */
+export interface DepthProfileSpec {
+  /** Compass direction in which the points are laid out. */
+  towardDeg: number;
+  /** Depth at distances along that direction, measured from the middle of the map (metres, in rising order). */
+  points: { metres: number; depth: number }[];
+}
+
+/** A submarine canyon running from its head to its mouth in any direction. */
+export interface ValleySpec {
+  head: { x: number; y: number };
+  mouth: { x: number; y: number };
+  /** How far it snakes to either side of the straight line. */
+  meander: number;
+  /** Extra depth along its centre once it has cut in fully, and its half-width. */
+  extraDepth: number;
+  halfWidth: number;
+}
+
+/** How the area was surveyed for the player's chart (see survey.ts). */
+export interface SurveySpec {
+  /** Compass direction the survey ship ran its lines, and the gap between lines. */
+  lineHeadingDeg: number;
+  lineSpacingMetres: number;
+  /** Gap between depth measurements along a line. */
+  soundingSpacingMetres: number;
+  /** Largest error in where a sounding was taken, metres. */
+  positionErrorMetres: number;
+  /** Largest error in the depth measured, as a share of the depth (0.023 = 2.3%). */
+  depthErrorFraction: number;
+  seed: number;
+}
+
+/**
  * A small rocky outcrop on the seafloor. If `charted` is false it exists in the
  * real world but is missing from the player's chart, as on real charts.
  */
@@ -203,6 +239,8 @@ export interface VesselSpec {
         minKnots: number;
         maxKnots: number;
         seed: number;
+        /** How often a new leg is spent stopped, working the gear: 0 (never, the default) to 1. */
+        stopChance?: number;
       };
 }
 
@@ -225,6 +263,18 @@ export interface Scenario {
   ridges: RidgeSpec[];
   seamounts: SeamountSpec[];
   canyons: CanyonSpec[];
+  /** Optional: a general seafloor shape that replaces the plain west-to-east slope. */
+  depthProfile?: DepthProfileSpec;
+  /** Optional: canyons that can run in any direction. */
+  valleys?: ValleySpec[];
+  /** Optional: flat seafloor shallower than this is bare rock, metres (default 130). Steep seafloor always is. */
+  shallowRockDepth?: number;
+  /**
+   * Optional: draw the player's chart only from these survey soundings, so it
+   * misses what lies between them. Left out, the chart is the true seafloor
+   * without the uncharted features.
+   */
+  survey?: SurveySpec;
   /** Optional small rocky outcrops (some may be missing from the chart). */
   outcrops?: OutcropSpec[];
   /** Optional sunken ships. */

@@ -1081,6 +1081,57 @@
       .missions span {
         color: var(--muted);
       }
+      /* ---- New Map screen: chart on the left, what you know on the right; stacked on phones ---- */
+      .card.new-map {
+        max-width: 860px;
+      }
+      .new-map-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 18px;
+        margin: 12px 0;
+      }
+      .new-map-grid canvas {
+        width: 100%;
+        height: auto;
+        border-radius: 6px;
+      }
+      .card dl {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 6px 12px;
+        margin: 10px 0;
+        line-height: 1.45;
+      }
+      .card dt {
+        color: var(--muted);
+      }
+      .card dd {
+        margin: 0;
+      }
+      #map-code-form {
+        margin-top: 12px;
+      }
+      #map-code {
+        width: 150px;
+        min-height: 40px;
+        font: inherit;
+        color: var(--ink);
+        background: var(--well);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 0 8px;
+      }
+      #map-status {
+        min-height: 1.5em;
+        margin: 8px 0 0;
+        color: var(--coral);
+      }
+      @media (max-width: 640px) {
+        .new-map-grid {
+          grid-template-columns: 1fr;
+        }
+      }
       /* ---- Ship's condition strip: always in view under the header ---- */
       .strip {
         display: grid;
@@ -2670,6 +2721,16 @@
           <p class="sub" style="margin-top: 6px">Pin: <span id="pin-position">none</span></p>
           <div class="row">
             <button type="button" id="report" class="primary" disabled>Report Contact at Pin</button>
+            <!-- Random maps, "identify every contact" (main.ts): shown instead of the button above. -->
+            <button
+              type="button"
+              id="report-contacts"
+              class="primary"
+              hidden
+              title="Check your contact log: you hear how many are right, but not which"
+            >
+              Report My Contacts
+            </button>
             <button type="button" id="clear-pin" disabled>Clear Pin</button>
           </div>
           <p class="msg" id="report-result" role="status"></p>
@@ -2741,6 +2802,41 @@
             <b>You're not alone.</b> A merchant ship and two fishing boats are about. They're far louder than the
             submarine. Tell them apart by ear and by how they move: the merchant holds a steady course and its big
             propeller thumps slowly; fishing boats wander and their small propellers beat fast.
+          </p>
+        </div>
+        <!-- Random maps: main.ts fills in the orders and facts, and shows the tips for the goal. -->
+        <div data-mission="random">
+          <h2 id="random-title"></h2>
+          <p id="random-orders"></p>
+          <dl id="random-facts"></dl>
+          <p class="tips" data-goal="wreck">
+            <b>How to go about it.</b> Drive to the box and ping on low pitch from several spots, so your circles cover
+            all of it. Go back to the brightest small echoes and ping again from another side: a rock looks about the
+            same, a ship changes. Then pin the echo and press <b>Report Contact at Pin</b>.
+          </p>
+          <p class="tips" data-goal="vessel">
+            <b>How to go about it.</b> Launch a probe on the <b>Water</b> tab to find the layer, then listen above and
+            below it. Mark the bearing, drive a few kilometres across it and mark again. Where the lines cross is your
+            estimate. Stream the towed array if the contact is faint.
+          </p>
+          <p class="tips" data-goal="contacts">
+            <b>How to go about it.</b> Click each trace on the waterfall and press <b>New Contact</b>. Compare what
+            LOFAR, DEMON and your ears tell you with the <b>Database</b>, then pick the name in the contact log. Sea
+            life of any kind is called Biologic. A faint trace gets clearer closer in, or below the layer.
+          </p>
+          <p class="tips" data-goal="none">
+            <b>Ideas.</b> Follow one ship by ear and work out its course on the <b>Plot</b> tab. Map a seamount with the
+            fathometer. Launch probes in different places. To finish, open this Briefing again and press
+            <b>End and Debrief</b>.
+          </p>
+          <p class="tips">
+            <b>Mind the chart.</b> The dots on the <b>Chart</b> tab are the depths the surveyors measured. The rest was
+            filled in between them, so keep the fathometer on: a peak nobody measured isn't on the chart. Ships and sea
+            life are about, and you aren't told which.
+          </p>
+          <p class="tips">
+            <b>Map code: <span id="random-code"></span></b> (version __GAME_VERSION__). Write it down to play this map
+            again or to share it.
           </p>
         </div>
         <div data-mission="layer">
@@ -2976,6 +3072,9 @@
             <h3 class="debrief-h">Your Contacts</h3>
             <div id="debrief-contacts"></div>
             <p class="sub">
+              <span id="debrief-code" hidden
+                >Map code <b id="debrief-map-code"></b> (version __GAME_VERSION__): write it down to play this map again.
+              </span>
               Nothing here is saved. To play the same conditions again, use Play Again (the same mission seed).
             </p>
             <div class="row">
@@ -3021,6 +3120,10 @@
               >Training. Measure the water with a probe, find the layer, then dive below it to hear a submarine.</span
             >
           </button>
+          <button type="button" id="random-map">
+            <b>Random Map</b>
+            <span>A new sea every time. Find a wreck or a submarine, identify every contact, or just explore.</span>
+          </button>
         </div>
         <!-- Shown only once a mission has been picked (main.ts): returns to it without restarting.
              Esc or a click on the dark background does the same. -->
@@ -3028,6 +3131,43 @@
           <button type="button" id="menu-back" hidden>Back to Your Mission</button>
           <span id="menu-warning" style="color: var(--coral)" role="status"></span>
         </div>
+      </div>
+    </div>
+    <!-- The New Map screen (new-map-view.ts): roll random maps, or type a code to get one back. -->
+    <div class="overlay" id="new-map" role="dialog" aria-modal="true" aria-labelledby="new-map-title" hidden>
+      <div class="card new-map">
+        <h2 id="new-map-title">Random Map</h2>
+        <div class="row" role="radiogroup" aria-label="What to look for">
+          <label class="check"><input type="radio" name="map-goal" value="wreck" checked /> Find the wreck</label>
+          <label class="check"><input type="radio" name="map-goal" value="sub" /> Find the submarine</label>
+          <label class="check"><input type="radio" name="map-goal" value="contacts" /> Identify every contact</label>
+          <label class="check"><input type="radio" name="map-goal" value="free" /> Freeplay (no goal)</label>
+        </div>
+        <div class="new-map-grid">
+          <canvas id="map-preview" width="480" height="480" aria-label="Your chart of this map"></canvas>
+          <div>
+            <p id="map-orders"></p>
+            <dl id="map-facts"></dl>
+            <p>
+              Map code <b id="map-shown-code"></b><br />
+              <span class="sub"
+                >The code makes this same map again in version __GAME_VERSION__. Other versions may make a different
+                one.</span
+              >
+            </p>
+          </div>
+        </div>
+        <div class="row">
+          <button type="button" id="map-play" class="primary">Play This Map</button>
+          <button type="button" id="map-new">New Map</button>
+          <button type="button" id="map-back">Mission Menu</button>
+        </div>
+        <form class="row" id="map-code-form">
+          <label for="map-code">Have a code?</label>
+          <input id="map-code" type="text" maxlength="18" autocomplete="off" spellcheck="false" placeholder="SUB-482913" />
+          <button type="submit">Get Map</button>
+        </form>
+        <p id="map-status" role="status"></p>
       </div>
     </div>
     <!-- Settings (settings-view.ts): opened from the top bar, the Esc menu or the Briefing. The game pauses
