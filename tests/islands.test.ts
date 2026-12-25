@@ -9,6 +9,8 @@
  *     - nothing ever starts on land, and ships steer round islands for hours
  *     - an island cuts off sound, lets a little bend round its ends (more at
  *       low pitches), and hides a ship from a ping
+ *     - the slope up to the shore echoes a ping, and nothing beyond it does
+ *     - a hill above the sub echoes up its side; go above it and the water behind it fills in again
  *     - a submarine that hits the shore backs off and can sail on
  *     - the chart shows the coast where it really is, and the briefing says so
  *   Run with:  npm test
@@ -23,6 +25,7 @@ import { DeadReckoning } from "../src/sensors/navigation.ts";
 import {
   CIRCLING_SUB_SCENARIO,
   coastDistance,
+  createRandom,
   degToRad,
   islandDepth,
   metresOffshore,
@@ -197,6 +200,39 @@ test("a ship behind an island gives a ping no echo", () => {
   const [open, behind] = [echo([]), echo([ROUND])];
   assert.ok(open > 6, `only ${open.toFixed(1)} dB in open water`);
   assert.ok(Math.abs(behind) < 0.5, `${behind.toFixed(1)} dB from behind the island`);
+});
+
+/**
+ * Average echo (dB above noise, never less than 0) of a low-pitch ping due east in the test sea, over bearings 085
+ * to 095 and between two ranges. The sub lies 7 km west of the middle of the map.
+ */
+const eastEcho = (sea: Partial<Scenario>, depth: number, from: number, to: number): number => {
+  const world = new World({ ...testSea([]), ...sea });
+  world.getVessel("player").depth = depth;
+  const sonar = new ActiveSonar(world, "player", createRandom(3));
+  const ping = sonar.ping({ band: "low", power: "high", beam: "narrow", steerDeg: 90, rangeMetres: 8_000 });
+  let sum = 0;
+  let cells = 0;
+  for (let bin = Math.floor((85 / 360) * ping.bearingBins); bin < (95 / 360) * ping.bearingBins; bin++)
+    for (let r = Math.ceil(from / ping.cellMetres); r < to / ping.cellMetres; r++, cells++)
+      sum += Math.max(0, ping.levels[bin * ping.rangeBins + r]);
+  return sum / cells;
+};
+
+test("the slope above your own depth echoes right up to an island's shore, and nothing beyond it does", () => {
+  // From 60 m deep, the seafloor is higher than the sub for the last 700 m or so before the shore, 5 km away.
+  const beach = eastEcho({ islands: [ROUND] }, 60, 4_400, 4_900);
+  const inland = eastEcho({ islands: [ROUND] }, 60, 5_300, 7_800);
+  assert.ok(beach > 12, `only ${beach.toFixed(1)} dB from the slope below the shore`);
+  assert.ok(inland < 4, `${inland.toFixed(1)} dB from the land and beyond`);
+});
+
+test("a hill higher than you leaves black behind it; go above its top and the haze comes back", () => {
+  const hill = { seamounts: [{ x: 10_000, y: 12_000, summitDepth: 100, radius: 4_000 }] };
+  const side = eastEcho(hill, 200, 4_200, 4_800);
+  const [below, above] = [eastEcho(hill, 200, 6_000, 7_800), eastEcho(hill, 30, 6_000, 7_800)];
+  assert.ok(side > 12, `only ${side.toFixed(1)} dB from the side of the hill above the sub`);
+  assert.ok(above > below + 3, `behind the hill: ${below.toFixed(1)} dB from below its top, ${above.toFixed(1)} from above`);
 });
 
 test("a sub that hits the shore backs off by itself and can sail on", () => {

@@ -20,6 +20,8 @@
  *     - fishingBoat: a lone fishing boat under way, for LOFAR and DEMON.
  *     - echoes: a rocky outcrop, a wreck and a seamount around you, for the
  *       active sonar scope picture.
+ *     - island: a small round island to the north-east, for the picture of
+ *       what an island looks like on the active sonar scope.
  *     - ridge: you drive over a ridge with the fathometer on.
  *     - layer and deep: side views of sound bending (shadow zone, surface
  *       duct, convergence zones), traced with the game's own sound tracer.
@@ -37,6 +39,7 @@ import {
   buildSlice,
   deepOceanSlice,
   traceEnergyGrid,
+  type IslandSpec,
   type Scenario,
   type VesselSpec,
 } from "../world/index.ts";
@@ -211,6 +214,29 @@ export function echoesMission(): MissionDefinition {
       seamounts: [{ x: CENTRE + 3_000, y: CENTRE - 2_400, summitDepth: 150, radius: 1_200 }],
     }),
   );
+}
+
+/**
+ * The little island in the Manual's picture: 1.8 km across, with a 400 m wide
+ * shelf 60 m deep at its edge and then a flank as steep as the game's own
+ * islands (src/generator/islands.ts). Its south-western shore is about 2 km
+ * from you.
+ */
+export const PICTURE_ISLAND: IslandSpec = {
+  x: CENTRE + 2_050,
+  y: CENTRE + 2_050,
+  coastRadius: 900,
+  // An uneven coast, like a real one.
+  coastWaves: [{ count: 3, size: 0.1, phase: 0.6 }],
+  heightMetres: 120,
+  shelfWidth: 400,
+  shelfEdgeDepth: 60,
+  flankSlope: 0.19,
+};
+
+/** An island: you lie 60 m deep, south-west of it, and ping once on the low band, wide beam, 4 km range. */
+export function islandMission(): MissionDefinition {
+  return asMission(plainSea("Manual picture: an island", [ownSub(0)], { islands: [PICTURE_ISLAND] }));
 }
 
 /**

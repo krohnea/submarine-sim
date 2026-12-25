@@ -14,11 +14,15 @@
  *       away barely at all, and a ship's flat side seen square-on gives a
  *       very bright flash ("glint")
  *     - shadows: anything behind a rock or a wreck gets no sound at all
+ *     - high ground: a slope that climbs above the sub echoes like a wall, all
+ *       the way up to an island's shore. Behind the shore there is nothing:
+ *       sound can't pass through land
  *     - the bent sound paths: the ping's sound bends through the water
  *       layers and bounces off the seafloor and surface, exactly as a
  *       contact's noise does (src/world/rays.ts). Each ping traces a fan of
- *       paths along 24 compass sectors, so shadow zones, the surface duct
- *       and ridges in the way all show on the scope.
+ *       paths along 24 compass sectors (narrower ones toward an island), so
+ *       shadow zones, the surface duct and ridges in the way all show on the
+ *       scope.
  *   This is the "active sonar equation", the echo version of the passive
  *   one in acoustics.ts: echo = source level - 2 x transmission loss
  *   + target strength, compared against the noise.
@@ -58,6 +62,7 @@ import {
   degToRad,
   gridEnergyAt,
   headingDifference,
+  islandReach,
   surfaceBackscatterDb,
   traceEnergyGrid,
   volumeScatteringDb,
@@ -108,6 +113,8 @@ export const ACTIVE_SONAR = {
   maxRangeBins: 400,
   /** Each ping traces sound paths along this many compass sectors. */
   sectors: 24,
+  /** A sector with an island in it is cut into this many narrower ones, or the island's shadow would look far too wide. */
+  islandSectorSplit: 5,
   /** Paths per sector fan, steepest angle (deg), and the grid the energy is spread on (m). */
   sectorRays: 121,
   sectorMaxAngleDeg: 70,
@@ -193,6 +200,19 @@ export class ActiveSonar {
     );
   }
 
+  /** Is any land within reach in this compass sector? Each island counts as a circle that holds its whole coast. */
+  private islandInSector(centreDeg: number, widthDeg: number, maxRange: number): boolean {
+    return this.world.terrain.islands.some((island) => {
+      const radius = islandReach(island, 0);
+      const distance = Math.hypot(island.x - this.own.x, island.y - this.own.y);
+      if (distance - radius > maxRange) return false;
+      if (distance <= radius) return true;
+      const halfWidthDeg = (Math.asin(radius / distance) * 180) / Math.PI;
+      const bearing = bearingTo(this.own, { x: island.x, y: island.y, depth: 0 });
+      return Math.abs(headingDifference(centreDeg, bearing)) <= halfWidthDeg + widthDeg / 2;
+    });
+  }
+
   /** One-way loss (dB) to a point, read from a sector's traced field. */
   private static fieldLossDb(field: EnergyGrid, range: number, depth: number): number {
     // Read just above the seafloor: the grid's own bottom line may differ a little from this exact spot.
@@ -205,7 +225,7 @@ export class ActiveSonar {
   /**
    * Send one ping and work out every echo.
    *
-   * The steps: (1) trace the ping's sound out along 24 compass sectors; (2) work out the haze that comes back
+   * The steps: (1) trace the ping's sound out along 24 compass sectors (five times as many toward an island); (2) work out the haze that comes back
    * from waves and sea life; (3) for each bearing, walk outward along the seafloor adding its echo, and any
    * wreck's; (4) add other vessels, whales and fish; (5) blur sideways by the width of a real beam; (6) turn
    * power into decibels above the noise.
@@ -235,18 +255,31 @@ export class ActiveSonar {
     // Trace the ping's sound along each compass sector this ping looks into.
     const sectorCount = ACTIVE_SONAR.sectors;
     const sectorWidth = 360 / sectorCount;
-    const fields: (EnergyGrid | null)[] = [];
+    const split = ACTIVE_SONAR.islandSectorSplit;
+    // For each sector: its trace, or several side by side where there is an island, or null outside a narrow beam.
+    const sectors: (EnergyGrid[] | null)[] = [];
     for (let k = 0; k < sectorCount; k++) {
       const centre = (k + 0.5) * sectorWidth;
       const inBeam =
         !narrow ||
         Math.abs(headingDifference(settings.steerDeg, centre)) <= ACTIVE_SONAR.narrowBeamWidthDeg / 2 + sectorWidth / 2;
-      fields.push(inBeam ? this.sectorField(centre, band.frequencyHz, settings.rangeMetres) : null);
+      if (!inBeam) {
+        sectors.push(null);
+        continue;
+      }
+      const parts = this.islandInSector(centre, sectorWidth, settings.rangeMetres) ? split : 1;
+      sectors.push(
+        Array.from({ length: parts }, (_, i) =>
+          this.sectorField((k + (i + 0.5) / parts) * sectorWidth, band.frequencyHz, settings.rangeMetres),
+        ),
+      );
     }
     // The traced sector a bearing falls in. Near the edge of a narrow beam that may be a neighbour.
-    const fieldFor = (bearing: number): EnergyGrid =>
-      fields[Math.floor((((bearing % 360) + 360) % 360) / sectorWidth) % sectorCount] ??
-      fields.find((f) => f !== null)!;
+    const fieldFor = (bearing: number): EnergyGrid => {
+      const place = (((bearing % 360) + 360) % 360) / sectorWidth;
+      const parts = sectors[Math.floor(place) % sectorCount] ?? sectors.find((f) => f !== null)!;
+      return parts[Math.floor((place % 1) * parts.length)];
+    };
 
     // Surface and volume reverberation per sector and range cell (worked out
     // once per sector, then shared by every bearing slice in it), as power
@@ -262,8 +295,7 @@ export class ActiveSonar {
         surfaceStrength[r] = 10 ** (surfaceBackscatterDb(wind, band.frequencyHz, grazingDeg) / 10);
       }
       const volumeStrength: number[] = [];
-      for (const field of fields) {
-        if (!field || reverbDb.has(field)) continue;
+      for (const field of sectors.flatMap((parts) => parts ?? [])) {
         for (let j = volumeStrength.length; j < field.depthCells; j++) {
           volumeStrength.push(
             10 ** (volumeScatteringDb(j * field.depthStep, hour, band.frequencyHz, world.scenario.scattering) / 10),
@@ -331,11 +363,9 @@ export class ActiveSonar {
         if (!terrain.contains(x, y)) break;
         const crossing = crossings.find((c) => h + cell / 2 >= c.near && h - cell / 2 <= c.far);
         const floor = crossing ? crossing.wreck.topDepth : terrain.depthAt(x, y);
+        if (floor <= 0) break; // dry land: the sound stops at the shore, and everything beyond is hidden
+        // Negative where the seafloor there is higher than the sub: that slope faces us like a wall.
         const dz = floor - own.depth;
-        if (dz <= 0) {
-          steepest = -Infinity; // seafloor above us: everything beyond is hidden
-          continue;
-        }
         const slant = Math.hypot(h, dz);
         const depression = Math.atan2(dz, h);
         const visible = depression <= steepest + 1e-6;

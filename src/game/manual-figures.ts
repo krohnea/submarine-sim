@@ -24,6 +24,7 @@
  */
 
 import { Game } from "./game.ts";
+import type { MissionDefinition } from "./missions.ts";
 import { WaterfallView } from "./waterfall-view.ts";
 import { NarrowbandView } from "./narrowband-view.ts";
 import { ScopeView } from "./scope-view.ts";
@@ -31,17 +32,19 @@ import { FathometerView } from "./fathometer-view.ts";
 import { WaterView } from "../debug/water-view.ts";
 import { DEMON_BINS, LOFAR_BINS, NARROWBAND } from "../sensors/narrowband.ts";
 import { ACOUSTICS, thorpAbsorptionDbPerKm, transmissionLossDb } from "../sensors/acoustics.ts";
-import { createRandom, World } from "../world/index.ts";
+import { coastDistance, createRandom, World } from "../world/index.ts";
 import { trackCanvasSize, type SizedCanvas } from "../ui/canvas.ts";
-import { con, onThemeChange, rgba } from "../ui/theme.ts";
+import { con, onThemeChange, rgba, sonar } from "../ui/theme.ts";
 import { drawSoundField, type SoundFieldPicture } from "../ui/sound-field.ts";
 import {
   FISHING_BOAT_SECTOR,
+  PICTURE_ISLAND,
   SCENE_SECONDS,
   bouncePicture,
   deepPicture,
   echoesMission,
   fishingBoatMission,
+  islandMission,
   layerPicture,
   passingShipMission,
   ridgeMission,
@@ -79,13 +82,25 @@ function fishingBoatGame(): Game {
 let echoes: Game | null = null;
 /** The echoes scene: one ping, run until its echoes are all back. */
 function echoesGame(): Game {
-  if (!echoes) {
-    echoes = new Game(echoesMission(), createRandom(FLICKER_SEED));
-    echoes.pingSettings = { band: "low", power: "medium", beam: "wide", steerDeg: 0, rangeMetres: 4_000 };
-    echoes.requestPing();
-    echoes.world.advance(SCENE_SECONDS.echoes);
-  }
+  echoes ??= pingedGame(echoesMission());
   return echoes;
+}
+
+/** The island scene, once built. */
+let island: Game | null = null;
+/** The island scene: one ping toward and around a small island. */
+function islandGame(): Game {
+  island ??= pingedGame(islandMission());
+  return island;
+}
+
+/** Send one low-pitch ping, 4 km range, in a made-up sea, and run it until its echoes are all back. */
+function pingedGame(mission: MissionDefinition): Game {
+  const game = new Game(mission, createRandom(FLICKER_SEED));
+  game.pingSettings = { band: "low", power: "medium", beam: "wide", steerDeg: 0, rangeMetres: 4_000 };
+  game.requestPing();
+  game.world.advance(SCENE_SECONDS.echoes);
+  return game;
 }
 
 /** The ridge scene, once built. */
@@ -171,6 +186,33 @@ const FIGURES: Record<string, (art: HTMLElement) => void> = {
   /** Active sonar scope after one ping: outcrop, wreck and seamount flank. */
   scope(art) {
     const view = new ScopeView(addCanvas(art, 300), echoesGame());
+    view.draw();
+  },
+
+  /** Active sonar scope beside an island, with the true coast traced on top so the two can be compared. */
+  island(art) {
+    const view = new ScopeView(addCanvas(art, 340), islandGame());
+    const { own } = view.game;
+    view.overlay = (ctx, place) => {
+      ctx.strokeStyle = rgba(sonar.lime);
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      for (let deg = 0; deg < 360; deg += 3) {
+        const angle = (deg * Math.PI) / 180;
+        const reach = coastDistance(PICTURE_ISLAND, angle);
+        ctx.lineTo(
+          ...place(
+            PICTURE_ISLAND.x + Math.cos(angle) * reach - own.x,
+            PICTURE_ISLAND.y + Math.sin(angle) * reach - own.y,
+          ),
+        );
+      }
+      ctx.closePath();
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.lineWidth = 1;
+    };
     view.draw();
   },
 
