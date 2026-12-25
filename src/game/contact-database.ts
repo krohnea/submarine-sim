@@ -142,10 +142,11 @@ export function describeClass(cls: VesselClass): DatabaseRow[] {
   ];
   // A diesel bolted straight to the shaft fires once per cylinder per turn, which makes its own line.
   if (cls.directDriveCylinders) {
-    const n = cls.directDriveCylinders;
+    const { min, max } = cls.directDriveCylinders;
+    const count = min === max ? `${min}` : `${min}${max === min + 1 ? " or " : " to "}${max}`;
     rows.push({
       label: "Engine Firing",
-      value: `${rangeText({ min: shaft.min * n, max: shaft.max * n }, 1, "Hz")}${mark("shaftRate", "cylinders")} (diesel bolted to the shaft: ${n} x shaft rate)`,
+      value: `${rangeText({ min: shaft.min * min, max: shaft.max * max }, 1, "Hz")}${mark("shaftRate", "cylinders")} (diesel bolted to the shaft: ${count} x shaft rate)`,
     });
   }
   // One row for each machine that hums.

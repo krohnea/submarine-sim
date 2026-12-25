@@ -51,6 +51,8 @@ function picksTable(v: Vessel, cls: VesselClass): string {
       check(ratio * 100, { min: cls.secondShaftOffset.min * 100, max: cls.secondShaftOffset.max * 100 }, 2, " %"),
     ]);
   }
+  if (cls.directDriveCylinders)
+    rows.push(["Engine cylinders", check(n.directDriveCylinders ?? 0, cls.directDriveCylinders, 0)]);
   cls.machineryTonals.forEach((t, i) => {
     const picked = n.machineryTonals[i];
     rows.push([t.label, `${check(picked.hz, t.hz, 1, " Hz")}, ${check(picked.levelDb, t.levelDb, 1, " dB")}`]);
