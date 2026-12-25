@@ -5,15 +5,15 @@ is a real, simulated 3D ocean. Players never see it; sensors read from it.
 
 **Play it in your browser:** https://krohnea.github.io/submarine-sim/ (the
 front page always has the current version, a Play button and both
-downloads). Version 0.5.6, released 2026-12-25. Two builds of the same
+downloads). Version 0.5.7, released 2026-12-25. Two builds of the same
 game, both a single file that never connects to the internet:
 
 - **Standard font** (recommended; IBM Plex Sans built in, looks the same
   everywhere, and its code is fully explained inside the file; the front
   page's Play Now button opens it):
-  https://krohnea.github.io/submarine-sim/submarine-sonar-missions-v0.5.6-offline-standard-font.html
+  https://krohnea.github.io/submarine-sim/submarine-sonar-missions-v0.5.7-offline-standard-font.html
 - **Lite** (smallest, uses your computer's own fonts, no notes in the code):
-  https://krohnea.github.io/submarine-sim/submarine-sonar-missions-v0.5.6-offline-lite.html
+  https://krohnea.github.io/submarine-sim/submarine-sonar-missions-v0.5.7-offline-lite.html
 
 The front page offers each build two ways: **Download .html** (ready to play)
 and **Download as Text** (the same file with a `.txt` ending, to keep or send
@@ -64,8 +64,10 @@ This repository holds:
   - **Random maps**: the game makes a new sea from a short code such as
     SUB-482913. Pick a goal (find the wreck, find the submarine, identify
     every contact, or freeplay with no goal), press New Map until you like
-    one, or type a code to play a map again. The same code gives the same map
-    in the same version of the game. Nothing is saved.
+    one, or type a code to play a map again. Maps come in two sizes: Standard
+    (24 km across) and Large (48 km), whose codes have an L, such as
+    SUB-L-482913. The same code gives the same map in the same version of the
+    game. Nothing is saved.
 
   Layout: a ship's-condition strip across the top (heading, rudder, speed,
   depth with under keel, planes, own noise, position), always in view, with
@@ -239,7 +241,8 @@ target can't be heard or seen from more than one place (`src/generator/fairness.
 And a scripted player that reads only the instruments (`tests/random-map-player.ts`)
 plays a few of them in every test run; `node scripts/play-random-maps.ts sub 1 50`
 plays as many as you like (goals `wreck`, `sub` and `contacts`; a few to
-about 20 seconds a map) and lists the results.
+about 20 seconds a map) and lists the results. Add `large` at the end for
+Large maps (up to about a minute each).
 
 ## The map generator
 
@@ -249,6 +252,7 @@ Everything about a random map is rolled from its code. Files in `src/generator/`
 | --- | --- |
 | `dice.ts` | The seeded random numbers, one separate stream for each part of the map, so a change to one part doesn't reshuffle the others. |
 | `region.ts` | The seafloor: shelf edge, deep shelf, seamounts, ridge or abyssal hills, with the published sizes and slopes; and the survey the chart is drawn from. |
+| `large-region.ts` | The seafloor of Large (48 km) maps: two of those kinds joined, inside the same limits. |
 | `climate.ts` | Season and water layers, weather, rain and currents. |
 | `traffic.ts` | Ships, fishing boats and sea life. |
 | `fairness.ts` | Whether the map can be won. |
@@ -445,7 +449,7 @@ says what it does and why, and explain the steps inside longer ones.
 ## How the website updates (publishing)
 
 The game is published free with GitHub Pages at
-https://krohnea.github.io/submarine-sim/submarine-sonar-missions-v0.5.6-offline-standard-font.html
+https://krohnea.github.io/submarine-sim/submarine-sonar-missions-v0.5.7-offline-standard-font.html
 and ...-offline-lite.html (the file name carries the version, so those addresses change with each
 release). The front page, https://krohnea.github.io/submarine-sim/, is
 built from `src/site/index.html` and always points to the current files,

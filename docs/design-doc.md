@@ -32,7 +32,7 @@ The game, its look and its missions are original.
 
 **Decided: the first missions aim for about 15 minutes each.** Distances, speeds and time compression are tuned to fit.
 
-**Built for generation later (decided 2026-12-17).** Procedural maps come as the last step of M5 (moved from M8 on 2026-12-23), and every environment system built before then is made ready for them. Water layers, seafloor materials, sea state, sea life and currents all read their values from the map’s data instead of being written into the code. That way the generator can drive each of them without rebuilding it. Every new environment system also gets a view in the proofing suite, so it can be checked against the truth.
+**Built for generation later (decided 2026-12-17).** Procedural maps come as the last step of M5 (moved from the Map editor milestone on 2026-12-23), and every environment system built before then is made ready for them. Water layers, seafloor materials, sea state, sea life and currents all read their values from the map’s data instead of being written into the code. That way the generator can drive each of them without rebuilding it. Every new environment system also gets a view in the proofing suite, so it can be checked against the truth.
 
 ### Core principle: many data streams, cross-checked
 
@@ -277,11 +277,11 @@ An enemy sub drives a steady circle somewhere in the area, making constant noise
 
 **Decided: Mission 2 stays a training mission.** Threats that fight back start in Mission 4 (Mission 3 is the layer training mission).
 
-## Map editor (M8) and generated maps (M5)
+## Map editor (M9) and generated maps (M5)
 
 Players can build their own maps in a browser editor, like a simple paint program for the ocean: paint the seafloor or import real seafloor data, choose the water profile, draw ice, set currents, place wrecks and vessels, decide what the chart hides, and set up the mission. A reveal button lets creators test the true world before playing blind. Each map is one shareable file. Full details are in [Sources and Proofs](sources-and-proofs.md#physics).
 
-**Procedurally generated maps (M5, decided 2026-12-15; moved from M8 on 2026-12-23).** The game can also build a fresh map from a random seed. It combines real seafloor features (shelf, slope, ridges, seamounts, canyons, plains) sized from published survey data, and varies the water layers inside realistic ranges. The player's chart is made from sparse simulated soundings, so it's imperfect like a real one. The same seed always gives the same map. Fairness checks make sure objectives are reachable and missions fit about 15 minutes. All of it runs offline.
+**Procedurally generated maps (M5, decided 2026-12-15; moved from the Map editor milestone on 2026-12-23).** The game can also build a fresh map from a random seed. It combines real seafloor features (shelf, slope, ridges, seamounts, canyons, plains) sized from published survey data, and varies the water layers inside realistic ranges. The player's chart is made from sparse simulated soundings, so it's imperfect like a real one. The same seed always gives the same map. Fairness checks make sure objectives are reachable and missions fit about 15 minutes. All of it runs offline.
 
 **Seeds (decided 2026-12-17).** A seed is a number that the generator turns into a world. The same seed always makes the same world.
 
@@ -290,11 +290,11 @@ Players can build their own maps in a browser editor, like a simple paint progra
 - **Training missions:** the hand-built missions stay fixed and never change.
 - **No save files:** to share a world, you share its seed. A seed recreates the world (seafloor, layers, vessels, chart), not what the player did in it.
 
-**What was built (v0.5.5).** The seed is shown as a map code: the goal and a number, for example SUB-482913. There are four goals (decided 2026-12-25): find the wreck, find the submarine, identify every contact, and freeplay, which has nothing to win or lose. The hand-built missions teach the basics; random maps are where the skills get used. The New Map screen shows the chart, the start and the search box before you play. A code belongs to one version of the game, because a later version may roll the same seed differently. Next come Large maps (48 km) with islands.
+**What was built (v0.5.5).** The seed is shown as a map code: the goal and a number, for example SUB-482913. There are four goals (decided 2026-12-25): find the wreck, find the submarine, identify every contact, and freeplay, which has nothing to win or lose. The hand-built missions teach the basics; random maps are where the skills get used. The New Map screen shows the chart, the start and the search box before you play. A code belongs to one version of the game, because a later version may roll the same seed differently. Since v0.5.7 there are two sizes: Standard (24 km) and Large (48 km, code SUB-L-482913), where the approach is longer but the search box stays the same. Islands on Large maps come next.
 
 **Generated vessel tracks and behaviour (decided 2026-12-18).** Once surface traffic comes from the generator, the seed also sets where each vessel goes and how it behaves, not only its sound. How much varies depends on the type. A container ship keeps to its shipping lane at a steady speed, so it changes little between worlds. A fishing boat changes much more: where it works, when it stops, and how it moves while fishing.
 
-## Surface ASW hunter (M9)
+## Surface ASW hunter (M8)
 
 A later mode where the player commands a surface warship hunting submarines, with the same instruments-only interface. Support comes from patrol aircraft and helicopters that lay sonobuoys, lower dipping sonar and use magnetic detectors. Satellites have a small role. They can't see a submerged sub. Their main job is the sub's own position fix when it surfaces or raises a mast, which corrects drift and current but risks being seen. Weapons include torpedoes, with depth charges only in historical scenarios, plus a towed torpedo decoy. It pairs naturally with PvP: one player hunts from above while another hides below. Real-world details and sources are in [Sources and Proofs](sources-and-proofs.md#physics).
 

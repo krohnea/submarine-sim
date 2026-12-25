@@ -104,7 +104,18 @@ export function describeMap(map: GeneratedMap): { label: string; text: string }[
   const minutes = Math.floor((conditions.startHour - hour) * 60);
   const time = `${String(hour).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
   const rain = conditions.rain.length > 0 ? ", with rain showers about" : ", dry";
+  // Standard maps are the size every mission is, so only a Large one is worth a line.
+  const size =
+    map.size === "large"
+      ? [
+          {
+            label: "Area",
+            text: `A Large map, 48 km across.${map.searchArea ? " The search area is no bigger, but the way there is longer." : ""}`,
+          },
+        ]
+      : [];
   return [
+    ...size,
     { label: "Seafloor", text: `${region.name}. ${region.description}` },
     { label: "Water", text: `${capital(conditions.climateName)}, about ${Math.round(conditions.latitudeDeg)}° north.` },
     {

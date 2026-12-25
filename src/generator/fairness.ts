@@ -16,7 +16,8 @@
  *   Every check:
  *     1. Room: a submarine can sail from the start to where it needs to be
  *        without touching the bottom.
- *     2. Time: that trip is short enough to sail in under an hour of mission time.
+ *     2. Time: that trip is short enough to sail in under an hour of mission
+ *        time, or under two hours on a Large map.
  *     3. For a hidden submarine: there are at least two places to listen
  *        from where the hull sonar hears it, and the bearings from those two
  *        places cross at a good angle.
@@ -41,6 +42,8 @@ import {
   type World,
 } from "../world/index.ts";
 
+import { MAP_METRES } from "./region.ts";
+
 /** A place on the map, metres east (x) and north (y) of its south-west corner. */
 interface Point {
   x: number;
@@ -54,10 +57,11 @@ export const FAIRNESS = {
   /** Size of the squares used to look for a way through, metres. */
   routeCell: 500,
   /**
-   * Longest trip the player may need, metres. At 8 knots 14 km takes 57
-   * minutes of mission time, about 7 minutes at 8 times speed.
+   * Longest trip the player may need, metres, for each map size. At 8 knots
+   * 14 km takes 57 minutes of mission time, about 7 minutes at 8 times speed.
+   * 26 km takes 1 h 45 min, just under 7 minutes at 16 times speed.
    */
-  longestRoute: 14_000,
+  longestRoute: { standard: 14_000, large: 26_000 },
   /**
    * The submarine must stand out this much in the sonar, dB (0 is only just
    * visible). Measured, not guessed: with 3 dB the scripted player of
@@ -90,9 +94,12 @@ export class Routes {
   private readonly cells: number;
   /** Shortest safe trip from the start to each square, metres. Infinity = can't be reached. */
   private readonly distance: Float64Array;
+  /** The longest trip the player may need on a map of this size, metres. */
+  private readonly longest: number;
 
   /** Works out the shortest safe trip from `start` to every square of the map, once, so that `to` can answer at once. */
   constructor(terrain: Terrain, start: Point) {
+    this.longest = FAIRNESS.longestRoute[terrain.sizeMetres > MAP_METRES.standard ? "large" : "standard"];
     const size = FAIRNESS.routeCell;
     const n = (this.cells = Math.ceil(terrain.sizeMetres / size));
     this.distance = new Float64Array(n * n).fill(Infinity);
@@ -134,6 +141,11 @@ export class Routes {
   to(p: Point): number {
     return this.distance[this.index(p)];
   }
+
+  /** Can the player get there, by a trip that isn't too long for this size of map? */
+  inReach(p: Point): boolean {
+    return this.to(p) <= this.longest;
+  }
 }
 
 /** One place the player could listen from, and how well the target is heard there. */
@@ -165,7 +177,7 @@ export function listeningPlaces(world: World, routes: Routes, targetId: string):
       const y = target.y + Math.cos(degToRad(direction)) * range;
       if (!world.terrain.contains(x, y)) continue;
       const routeMetres = routes.to({ x, y });
-      if (routeMetres > FAIRNESS.longestRoute) continue;
+      if (!routes.inReach({ x, y })) continue;
       const floor = world.terrain.depthAt(x, y);
       const layer = world.waterAt(x, y).sonicLayerDepth;
       // A crew that has measured the layer tries above it and below it, so the check does too.
@@ -214,7 +226,7 @@ export function audibleSources(world: World, routes: Routes, start: Point): stri
     places.push({ x: start.x + Math.sin(a) * 5_000, y: start.y + Math.cos(a) * 5_000 });
   }
   // Leave out places off the map or too far to sail to.
-  const reachable = places.filter((p) => world.terrain.contains(p.x, p.y) && routes.to(p) <= FAIRNESS.longestRoute);
+  const reachable = places.filter((p) => world.terrain.contains(p.x, p.y) && routes.inReach(p));
   const heard = (source: SoundSource) =>
     reachable.some(({ x, y }) => {
       const layer = world.waterAt(x, y).sonicLayerDepth;
@@ -232,7 +244,7 @@ export function audibleSources(world: World, routes: Routes, start: Point): stri
 /** Checks 2 and 4: can the wreck be reached, and does it show up on active sonar? */
 export function checkWreck(scenario: Scenario, terrain: Terrain, routes: Routes, wreckId: string): Verdict {
   const wreck = scenario.wrecks!.find((w) => w.id === wreckId)!;
-  if (routes.to(wreck) > FAIRNESS.longestRoute) return "the wreck is too far away or walled in by shallows";
+  if (!routes.inReach(wreck)) return "the wreck is too far away or walled in by shallows";
   if (terrain.bottomTypeAt(wreck.x, wreck.y) === BOTTOM_ROCK) return "the wreck lies on bare rock";
   // Look at the wreck's highest point from 8 sides and count the clear views.
   const top = terrain.depthAt(wreck.x, wreck.y) - wreck.heightMetres;

@@ -278,6 +278,8 @@ function startMission(definition: MissionDefinition): void {
   byId("report").hidden = definition.target.kind === "contacts";
   byId("report-contacts").hidden = definition.target.kind !== "contacts";
   setText("debrief-map-code", random?.code ?? "");
+  // The briefing's navigation tip names the size of the area, which differs between map sizes.
+  setText("area-km", String(definition.scenario.sizeMetres / 1_000));
   document.title = `${definition.title} · Submarine Sonar Missions v__GAME_VERSION__`; // version filled in by the build
   for (const el of document.querySelectorAll<HTMLElement>("#briefing [data-mission]")) {
     el.hidden = el.dataset.mission !== definition.id;

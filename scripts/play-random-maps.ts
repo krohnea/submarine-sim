@@ -4,7 +4,8 @@
  * Used to measure whether the fairness checks are strict enough.
  *
  * Run from the project folder:  node scripts/play-random-maps.ts sub 1 50
- * (goal: wreck, sub or contacts; first seed; last seed). A wreck map takes about 10 seconds, a
+ * (goal: wreck, sub or contacts; first seed; last seed). Add the word large at
+ * the end for Large (48 km) maps. A wreck map takes about 10 seconds, a
  * submarine map 1 to 3.
  */
 
@@ -13,9 +14,10 @@ import { playRandomMap } from "../tests/random-map-player.ts";
 
 const goal = process.argv[2] as Goal;
 const [first, last] = [Number(process.argv[3] ?? 1), Number(process.argv[4] ?? 10)];
+const size = process.argv[5] === "large" ? "large" : "standard";
 const minutes: number[] = [];
 for (let seed = first; seed <= last; seed++) {
-  const map = generateMap({ goal, seed });
+  const map = generateMap({ goal, size, seed });
   const game = playRandomMap(map, seed);
   if (game.won) minutes.push(game.minutes);
   console.log(

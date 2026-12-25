@@ -14,6 +14,7 @@
  */
 
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { test } from "node:test";
 import { Game } from "../src/game/game.ts";
 import { describeMap, missionFor } from "../src/game/random-map.ts";
@@ -30,28 +31,73 @@ import {
   Routes,
   type GeneratedMap,
   type Goal,
+  type MapSize,
 } from "../src/generator/index.ts";
 import { createRandom, Terrain, WanderController, World } from "../src/world/index.ts";
 import { playRandomMap } from "./random-map-player.ts";
 
 /** Maps made once and shared by the tests below: seeds 1 to 25 for each of the four goals. */
 const maps: GeneratedMap[] = GOALS.flatMap((goal) =>
-  Array.from({ length: 25 }, (_, i) => generateMap({ goal, seed: i + 1 })),
+  Array.from({ length: 25 }, (_, i) => generateMap({ goal, size: "standard", seed: i + 1 })),
 );
 
+/** The same for Large (48 km) maps: seeds 1 to 10 for each goal. */
+const largeMaps: GeneratedMap[] = GOALS.flatMap((goal) =>
+  Array.from({ length: 10 }, (_, i) => generateMap({ goal, size: "large", seed: i + 1 })),
+);
+/** Every map above, for the rules that hold for both sizes. */
+const allMaps = [...maps, ...largeMaps];
+
 test("the same code always makes the same map, and other codes make others", () => {
-  for (const map of [maps[0], maps[30]]) assert.deepEqual(generateMap({ goal: map.goal, seed: map.seed }), map);
-  const seafloors = new Set(maps.map((m) => JSON.stringify([m.scenario.seed, m.scenario.depthProfile])));
-  assert.equal(seafloors.size, maps.length, "two codes gave the same seafloor");
+  for (const map of [maps[0], maps[30], largeMaps[0], largeMaps[12]])
+    assert.deepEqual(generateMap({ goal: map.goal, size: map.size, seed: map.seed }), map);
+  const seafloors = new Set(allMaps.map((m) => JSON.stringify([m.scenario.seed, m.scenario.depthProfile])));
+  assert.equal(seafloors.size, allMaps.length, "two codes gave the same seafloor");
+});
+
+test("Standard codes make exactly the maps they made in v0.5.5", () => {
+  // A fingerprint of eight whole maps, taken from v0.5.5's own maps. Adding Large maps must not disturb them. If a later
+  // version changes Standard maps on purpose, update the fingerprint and say so in the release notes.
+  const print = createHash("sha256");
+  for (const goal of GOALS) {
+    for (const seed of [1, 2]) {
+      const { size: _new, ...map } = generateMap({ goal, size: "standard", seed });
+      print.update(JSON.stringify(map, (_key, v) => (typeof v === "number" ? Number(v.toPrecision(9)) : v)));
+    }
+  }
+  assert.equal(print.digest("hex").slice(0, 16), "d62b4ef50219ba00");
+});
+
+test("a Large map is 48 km across: a longer approach to a search box of the same size", () => {
+  for (const map of largeMaps) {
+    const name = formatCode(map);
+    assert.match(name, /-L-/);
+    assert.equal(map.scenario.sizeMetres, 48_000, name);
+    const box = map.searchArea;
+    if (!box) continue;
+    const twin = maps.find((m) => m.goal === map.goal)!.searchArea!;
+    assert.equal(box.x1 - box.x0, twin.x1 - twin.x0, `${name}: the box has another size`);
+    const own = map.scenario.vessels[0];
+    const away = Math.hypot(own.x - (box.x0 + box.x1) / 2, own.y - (box.y0 + box.y1) / 2);
+    assert.ok(away >= 9_900 && away <= 20_100, `${name}: starts ${away.toFixed(0)} m from the box's middle`);
+  }
 });
 
 test("map codes are read however people type them, and nonsense is refused", () => {
-  assert.deepEqual(parseCode("SUB-482913", "wreck"), { goal: "sub", seed: 482913 });
-  assert.deepEqual(parseCode("  wreck 7051 ", "sub"), { goal: "wreck", seed: 7051 });
-  assert.deepEqual(parseCode("7051", "sub"), { goal: "sub", seed: 7051 }, "a number alone keeps the chosen goal");
+  assert.deepEqual(parseCode("SUB-482913", "wreck"), { goal: "sub", size: "standard", seed: 482913 });
+  assert.deepEqual(parseCode("sub-l-482913", "wreck"), { goal: "sub", size: "large", seed: 482913 });
+  assert.deepEqual(parseCode("SUB-7", "sub", "large")!.size, "standard", "a full code says its own size");
+  assert.deepEqual(parseCode("7", "sub", "large")!.size, "large", "a number alone keeps the chosen size");
+  assert.deepEqual(parseCode("  wreck 7051 ", "sub"), { goal: "wreck", size: "standard", seed: 7051 });
+  assert.deepEqual(
+    parseCode("7051", "sub"),
+    { goal: "sub", size: "standard", seed: 7051 },
+    "a number alone keeps the chosen goal",
+  );
   for (const bad of ["", "hello", "SUB-", "SUB-0", "SUB-1234567", "BOAT-12", "SUB-1.5"])
     assert.equal(parseCode(bad, "sub"), null, bad);
-  for (const map of maps) assert.deepEqual(parseCode(formatCode(map), "sub"), { goal: map.goal, seed: map.seed });
+  for (const { goal, size, seed } of allMaps)
+    assert.deepEqual(parseCode(formatCode({ goal, size, seed }), "sub"), { goal, size, seed });
   assert.equal(
     freshSeed(() => 0),
     1,
@@ -63,7 +109,7 @@ test("map codes are read however people type them, and nonsense is refused", () 
 });
 
 test("every random map keeps its own rules", () => {
-  for (const map of maps) {
+  for (const map of allMaps) {
     const name = formatCode(map);
     const { scenario, searchArea: box } = map;
     const terrain = new Terrain(scenario);
@@ -93,7 +139,10 @@ test("every random map keeps its own rules", () => {
 });
 
 test("a submarine on patrol never hits the bottom, on any of the maps, in 40 minutes", () => {
-  for (const map of maps.filter((m) => m.goal === "sub").slice(0, 12)) {
+  for (const map of [
+    ...maps.filter((m) => m.goal === "sub").slice(0, 12),
+    ...largeMaps.filter((m) => m.goal === "sub"),
+  ]) {
     // Only the patrolling submarine is needed; the player's boat would drive on and may ground.
     const world = new World({
       ...map.scenario,
@@ -107,7 +156,8 @@ test("a submarine on patrol never hits the bottom, on any of the maps, in 40 min
 
 test("seamounts and ridges are no steeper than measured ones", () => {
   let mountains = 0;
-  for (const map of maps.filter((m) => m.region.kind === "seamounts" || m.region.kind === "ridge")) {
+  const mountainous = ["seamounts", "ridge", "seamount-chain", "ridge-and-seamounts"];
+  for (const map of allMaps.filter((m) => mountainous.includes(m.region.kind))) {
     const smooth = new Terrain({ ...map.scenario, roughnessAmplitude: 0, outcrops: [] });
     let steepest = 0;
     for (let x = 200; x < smooth.sizeMetres; x += 200)
@@ -122,11 +172,14 @@ test("seamounts and ridges are no steeper than measured ones", () => {
 test("the chart is drawn from soundings: close where they were taken, wrong between them", () => {
   let missedRocks = 0;
   let rocks = 0;
-  for (const map of maps.filter((m) => m.goal === "wreck")) {
+  for (const map of allMaps.filter((m) => m.goal === "wreck")) {
     const real = new Terrain(map.scenario);
     const chart = new Terrain(map.scenario, { chartedOnly: true });
     const lines = map.scenario.survey!.lineSpacingMetres;
-    assert.ok(chart.soundings.length > (24_000 / lines) ** 2 * 0.8, `${formatCode(map)}: too few soundings`);
+    assert.ok(
+      chart.soundings.length > (map.scenario.sizeMetres / lines) ** 2 * 0.8,
+      `${formatCode(map)}: too few soundings`,
+    );
     // At a sounding the chart shows what was measured there.
     for (const s of chart.soundings.slice(0, 50)) assert.ok(Math.abs(chart.depthAt(s.x, s.y) - s.depth) < 8);
     // A rock is missed when the chart shows less than half its height.
@@ -153,7 +206,7 @@ test("the fairness check rejects a submarine too quiet and too far away to hear"
 });
 
 test("the briefing describes the place but gives no secrets away", () => {
-  for (const map of maps) {
+  for (const map of allMaps) {
     const mission = missionFor(map);
     if ("id" in mission.target) assert.deepEqual([mission.target.id], map.targetIds);
     if ("ids" in mission.target) assert.deepEqual(mission.target.ids, map.targetIds);
@@ -209,10 +262,10 @@ test("freeplay has nothing to win, but a report says whether something is there"
 
 // The full measurement is scripts/play-random-maps.ts; these few keep every later change honest.
 /** Plays each of these maps with the scripted player, which must win without touching the seafloor. */
-function mustWin(goal: Goal, seeds: number[]): void {
+function mustWin(goal: Goal, seeds: number[], size: MapSize = "standard"): void {
   for (const seed of seeds) {
-    const code = formatCode({ goal, seed });
-    const game = playRandomMap(generateMap({ goal, seed }), seed);
+    const code = formatCode({ goal, size, seed });
+    const game = playRandomMap(generateMap({ goal, size, seed }), seed);
     assert.ok(game.won, `${code}: not found in ${game.minutes.toFixed(0)} minutes and ${game.reports} reports`);
     assert.ok(!game.ranAground, `${code}: the scripted player ran aground`);
   }
@@ -221,3 +274,5 @@ function mustWin(goal: Goal, seeds: number[]): void {
 test("a scripted player wins random wreck maps using only the instruments", () => mustWin("wreck", [1, 2]));
 
 test("a scripted player wins random submarine maps using only the instruments", () => mustWin("sub", [1, 3, 5, 8]));
+
+test("a scripted player wins Large submarine maps too", () => mustWin("sub", [1, 2, 3], "large"));

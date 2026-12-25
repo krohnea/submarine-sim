@@ -3,6 +3,9 @@
  * was surveyed for the chart.
  *
  * Plain-language summary:
+ *   Two sizes of map: Standard (24 km across) and Large (48 km). This file
+ *   makes the seafloor of Standard maps; large-region.ts joins the same
+ *   features into bigger ones.
  *   Five kinds of real seafloor, each rolled with different sizes every time.
  *   The sizes stay inside what surveys of the real oceans have found:
  *     - Shelf edge: a nearly flat shelf (average slope 0.1 degrees) that
@@ -25,14 +28,16 @@
 
 import { degToRad, type Scenario, type SurveySpec } from "../world/index.ts";
 import type { Dice } from "./dice.ts";
+import type { LargeRegionKind } from "./large-region.ts";
 
-/** The five kinds of seafloor a random map can have. rollRegion below says what each one looks like. */
+/** The two sizes a random map comes in. The player picks one on the New Map screen. */
+export type MapSize = "standard" | "large";
+
+/** How long each side of the square map is, metres. Standard is the same as the hand-built missions. */
+export const MAP_METRES: Record<MapSize, number> = { standard: 24_000, large: 48_000 };
+
+/** The five kinds of seafloor a Standard random map can have. rollRegion below says what each one looks like. */
 export type RegionKind = "shelf-edge" | "deep-shelf" | "seamounts" | "ridge" | "hills";
-
-/** Every random map is this size, like the hand-built missions. */
-export const MAP_METRES = 24_000;
-/** The middle of the map, metres from the west and from the south edge. */
-const MIDDLE = MAP_METRES / 2;
 
 /** The parts of a scenario that describe its seafloor. */
 export type Seafloor = Pick<
@@ -52,7 +57,7 @@ export type Seafloor = Pick<
 
 /** One rolled seafloor, with the words the briefing uses for it. */
 export interface Region {
-  kind: RegionKind;
+  kind: RegionKind | LargeRegionKind;
   /** Name and one-line description for the briefing. */
   name: string;
   description: string;
@@ -85,14 +90,17 @@ export const REGION_LIMITS = {
  */
 export const bellWidth = (height: number, slope: number): number => (0.858 * height) / slope;
 
-/** A map point at a distance and compass bearing from the middle of the map. */
-const fromMiddle = (metres: number, bearingDeg: number) => ({
-  x: MIDDLE + Math.sin(degToRad(bearingDeg)) * metres,
-  y: MIDDLE + Math.cos(degToRad(bearingDeg)) * metres,
+/** A map point at a distance and compass bearing from the middle of a map, whose middle is `middle` metres from each edge. */
+export const placeFrom = (middle: number, metres: number, bearingDeg: number) => ({
+  x: middle + Math.sin(degToRad(bearingDeg)) * metres,
+  y: middle + Math.cos(degToRad(bearingDeg)) * metres,
 });
 
+/** The same, on a Standard map. */
+const fromMiddle = (metres: number, bearingDeg: number) => placeFrom(12_000, metres, bearingDeg);
+
 /** Seafloor of one even depth with nothing on it: the starting point the other features are added to. */
-const flat = (depth: number) => ({
+export const flat = (depth: number) => ({
   baseDepthWest: depth,
   baseDepthEast: depth,
   minimumDepth: 30,
@@ -103,7 +111,7 @@ const flat = (depth: number) => ({
   shallowRockDepth: 60,
 });
 
-/** Roll one seafloor of a kind. */
+/** Roll the seafloor of one Standard map. */
 export function rollRegion(kind: RegionKind, dice: Dice): Region {
   const limits = REGION_LIMITS;
   const roll = (r: { min: number; max: number }) => dice.between(r.min, r.max);
@@ -121,7 +129,7 @@ export function rollRegion(kind: RegionKind, dice: Dice): Region {
         const halfWidth = roll(limits.canyonHalfWidth);
         // Heads near the shelf break, runs down the slope give or take 25 degrees.
         const side = dice.between(-8_000, 8_000);
-        const head = fromMiddle(Math.hypot(breakAt - 1_500, side), towardDeg + deg(side, breakAt - 1_500));
+        const head = fromMiddle(Math.hypot(breakAt - 1_500, side), towardDeg + compassAngle(side, breakAt - 1_500));
         const down = degToRad(towardDeg + dice.between(-25, 25));
         const length = dice.between(9_000, 16_000);
         valleys.push({
@@ -272,7 +280,7 @@ export function rollRegion(kind: RegionKind, dice: Dice): Region {
 }
 
 /** Compass angle of a point `side` metres to the right of a line and `ahead` metres along it. */
-const deg = (side: number, ahead: number) => (Math.atan2(side, ahead) * 180) / Math.PI;
+export const compassAngle = (side: number, ahead: number) => (Math.atan2(side, ahead) * 180) / Math.PI;
 
 /** How the area was surveyed: line spacing 2 to 4 times the depth, as IHO S-44 allows offshore. */
 export function rollSurvey(region: Region, dice: Dice): SurveySpec {
