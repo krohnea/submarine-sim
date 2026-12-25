@@ -4,7 +4,8 @@
  *
  * Plain-language summary:
  *   Pick a goal (find the wreck, find the submarine, identify every contact,
- *   or freeplay with no goal). The screen rolls a map and shows its chart, what you would be told before sailing, and its
+ *   or freeplay with no goal) and a size (Standard, 24 km across, or Large,
+ *   48 km). The screen rolls a map and shows its chart, what you would be told before sailing, and its
  *   code. "New Map" rolls another one, as often as you like. "Play This Map"
  *   starts it. Typing a code and pressing "Get Map" brings back exactly the
  *   map that code stands for, so two players can share one by reading the
@@ -17,7 +18,16 @@
  *   to keep a map, write its code (and the game's version) down.
  */
 
-import { formatCode, freshSeed, generateMap, parseCode, type GeneratedMap, type Goal } from "../generator/index.ts";
+import {
+  formatCode,
+  freshSeed,
+  generateMap,
+  parseCode,
+  type GeneratedMap,
+  type Goal,
+  type MapCode,
+  type MapSize,
+} from "../generator/index.ts";
 import { renderBathymetry } from "../ui/bathymetry.ts";
 import { onThemeChange, rgba, ui } from "../ui/theme.ts";
 import { Terrain } from "../world/index.ts";
@@ -51,7 +61,8 @@ export class NewMapView {
       e.preventDefault();
       this.useTypedCode();
     });
-    for (const radio of this.goalButtons()) radio.addEventListener("change", () => this.roll());
+    for (const radio of [...this.goalButtons(), ...this.sizeButtons()])
+      radio.addEventListener("change", () => this.roll());
     onThemeChange(() => this.drawPreview());
   }
 
@@ -70,20 +81,32 @@ export class NewMapView {
     return this.goalButtons().find((b) => b.checked)!.value as Goal;
   }
 
-  /** Make a brand-new map for the chosen goal. */
+  /** The size buttons ("Standard" and "Large"). */
+  private sizeButtons(): HTMLInputElement[] {
+    return Array.from(document.querySelectorAll<HTMLInputElement>('input[name="map-size"]'));
+  }
+
+  /** The size the player has picked. */
+  private get size(): MapSize {
+    return this.sizeButtons().find((b) => b.checked)!.value as MapSize;
+  }
+
+  /** Make a brand-new map for the chosen goal and size. */
   private roll(): void {
     byId<HTMLInputElement>("map-code").value = "";
-    this.make({ goal: this.goal, seed: freshSeed() });
+    this.make({ goal: this.goal, size: this.size, seed: freshSeed() });
   }
 
   /** Make the map whose code was typed, or say what a code looks like. */
   private useTypedCode(): void {
-    const code = parseCode(byId<HTMLInputElement>("map-code").value, this.goal);
+    const code = parseCode(byId<HTMLInputElement>("map-code").value, this.goal, this.size);
     if (!code) {
-      byId("map-status").textContent = "That isn't a map code. Codes look like SUB-482913 or WRECK-7051.";
+      byId("map-status").textContent =
+        "That isn't a map code. Codes look like SUB-482913, or SUB-L-482913 for a Large map.";
       return;
     }
     for (const b of this.goalButtons()) b.checked = b.value === code.goal;
+    for (const b of this.sizeButtons()) b.checked = b.value === code.size;
     this.make(code);
   }
 
@@ -92,7 +115,7 @@ export class NewMapView {
    * a map" note is shown first: the browser needs one moment to paint it
    * before the work begins, which is what the short timer gives it.
    */
-  private make(code: { goal: Goal; seed: number }): void {
+  private make(code: MapCode): void {
     const play = byId<HTMLButtonElement>("map-play");
     play.disabled = true;
     byId("map-status").textContent = "Making a map…";

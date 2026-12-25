@@ -193,15 +193,17 @@ export class ChartView {
     ctx.clearRect(0, 0, width, height);
     ctx.drawImage(this.chart, 0, 0, width, height);
 
-    // Grid lines (every 4 km; every 1 km on the detailed chart), labelled in km.
+    // Grid lines (every 4 km; every 1 km on the detailed chart), labelled in km. A Large (48 km) map gets them twice
+    // as far apart, so the numbers and lines are no more crowded than on a 24 km one.
     const size = this.game.world.terrain.sizeMetres;
+    const spread = size > 30_000 ? 2 : 1;
     ctx.strokeStyle = ui.gridLine;
     ctx.fillStyle = ui.gridLabel;
     ctx.font = "10px 'IBM Plex Sans', system-ui, sans-serif";
-    const gridKm = this.detailed ? 1 : 4;
+    const gridKm = (this.detailed ? 1 : 4) * spread;
     for (let km = gridKm; km < size / 1000; km += gridKm) {
-      if (this.detailed && km % 2 !== 0) {
-        // Unlabelled 1 km lines, fainter.
+      if (this.detailed && (km / gridKm) % 2 !== 0) {
+        // Every other line on the detailed chart is fainter and has no number.
         const [gx, gy] = this.toScreen(km * 1000, km * 1000);
         ctx.save();
         ctx.globalAlpha = 0.45;
@@ -227,11 +229,19 @@ export class ChartView {
 
     // Random maps, detailed chart: a dot at every depth the surveyors measured. Between the dots the chart is a guess.
     if (this.detailed) {
+      const { soundings } = this.game.world.chartTerrain;
+      // A shallow Large map has about ten thousand soundings. Packed that tightly (under 50 square pixels each) full-size
+      // dots would hide the seafloor's colours, so they are drawn smaller and fainter.
+      const crowded = width * height < 50 * soundings.length;
+      const dot = crowded ? 1 : 2;
+      ctx.save();
       ctx.fillStyle = ui.gridLabel;
-      for (const s of this.game.world.chartTerrain.soundings) {
+      if (crowded) ctx.globalAlpha = 0.7;
+      for (const s of soundings) {
         const [sx, sy] = this.toScreen(s.x, s.y);
-        ctx.fillRect(sx - 1, sy - 1, 2, 2);
+        ctx.fillRect(sx - 1, sy - 1, dot, dot);
       }
+      ctx.restore();
     }
 
     // Search area.

@@ -124,8 +124,11 @@ export function rollConditions(dice: Dice, sizeMetres: number, steadyWater: bool
   const mixedLayerDepth = roll(climate.mixedLayerDepth);
   const bottomSalinity = dice.between(34.6, 35.1);
   const windTowardDeg = dice.bearing();
+  // A Large map (4 times the area) has room for twice as many eddies and showers.
+  const roomFor = sizeMetres > 30_000 ? 2 : 1;
   const eddies = [];
-  if (!steadyWater && dice.chance(0.5)) {
+  for (let i = 0; i < roomFor; i++) {
+    if (steadyWater || !dice.chance(0.5)) continue;
     eddies.push({
       x: dice.between(0.2, 0.8) * sizeMetres,
       y: dice.between(0.2, 0.8) * sizeMetres,
@@ -160,7 +163,7 @@ export function rollConditions(dice: Dice, sizeMetres: number, steadyWater: bool
   };
   const rain: ShowerSpec[] = [];
   if (dice.chance(climate.rainChance)) {
-    for (let i = dice.whole(1, 2); i > 0; i--) {
+    for (let i = dice.whole(1, 2 * roomFor); i > 0; i--) {
       rain.push({
         x: dice.between(0, sizeMetres),
         y: dice.between(0, sizeMetres),

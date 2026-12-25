@@ -141,7 +141,7 @@ Inside every milestone, items are sorted into three groups (decided 2026-12-15):
 
 ## M5 Ocean environment and random maps (all four steps built)
 
-**Build order (decided 2026-12-23):** four steps, with a release after each. 1 Water probes, plus a new training mission. 2 Towed array. 3 Sea life, weather and currents. 4 Random maps (moved here from M8). Missions 1 and 2 stay as they are, apart from the Mission 2 briefing no longer giving away the layer’s depth.
+**Build order (decided 2026-12-23):** four steps, with a release after each. 1 Water probes, plus a new training mission. 2 Towed array. 3 Sea life, weather and currents. 4 Random maps (moved here from the Map editor milestone). Missions 1 and 2 stay as they are, apart from the Mission 2 briefing no longer giving away the layer’s depth.
 
 **Gameplay updates**
 
@@ -171,10 +171,19 @@ Inside every milestone, items are sorted into three groups (decided 2026-12-15):
 - The Standard font download explains all of its code in plain language, with a guide at the top. Lite stays compact (v0.5.6).
 - Keys pressed on the Random Map screen no longer reach the paused mission behind it (v0.5.6).
 
-**Next step: larger maps with islands (decided 2026-12-25)**
+**Larger maps with islands (plan approved 2026-12-25)**
 
-- A map size choice for random maps: Standard (24 km) or Large (48 km). The training missions stay at 24 km.
-- Islands, starting with the Large maps.
+1. **Large maps, no islands yet (built, v0.5.7).** The Random Map screen has a size choice: Standard (24 km) or Large (48 km). The code shows the size, for example SUB-L-482913, and Standard codes keep making the same maps as before. A Large map has room for more kinds of seafloor in one sea, and more ships. The training missions stay at 24 km.
+2. **Islands on Large maps.** Some Large maps get one or more islands, with sizes and slopes taken from published surveys. Islands block sound and pings, so a ship can be hidden behind one. The chart shows the coastline, and running into the shallows puts you aground. Ships steer around them.
+3. **Check and tune.** The scripted player plays hundreds of Large maps, to show they can be won and never start you, the target or a ship on land. Missions 1 to 3 must come out identical to before. The Manual gets an Islands topic, and the proofs and other docs are updated.
+
+| Choice | Decided | Why |
+| --- | --- | --- |
+| Size of the search box on Large maps | Keep it at 7 km (wreck) and 10 km (submarine) | A bigger box mostly adds waiting. |
+| How far away you start | Up to about 20 km from the box | A longer approach, without too long a trip. |
+| How often islands appear | About half of Large maps | Open-ocean maps stay possible. |
+| Standard maps | No islands | An island takes up a lot of a 24 km map. |
+
 - A possible later project of its own: a 100 km deep-ocean map, big enough for convergence zones.
 
 ## M6 Weapons
@@ -212,23 +221,7 @@ Inside every milestone, items are sorted into three groups (decided 2026-12-15):
 
 - None yet.
 
-## M8 Map editor
-
-**Gameplay updates**
-
-- Layered map editor; one-file maps players can share; reveal test. Not needed for now (decided 2026-12-23): random maps come first, in M5.
-- Idea for sharing edited maps without saving files: a map code, meaning the seed plus the edits as text the player copies and pastes by hand.
-- Generated maps and seeds moved to M5 step 4.
-
-**Physics updates**
-
-- Real seafloor import from a local file.
-
-**Patches**
-
-- None yet.
-
-## M9 Surface ASW hunter (future, approved)
+## M8 Surface ASW hunter (future, approved)
 
 **Gameplay updates**
 
@@ -240,6 +233,22 @@ Inside every milestone, items are sorted into three groups (decided 2026-12-15):
 
 - Sonobuoys, dipping sonar and magnetic detectors.
 - Aircraft time on station and fuel limits.
+
+**Patches**
+
+- None yet.
+
+## M9 Map editor
+
+**Gameplay updates**
+
+- Layered map editor; one-file maps players can share; reveal test. Not needed for now (decided 2026-12-23): random maps come first, in M5.
+- Idea for sharing edited maps without saving files: a map code, meaning the seed plus the edits as text the player copies and pastes by hand.
+- Generated maps and seeds moved to M5 step 4.
+
+**Physics updates**
+
+- Real seafloor import from a local file.
 
 **Patches**
 

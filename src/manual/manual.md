@@ -71,9 +71,16 @@ Choose **Random Map** from the **Missions** menu and pick a goal:
 | **Identify every contact** | Start a contact on every trace, choose what each one is in the contact log, then press **Report My Contacts**. You hear how many are right, but not which. |
 | **Freeplay** | No goal, and nothing to win or lose. A wreck or a submarine may be there, or not. A report tells you whether you found one. End it from the **Briefing** with **End and Debrief**. |
 
+Then pick a size:
+
+| Size | What changes |
+| --- | --- |
+| **Standard map** | 24 km across, like the training missions. You start 6 to 11 km from the middle of the search box. |
+| **Large map** | 48 km across, with two kinds of seafloor side by side and more ships. The search box is no bigger, but you start 10 to 20 km from its middle. At 8 knots the longest approach takes about an hour and a half of mission time, or under 6 minutes at 16×. |
+
 - **New Map** makes another map, as often as you like. The picture is your chart, with your starting place and the box to search.
 - **Play This Map** opens its briefing.
-- **The code is the map.** A code such as SUB-482913 always makes the same sea, ships and target. Type one in and press **Get Map** to play it again, or read it out to a friend. The code is on this screen, in the briefing and in the Debrief.
+- **The code is the map.** A code such as SUB-482913 always makes the same sea, ships and target. Type one in and press **Get Map** to play it again, or read it out to a friend. A Large map has an L in its code, such as SUB-L-482913. The code is on this screen, in the briefing and in the Debrief.
 - **Use the same version of the game.** Another version may make a different map from the same code, so note the version beside it.
 - **Nothing is saved.** A code brings back the map, not what you did in it.
 - **Every map is checked before you see it.** The game makes sure you can sail there, and that what you are looking for can be heard or seen from more than one place. Maps that fail are thrown away.
@@ -393,9 +400,9 @@ All the key sets work at once, so there's nothing to set up. Keep your left hand
 
 ### The Operating Area
 
-**You can't leave the 24 km square; you're warned before the edge.**
+**You can't leave the square area; you're warned before the edge.**
 
-- Each mission takes place in a square area 24 km across, like the patrol areas real submarines are assigned.
+- Each mission takes place in a square area, like the patrol areas real submarines are assigned. It is 24 km across, or 48 km on a Large random map.
 - You're warned 2 km and 1 km before the edge, and you can't cross it. Other ships can.
 - If you run aground, order a shallower depth to float free.
 
@@ -899,11 +906,13 @@ Random maps are built from the main kinds of real seafloor:
 | Seafloor | What it's like | In the game |
 | --- | --- | --- |
 | Shelf | The flooded edge of a continent. Almost flat: about a tenth of a degree.[^miracosta-shelf] | Often sand, 100-175 m deep |
-| Shelf edge and slope | The shelf ends at about 135 m deep, then drops away at about 4 degrees.[^webb-margins] | Down to 700-1,500 m |
+| Shelf edge and slope | The shelf ends at about 135 m deep, then drops away at about 4 degrees.[^webb-margins] | Down to 700-1,500 m, or 900-2,400 m on Large maps |
 | Submarine canyon | A valley cut into the slope, several kilometres wide.[^harris-macmillan-lawler-2015] | About 1.5-4.5 km wide |
 | Seamount | An old volcano. Bell-shaped, steepest at about 14 degrees.[^gevorgian-2023] | 420-2,500 m high |
 | Ridge | A mountain chain more than 1,000 m high.[^chamberlin-seafloor] | Crosses the map, with a lower pass |
 | Abyssal hills | Rough, deep seafloor with hills 300-1,000 m high.[^chamberlin-seafloor] | 2,000-3,200 m deep |
+
+A Standard map has one of these. A Large map joins two that are found side by side: a shelf that runs down to the deep sea, banks beside a drop-off, a chain of seamounts over hills, or a ridge with seamounts beside it. Which ones are joined is the game's own choice.[?]
 
 **Differs from its source:** real deep seafloor often lies deeper than on these maps. The depths of the deep plains, and of the deep shelf some maps use, are the game's own choice.[?]
 

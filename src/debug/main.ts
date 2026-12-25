@@ -60,7 +60,7 @@ function chosenMap(): Scenario {
   const random = mapPicker.value === "random";
   byId("code-box").hidden = !random;
   if (!random) return MAPS[mapPicker.value] ?? CIRCLING_SUB_SCENARIO;
-  const code = parseCode(codeInput.value, "sub") ?? { goal: "sub", seed: 1 };
+  const code = parseCode(codeInput.value, "sub") ?? { goal: "sub" as const, size: "standard" as const, seed: 1 };
   codeInput.value = formatCode(code);
   return generateMap(code).scenario;
 }

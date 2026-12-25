@@ -3,7 +3,8 @@
  *
  * Plain-language summary:
  *   A map code has two parts: the goal (WRECK, SUB, CONTACTS or FREE) and a number, the
- *   seed. Every choice about the map is made with random numbers that start
+ *   seed. An L between them, as in SUB-L-482913, asks for a Large map (48 km
+ *   across instead of 24). Every choice about the map is made with random numbers that start
  *   from that code, so the same code gives exactly the same map on every
  *   computer that runs the same version of the game. Nothing is stored or
  *   downloaded: the code IS the map.
@@ -39,7 +40,8 @@ import {
 import { rollConditions, type Conditions } from "./climate.ts";
 import { Dice, mixSeed } from "./dice.ts";
 import { audibleSources, checkSubmarine, checkWreck, Routes } from "./fairness.ts";
-import { MAP_METRES, rollRegion, rollSurvey, type Region, type RegionKind } from "./region.ts";
+import { rollLargeRegion, type LargeRegionKind } from "./large-region.ts";
+import { MAP_METRES, rollRegion, rollSurvey, type MapSize, type Region, type RegionKind } from "./region.ts";
 import { rollSeaLife, rollTraffic } from "./traffic.ts";
 
 /** What the player has to do on a random map. */
@@ -52,9 +54,10 @@ export const LARGEST_SEED = 999_999;
 /** Give up on a code after this many rejected maps (tests check that this never comes close). */
 export const MOST_ATTEMPTS = 200;
 
-/** A map code taken apart: SUB-482913 is the goal "sub" and the seed 482913. */
+/** A map code taken apart: SUB-L-482913 is the goal "sub", the size "large" and the seed 482913. */
 export interface MapCode {
   goal: Goal;
+  size: MapSize;
   seed: number;
 }
 
@@ -75,19 +78,24 @@ export interface GeneratedMap extends MapCode {
   rejected: string[];
 }
 
-/** The code as the player sees and types it, for example "SUB-482913". */
-export const formatCode = (code: MapCode): string => `${code.goal.toUpperCase()}-${code.seed}`;
+/** The code as the player sees and types it, for example "SUB-482913", or "SUB-L-482913" for a Large map. */
+export const formatCode = (code: MapCode): string =>
+  `${code.goal.toUpperCase()}-${code.size === "large" ? "L-" : ""}${code.seed}`;
 
 /**
  * Reads what a player typed. Capitals, spaces and the dash don't matter, and
- * a number alone keeps the goal chosen on the screen. Null if it makes no sense.
+ * a number alone keeps the goal and size chosen on the screen. A code that
+ * names its goal says its size too: without an L it is a Standard map. Null if
+ * it makes no sense.
  */
-export function parseCode(text: string, goalIfMissing: Goal): MapCode | null {
-  const match = /^([A-Z]*)(\d{1,6})$/.exec(text.toUpperCase().replace(/[\s-]/g, ""));
+export function parseCode(text: string, goalIfMissing: Goal, sizeIfMissing: MapSize = "standard"): MapCode | null {
+  // Letters for the goal (as few as possible, so that a last L is left over), perhaps an L, then 1 to 6 digits.
+  const match = /^([A-Z]*?)(L?)(\d{1,6})$/.exec(text.toUpperCase().replace(/[\s-]/g, ""));
   if (!match) return null;
   const goal = match[1] === "" ? goalIfMissing : GOALS.find((g) => g.toUpperCase() === match[1]);
-  const seed = Number(match[2]);
-  return goal && seed >= 1 ? { goal, seed } : null;
+  const size = match[2] === "L" ? "large" : match[1] === "" ? sizeIfMissing : "standard";
+  const seed = Number(match[3]);
+  return goal && seed >= 1 ? { goal, size, seed } : null;
 }
 
 /** A fresh seed for the New Map button. This is the one place real chance comes in. */
@@ -99,6 +107,14 @@ const REGIONS_FOR: Record<Goal, readonly RegionKind[]> = {
   sub: ["shelf-edge", "deep-shelf", "seamounts", "ridge", "hills"],
   contacts: ["shelf-edge", "deep-shelf", "seamounts", "ridge", "hills"],
   free: ["shelf-edge", "deep-shelf", "seamounts", "ridge", "hills"],
+};
+
+/** The same for Large maps, whose seafloors are joined from two kinds each (large-region.ts). */
+const LARGE_REGIONS_FOR: Record<Goal, readonly LargeRegionKind[]> = {
+  wreck: ["shelf-to-deep", "banks-and-drop", "banks-and-drop"],
+  sub: ["shelf-to-deep", "banks-and-drop", "seamount-chain", "ridge-and-seamounts"],
+  contacts: ["shelf-to-deep", "banks-and-drop", "seamount-chain", "ridge-and-seamounts"],
+  free: ["shelf-to-deep", "banks-and-drop", "seamount-chain", "ridge-and-seamounts"],
 };
 
 /** "Identify every contact" maps have at least this many ships and animals to tell apart, and at most this many. */
@@ -116,19 +132,25 @@ export function generateMap(code: MapCode): GeneratedMap {
 }
 
 /** A map fresh from the dice, before the code and the count of attempts are written on it. */
-type RolledMap = Omit<GeneratedMap, "goal" | "seed" | "attempts" | "rejected">;
+type RolledMap = Omit<GeneratedMap, "goal" | "size" | "seed" | "attempts" | "rejected">;
 
 /** One attempt: a finished map, or the reason it was rejected. */
 function rollMap(code: MapCode, attempt: number): RolledMap | string {
   // Each part rolls its own dice, so changing how ships are picked can't reshuffle the seafloor.
-  const dice = (part: string) => new Dice(mixSeed(code.seed, `${code.goal}/${part}`, attempt));
+  // A Large map's labels start with "large/", so SUB-7 and SUB-L-7 have nothing in common.
+  const family = `${code.size === "large" ? "large/" : ""}${code.goal}`;
+  const dice = (part: string) => new Dice(mixSeed(code.seed, `${family}/${part}`, attempt));
+  const mapMetres = MAP_METRES[code.size];
   const place = dice("places");
-  const region = rollRegion(place.pick(REGIONS_FOR[code.goal]), dice("seafloor"));
-  const conditions = rollConditions(dice("water"), MAP_METRES, code.goal === "wreck");
+  const region =
+    code.size === "large"
+      ? rollLargeRegion(place.pick(LARGE_REGIONS_FOR[code.goal]), dice("seafloor"))
+      : rollRegion(place.pick(REGIONS_FOR[code.goal]), dice("seafloor"));
+  const conditions = rollConditions(dice("water"), mapMetres, code.goal === "wreck");
   const bare: Scenario = {
     name: `Random map ${formatCode(code)}`,
-    seed: mixSeed(code.seed, `${code.goal}/bumps`, attempt),
-    sizeMetres: MAP_METRES,
+    seed: mixSeed(code.seed, `${family}/bumps`, attempt),
+    sizeMetres: mapMetres,
     // Rocks around a wreck are small, so wreck maps store the seafloor twice as finely.
     terrainCellMetres: code.goal === "wreck" || code.goal === "free" ? 50 : 100,
     ...region.seafloor,
@@ -143,7 +165,7 @@ function rollMap(code: MapCode, attempt: number): RolledMap | string {
   const outline = new Terrain({ ...bare, terrainCellMetres: 200 });
   const seaLife = rollSeaLife(dice("sea life"), region, conditions, outline);
 
-  const placed = placeGoal(code.goal, place, outline, conditions);
+  const placed = placeGoal(code, place, outline, conditions);
   if (typeof placed === "string") return placed;
   const player = placePlayer(place, outline, placed.aim, placed.startRange);
   if (!player) return "nowhere good to start from";
@@ -155,7 +177,7 @@ function rollMap(code: MapCode, attempt: number): RolledMap | string {
   let traffic: VesselSpec[] = [];
   let crowded: string | null = null;
   for (let tries = 0; tries < 10; tries++) {
-    traffic = rollTraffic(ships, region, code.goal === "contacts");
+    traffic = rollTraffic(ships, mapMetres, region, code.goal === "contacts");
     crowded = hidden ? checkTraffic(traffic, seaLife, hidden, player) : null;
     if (!crowded) break;
   }
@@ -207,24 +229,25 @@ function rollMap(code: MapCode, attempt: number): RolledMap | string {
 }
 
 /** Places whatever a goal needs, or says why this seafloor won't do. */
-function placeGoal(goal: Goal, dice: Dice, terrain: Terrain, conditions: Conditions): Placed | string {
-  switch (goal) {
+function placeGoal(code: MapCode, dice: Dice, terrain: Terrain, conditions: Conditions): Placed | string {
+  const start = START_RANGES[code.size];
+  switch (code.goal) {
     case "wreck":
-      return placeWreck(dice, terrain);
+      return placeWreck(dice, terrain, start.wreck);
     case "sub":
-      return placeSubmarine(dice, terrain, conditions);
+      return placeSubmarine(dice, terrain, conditions, start.sub);
     case "contacts": {
       // Half the time one of the contacts is a submarine. The player isn't told.
-      const submarine = dice.chance(0.5) ? placeSubmarine(dice, terrain, conditions) : null;
+      const submarine = dice.chance(0.5) ? placeSubmarine(dice, terrain, conditions, start.sub) : null;
       const vessels = submarine && typeof submarine !== "string" ? submarine.vessels : [];
-      return { ...ANYWHERE, vessels };
+      return { ...anywhere(terrain, start.open), vessels };
     }
     case "free": {
       // Either may be missing, by chance or because this seafloor has no room for it.
-      const submarine = dice.chance(0.5) ? placeSubmarine(dice, terrain, conditions) : "none this time";
-      const wreck = dice.chance(0.6) ? placeWreck(dice, terrain) : "none this time";
+      const submarine = dice.chance(0.5) ? placeSubmarine(dice, terrain, conditions, start.sub) : "none this time";
+      const wreck = dice.chance(0.6) ? placeWreck(dice, terrain, start.wreck) : "none this time";
       return {
-        ...ANYWHERE,
+        ...anywhere(terrain, start.open),
         vessels: typeof submarine === "string" ? [] : submarine.vessels,
         ...(typeof wreck === "string" ? {} : { outcrops: wreck.outcrops, wrecks: wreck.wrecks }),
       };
@@ -246,12 +269,28 @@ interface Placed {
   searchArea?: GeneratedMap["searchArea"];
 }
 
-/** With no single target, the player starts within 7 km of the middle of the map. */
-const ANYWHERE: Placed = {
-  aim: { x: MAP_METRES / 2, y: MAP_METRES / 2 },
-  startRange: { min: 0, max: 7_000 },
-  vessels: [],
+/** The nearest and farthest something may be, metres. */
+interface Span {
+  min: number;
+  max: number;
+}
+
+/**
+ * How far from the middle of the search box the player starts, metres. The
+ * box is the same size on a Large map: what grows is the approach, not the
+ * search. "open" is for goals with no box, measured from the middle of the map.
+ */
+const START_RANGES: Record<MapSize, { wreck: Span; sub: Span; open: Span }> = {
+  standard: { wreck: { min: 6_000, max: 9_000 }, sub: { min: 7_000, max: 11_000 }, open: { min: 0, max: 7_000 } },
+  large: { wreck: { min: 10_000, max: 20_000 }, sub: { min: 12_000, max: 20_000 }, open: { min: 0, max: 14_000 } },
 };
+
+/** With no single target, the player starts somewhere round the middle of the map. */
+const anywhere = (terrain: Terrain, startRange: Span): Placed => ({
+  aim: { x: terrain.sizeMetres / 2, y: terrain.sizeMetres / 2 },
+  startRange,
+  vessels: [],
+});
 
 /** Side of the box to search for a wreck: the same as in Mission 1. */
 const SEARCH_BOX_METRES = 7_000;
@@ -266,8 +305,8 @@ const PATROL_BOX_METRES = 10_000;
 function findSearchBox(dice: Dice, terrain: Terrain): { x: number; y: number } | null {
   const steps = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => (i / 10) * SEARCH_BOX_METRES);
   for (let tries = 0; tries < 60; tries++) {
-    const x = Math.round(dice.between(1_000, MAP_METRES - SEARCH_BOX_METRES - 1_000));
-    const y = Math.round(dice.between(1_000, MAP_METRES - SEARCH_BOX_METRES - 1_000));
+    const x = Math.round(dice.between(1_000, terrain.sizeMetres - SEARCH_BOX_METRES - 1_000));
+    const y = Math.round(dice.between(1_000, terrain.sizeMetres - SEARCH_BOX_METRES - 1_000));
     const good = steps.every((dx) =>
       steps.every((dy) => {
         const depth = terrain.depthAt(x + dx, y + dy);
@@ -283,7 +322,7 @@ function findSearchBox(dice: Dice, terrain: Terrain): { x: number; y: number } |
  * Puts a wreck somewhere in a 7 km search box, with a handful of uncharted
  * rocks so that "an echo where the chart shows nothing" isn't proof by itself.
  */
-function placeWreck(dice: Dice, terrain: Terrain): Placed | string {
+function placeWreck(dice: Dice, terrain: Terrain, startRange: Span): Placed | string {
   const corner = findSearchBox(dice, terrain);
   if (!corner) return "nowhere for a search box: too shallow or too deep";
   const { x: x0, y: y0 } = corner;
@@ -316,7 +355,7 @@ function placeWreck(dice: Dice, terrain: Terrain): Placed | string {
   return {
     target: wreck,
     aim: { x: x0 + SEARCH_BOX_METRES / 2, y: y0 + SEARCH_BOX_METRES / 2 },
-    startRange: { min: 6_000, max: 9_000 },
+    startRange,
     vessels: [],
     outcrops,
     wrecks: [wreck],
@@ -329,8 +368,9 @@ function placeWreck(dice: Dice, terrain: Terrain): Placed | string {
  * a line. Most hide below the layer, where sound from above has trouble
  * reaching; some stay above it.
  */
-function placeSubmarine(dice: Dice, terrain: Terrain, conditions: Conditions): Placed | string {
-  const middle = { x: dice.between(0.2, 0.8) * MAP_METRES, y: dice.between(0.2, 0.8) * MAP_METRES };
+function placeSubmarine(dice: Dice, terrain: Terrain, conditions: Conditions, startRange: Span): Placed | string {
+  const mapMetres = terrain.sizeMetres;
+  const middle = { x: dice.between(0.2, 0.8) * mapMetres, y: dice.between(0.2, 0.8) * mapMetres };
   const layer = conditions.water.mixedLayerDepth;
   const depth = Math.round(dice.chance(0.75) ? layer + dice.between(50, 170) : Math.max(40, layer * 0.6));
   const speedKnots = Math.round(dice.between(4, 6.5) * 2) / 2;
@@ -379,14 +419,14 @@ function placeSubmarine(dice: Dice, terrain: Terrain, conditions: Conditions): P
   // The patrol lies anywhere in the box except close to its sides, so its middle gives nothing away.
   const corner = (centre: number) => {
     const wanted = centre - dice.between(0.2, 0.8) * PATROL_BOX_METRES;
-    return Math.round(Math.max(0, Math.min(MAP_METRES - PATROL_BOX_METRES, wanted)));
+    return Math.round(Math.max(0, Math.min(mapMetres - PATROL_BOX_METRES, wanted)));
   };
   const [x0, y0] = [corner(middle.x), corner(middle.y)];
   return {
     target: middle,
     aim: { x: x0 + PATROL_BOX_METRES / 2, y: y0 + PATROL_BOX_METRES / 2 },
     searchArea: { x0, y0, x1: x0 + PATROL_BOX_METRES, y1: y0 + PATROL_BOX_METRES },
-    startRange: { min: 7_000, max: 11_000 },
+    startRange,
     vessels: [
       {
         id: "enemy",
@@ -412,7 +452,7 @@ function placePlayer(
     const [metres, bearing] = [dice.between(range.min, range.max), (dice.bearing() * Math.PI) / 180];
     const x = Math.round(aim.x + Math.sin(bearing) * metres);
     const y = Math.round(aim.y + Math.cos(bearing) * metres);
-    if (x < 1_000 || y < 1_000 || x > MAP_METRES - 1_000 || y > MAP_METRES - 1_000) continue;
+    if (x < 1_000 || y < 1_000 || x > terrain.sizeMetres - 1_000 || y > terrain.sizeMetres - 1_000) continue;
     const floor = Math.min(
       ...[
         [0, 0],
