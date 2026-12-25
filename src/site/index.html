@@ -17,8 +17,10 @@
     (multiplayer) build gets its own row here.
     Below the table, a "Read the Manual" box opens the game's Manual on its
     own page (submarine-sonar-missions-v<version>-manual.html, the same
-    Manual as in the game), with "Download .html" and "Download as Text"
-    like the game; the build fills in its size.
+    Manual as in the game), with "Download .html" and "Download as Text".
+    Unlike the game's, the Manual's text download is its words as readable
+    plain text (written by src/manual/plain-text.ts), not the page renamed.
+    The build fills in both sizes.
     Further down, a "See How It Works" box links to the Proofing and Testing
     Suite (proof-suite.html), one line per tab (World map, Sound paths,
     Vessels, Fathometer, Manual, Audio bench, Tests; keep it in step with
@@ -263,9 +265,11 @@
         <p class="small get">
           <a href="__MANUAL_FILE__" download>Download .html</a>
           <a href="__MANUAL_TEXT_FILE__" download>Download as Text</a>
-          <span class="muted"
-            >(__MANUAL_KB__ KB, one file, works offline. The text copy opens the same way as the game's.)</span
-          >
+          <span class="muted">(__MANUAL_KB__ KB, one file, works offline.)</span>
+        </p>
+        <p class="small muted">
+          <b>Download as Text</b> gives the Manual's words as plain text (__MANUAL_TEXT_KB__ KB) to read in any text
+          editor, such as Notepad or TextEdit. The pictures are left out, but their captions are kept.
         </p>
       </section>
       <!-- Accessibility features, listed here as the Game Accessibility Guidelines recommend

@@ -19,7 +19,10 @@
  *     dist/submarine-sonar-missions-v<version>-manual.html - the game's
  *       Manual on its own page, no game (front page, "Read the Manual"):
  *       the suite's Manual-tab page (src/manual-tab/) with the built-in
- *       font, plus a .txt copy, like the game. The game keeps its own Manual.
+ *       font. The game keeps its own Manual.
+ *     dist/submarine-sonar-missions-v<version>-manual.txt - the Manual's
+ *       words as readable plain text, for any text editor (not a copy of
+ *       the page above), written by src/manual/plain-text.ts.
  *     dist/proof-suite.html - the developer "Proofing and testing suite"
  *       (src/suite/), own fonts: one page with tabs. Each tool tab is a
  *       whole page built here and held inside the suite (World map =
@@ -40,7 +43,8 @@
  *   src/manual/markdown.ts and pastes it into the game at the MANUAL_TEXT
  *   marker, with a button per section at MANUAL_SECTIONS. The suite's
  *   Manual tab and the standalone Manual page get the same text the same
- *   way, so all three always match.
+ *   way, and the plain-text Manual is written from that same HTML, so they
+ *   always match.
  *
  *   The front page's "Send Feedback" button opens an anonymous Google Form.
  *   Its address is "feedbackFormUrl" in package.json; if it holds the text
@@ -59,6 +63,8 @@
 import { build } from "esbuild";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { manualToHtml } from "../src/manual/markdown.ts";
+import { manualToPlainText } from "../src/manual/plain-text.ts";
+import { expandSourceDetails } from "../src/manual/source-details.ts";
 import { escapeHtml, listTests, testListHtml } from "./test-list.mjs";
 
 const pkg = JSON.parse(await readFile("package.json", "utf8"));
@@ -120,12 +126,12 @@ const PAGES = [
   // The Manual on its own (front page, "Read the Manual"): the same Manual as
   // in the game, from the same manual.md, on a page with no game. It reuses
   // the suite's Manual-tab layout (src/manual-tab/), with the built-in font
-  // like the main game file, and a .txt copy like the game's.
+  // like the main game file. Its .txt is NOT a copy of this page: it is the
+  // Manual's words as readable plain text, written further down.
   {
     entry: "src/manual-tab/main.ts",
     template: "src/manual-tab/index.html",
     output: `dist/${MANUAL_NAME}.html`,
-    textCopy: `dist/${MANUAL_NAME}.txt`,
     font: builtInFont,
   },
 ];
@@ -277,6 +283,13 @@ for (const pageSpec of PAGES) {
   }
 }
 
+// The Manual as readable plain text (front page, "Read the Manual" >
+// "Download as Text"), written from the same HTML as the game's Manual, with
+// the source tables filled in, by src/manual/plain-text.ts.
+const manualText = manualToPlainText(expandSourceDetails(manual.html), VERSION, RELEASE_DATE);
+await writeFile(`dist/${MANUAL_NAME}.txt`, manualText);
+console.log(`Built dist/${MANUAL_NAME}.txt (the Manual as readable plain text, ${(manualText.length / 1024).toFixed(0)} KB)`);
+
 // The Proofing and testing suite. Each tool page goes into the suite inside a
 // frame's srcdoc (a page held in the suite file itself, so it still needs no
 // internet and no other files). Frames start empty (data-srcdoc) and are
@@ -337,6 +350,7 @@ const frontPage = stamp(await readFile("src/site/index.html", "utf8"))
   .replaceAll("__GAME_LITE_KB__", await kb(`dist/${GAME_NAME}-offline-lite.html`))
   .replaceAll("__GAME_STANDARD_KB__", await kb(`dist/${GAME_NAME}-offline-standard-font.html`))
   .replaceAll("__MANUAL_KB__", await kb(`dist/${MANUAL_NAME}.html`))
+  .replaceAll("__MANUAL_TEXT_KB__", await kb(`dist/${MANUAL_NAME}.txt`))
   .replaceAll("__SUITE_KB__", await kb("dist/proof-suite.html"));
 await writeFile("dist/index.html", frontPage);
 console.log(`Built dist/index.html (front page, ${(frontPage.length / 1024).toFixed(0)} KB)`);
