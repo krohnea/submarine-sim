@@ -170,6 +170,7 @@ Inside every milestone, items are sorted into three groups (decided 2026-12-15):
 - Briefings open at the top on phones and short windows, not scrolled to the bottom (v0.5.5).
 - The Standard font download explains all of its code in plain language, with a guide at the top. Lite stays compact (v0.5.6).
 - Keys pressed on the Random Map screen no longer reach the paused mission behind it (v0.5.6).
+- A ping now gets an echo from seafloor higher than your own submarine, so islands and high hills show their near slope on the scope, and the Manual explains how to identify an island (v0.5.11).
 
 **Larger maps with islands (plan approved 2026-12-25)**
 

@@ -39,6 +39,11 @@ export class ScopeView {
   cursor: { bearingDeg: number; rangeMetres: number } | null = null;
   /** Called when a click moves the cursor. */
   onCursor: (cursor: { bearingDeg: number; rangeMetres: number }) => void = () => {};
+  /**
+   * Anything extra to draw on top. The game leaves it empty; the Manual's island picture uses it to trace the true
+   * coast. `place` turns metres east and north of your sub into a point on the canvas.
+   */
+  overlay: (ctx: CanvasRenderingContext2D, place: (east: number, north: number) => [number, number]) => void = () => {};
   /** The canvas it draws on, with its present size and drawing tools. */
   private readonly surface: SizedCanvas;
   /** Off-screen picture of the echoes. It has a fixed size and is stretched to fit the scope. */
@@ -265,5 +270,8 @@ export class ScopeView {
       ctx.stroke();
       ctx.lineWidth = 1;
     }
+
+    const pixelsPerMetre = radius / range;
+    this.overlay(ctx, (east, north) => [cx + east * pixelsPerMetre, cy - north * pixelsPerMetre]);
   }
 }

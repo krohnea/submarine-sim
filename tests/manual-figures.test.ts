@@ -18,14 +18,16 @@ import { test } from "node:test";
 import { Game } from "../src/game/game.ts";
 import { ACOUSTICS, transmissionLossDb } from "../src/sensors/acoustics.ts";
 import { NARROWBAND } from "../src/sensors/narrowband.ts";
-import { createRandom, gridEnergyAt, headingDifference } from "../src/world/index.ts";
+import { createRandom, gridEnergyAt, headingDifference, metresOffshore } from "../src/world/index.ts";
 import {
   FISHING_BOAT_SECTOR,
+  PICTURE_ISLAND,
   SCENE_SECONDS,
   bouncePicture,
   deepPicture,
   echoesMission,
   fishingBoatMission,
+  islandMission,
   layerPicture,
   passingShipMission,
   ridgeMission,
@@ -92,6 +94,30 @@ test("scope picture: one ping, all its echoes back within the scene time", () =>
   game.world.advance(SCENE_SECONDS.echoes);
   assert.equal(game.pings.length, 1);
   assert.ok(SCENE_SECONDS.echoes >= Game.listenSeconds(game.pings[0].settings));
+});
+
+test("island picture: the echoes stop close to the near shore, and it stays black behind", () => {
+  const game = new Game(islandMission(), createRandom(11));
+  game.pingSettings = { band: "low", power: "medium", beam: "wide", steerDeg: 0, rangeMetres: 4_000 };
+  game.requestPing();
+  game.world.advance(SCENE_SECONDS.echoes);
+  const [ping] = game.pings;
+  const { own } = game;
+  /** Average echo over 100 m of range on one bearing, dB above noise. */
+  const echo = (bearing: number, range: number): number => {
+    const row = Math.floor((bearing / 360) * ping.bearingBins) * ping.rangeBins;
+    const first = Math.round((range - 50) / ping.cellMetres);
+    const cells = ping.levels.slice(row + first, row + first + Math.round(100 / ping.cellMetres));
+    return cells.reduce((a, b) => a + b, 0) / cells.length;
+  };
+  for (let bearing = 36; bearing <= 54; bearing += 3) {
+    const [east, north] = [Math.sin((bearing * Math.PI) / 180), Math.cos((bearing * Math.PI) / 180)];
+    let shore = 0;
+    while (metresOffshore(PICTURE_ISLAND, own.x + east * shore, own.y + north * shore) > 0) shore += 10;
+    assert.ok(echo(bearing, shore - 200) > 15, `bearing ${bearing}: dark 200 m before the shore`);
+    assert.ok(echo(bearing, shore + 300) < 10, `bearing ${bearing}: still echoing 300 m past the shore`);
+    assert.ok(echo(bearing, 3_800) < 10, `bearing ${bearing}: not black behind the island`);
+  }
 });
 
 test("fathometer picture: the seafloor rises from about 400 m to about 150 m and falls again", () => {

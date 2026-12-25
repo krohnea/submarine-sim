@@ -85,7 +85,7 @@ Then pick a size:
 - **Nothing is saved.** A code brings back the map, not what you did in it.
 - **Every map is checked before you see it.** The game makes sure you can sail there, and that what you are looking for can be heard or seen from more than one place. Maps that fail are thrown away.
 - **The chart has gaps.** It is drawn from depths measured along survey lines, shown as dots on the **Chart** tab. A peak between the lines isn't on it, so keep the fathometer on.
-- **Islands are always on the chart,** with their coastline. Stay out of the shallows round them.
+- **Islands are always on the chart,** with their coastline. Stay out of the shallows round them. **Identifying Islands** shows what one looks like on the scope.
 
 Why it works: [[science: The Shape of the Seafloor]] [[science: Islands]] [[science: How Charts Are Made]]
 
@@ -208,7 +208,7 @@ Why it works: [[science: Towed Arrays]] [[science: Arrays, Beams and Baffles]]
 
 - You're at the centre, north up. Direction is around the circle; distance is out from the centre.
 - Press **Ping** (or P). Echoes paint in as they return: distant ones arrive later. Older pings fade.
-- A dark streak behind a bright echo is its shadow: something standing up off the seafloor.
+- A dark streak behind a bright echo is its shadow: something standing up off the seafloor. A wide black area behind a bright slope is an island or a high hill (see **Identifying Islands**).
 - **Click an echo** to read its bearing and range. **Pin Here on Chart** puts the report pin there.
 - **Every ping can be heard** by anyone listening, often farther away than you can get an echo back.
 
@@ -439,7 +439,7 @@ Why it works: [[science: Tides and Currents]]
 **Compare measured depth and pinged features with the chart.**
 
 - **Compare depths.** Measured water depth should match chart depth plus tide. Crossing a ridge, canyon or slope gives a depth pattern you can match to the chart.
-- **Ping a charted feature.** The bearing and range of a seamount or ridge should match the chart from where you think you are.
+- **Ping a charted feature.** The bearing and range of a seamount, ridge or island should match the chart from where you think you are. **Identifying Islands** has the steps.
 - **Trust measurements over the chart.** Charts come from old surveys and miss things. The fathometer measures what is really under you.
 - **Satellite fix:** at periscope depth, raising a mast gives an exact position, at the risk of being seen. **(not in the game yet)**
 
@@ -597,6 +597,44 @@ Why it works: [[science: The Sonar Equations]]
 - **Look again from another side.** A rock looks about the same from every direction; a ship's hull flashes brightest when you see its side square-on.
 
 Why it works: [[science: Echoes: What Active Sonar Sees]] [[science: Spreading and Absorption]]
+
+### Identifying Islands
+
+**A bright slope that stops at an edge, with solid black behind it, is land or a high hill. The chart tells you which.**
+
+[[figure: island | Drawn live by the game in a made-up sea: one low-pitch ping from 60 m deep, 4 km range, with a small island to the north-east. The dashed line is its true coast, drawn on for this picture only; your scope never shows it. The echoes stop close to the near shore. The black covers the land and the water hidden behind it.]]
+
+**What to look for on the scope**
+
+- **A brighter slope.** The seafloor climbing toward an island faces you, so it returns more sound than flat seafloor at the same distance.
+- **An edge.** The echoes stop at the shore, or a little short of it. That edge is the nearest thing to a coastline you will see.
+- **Black behind.** No sound passes through land, so nothing comes back from beyond it. The black is wider than the island, because the shallows round it swallow sound too.
+
+**Is it an island or an undersea hill?**
+
+A hill that rises higher than you also leaves black behind it. To tell them apart:
+
+1. **Look at the chart.** On random maps every island is on it, with its coastline.
+2. **Go shallower and ping again.** Behind a hill whose top is now below you, haze starts to fill the black. Behind an island it stays black, and so it does behind a hill that almost reaches the surface.
+
+**Which settings to use**
+
+- **Low pitch first.** High pitch may fade before it reaches the shore: in the picture's sea it loses most of the slope beyond about 1 km.
+- **Shallow is better.** On four test maps, pinging from 25 m deep put the edge within about 50 m of the shore. From 100 m deep it could stop anywhere from close in to more than a kilometre short, because less sound reaches the shallows.
+
+**Use the island to check your position**
+
+1. Click the edge on the scope where it is nearest to you, then press **Pin Here on Chart**.
+2. On the **Chart** tab, compare the pin with the island's coast on the same bearing.
+3. If the pin is on the coast, your estimated position is good. If it is well off, your position is wrong by about the same distance, the opposite way. A pin 500 m east of the coast means that you are really about 500 m west of where the chart shows you.
+4. Do this from as shallow as you safely can. From deep, the edge can be short of the shore, which looks like a position error and isn't.
+
+**Other signs of an island**
+
+- **Passive sonar:** a stretch of bearings that stays quiet, where ships fade as they pass behind it.
+- **Fathometer:** the depth keeps falling as you approach. Turn away before the shallows; your keel is 6 m below the depth gauge's reading.
+
+Why it works: [[science: Islands]] [[science: Echoes: What Active Sonar Sees]]
 
 ### Keeping the Ship Safe
 
@@ -882,6 +920,7 @@ Whether you hear something comes down to one sum:
 - **Target strength** depends on material, size and angle. Metal reflects strongly; rock well; sand less; mud weakly.
 - A flat side seen square-on gives a bright flash (a glint). Seen end-on, the same ship is much fainter.[^urick-1983]
 - Anything standing up off the seafloor casts an **acoustic shadow** behind it where the ping can't reach.
+- **Ground higher than you echoes too.** Its slope faces you like a wall, so it returns sound all the way up, to the top of a hill or the shore of an island. Beyond that there is only shadow.
 - A ping's sound bends through the layers just like a contact's noise, so the ping has shadow zones too: parts of the seafloor that stay dark however hard you ping.
 - **Reverberation:** the sea surface, the seafloor and life in the water all scatter some of every ping back. It fills the scope with grainy clutter, strongest close in, and can hide a weak echo.
   - **Bottom:** the seafloor's own echoes, everywhere the ping reaches it.
