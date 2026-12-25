@@ -125,7 +125,7 @@ test("Mission 3 ends only when both the layer and the submarine are found, in ei
     const probe = game.launchProbe("temperature")!;
     game.world.advance(240);
     const reportSub = () => {
-      const enemy = game.mission.targetPosition();
+      const enemy = game.mission.targetPosition()!;
       assert.ok(game.mission.report(enemy.x, enemy.y).found);
     };
     assert.equal(game.mission.reportLayer(probe, 60).confirmed, false, "60 m is Mission 2's layer, not this one");

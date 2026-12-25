@@ -4,6 +4,7 @@
  * Plain-language summary:
  *   1. Shows the mission menu. Picking a mission builds a Game (hidden world
  *      + your sensors + the mission score) and shows that mission's briefing.
+ *      "Random Map" opens the New Map screen (new-map-view.ts) instead.
  *   2. Connects the displays. Layout: a ship's-condition strip across the
  *      top (heading, rudder, speed, depth with under keel, planes, noise,
  *      position), with small pictures from strip-gauges.ts (phones show
@@ -84,6 +85,7 @@ import { CompassView } from "./compass-view.ts";
 import { FathometerView } from "./fathometer-view.ts";
 import { Game } from "./game.ts";
 import { edgeWarning } from "./map-edge.ts";
+import { fillFacts, NewMapView } from "./new-map-view.ts";
 import { MISSIONS, type MissionDefinition, type MissionId } from "./missions.ts";
 import { buildNarrowbandControls } from "./narrowband-controls.ts";
 import { NarrowbandView } from "./narrowband-view.ts";
@@ -163,13 +165,23 @@ let debrief: DebriefView | null = null;
 
 // ---- missions: menu, starting, briefing and debrief -------------------------------
 
-type OverlayId = "menu" | "briefing" | "debrief";
+type OverlayId = "menu" | "new-map" | "briefing" | "debrief";
 let overlayOpen = true;
+/** Show one of the full-screen windows and hide the others; null hides them all, so the player is back at the controls. */
 function showOverlay(id: OverlayId | null): void {
-  for (const name of ["menu", "briefing", "debrief"]) byId(name).hidden = name !== id;
+  for (const name of ["menu", "new-map", "briefing", "debrief"]) byId(name).hidden = name !== id;
   overlayOpen = id !== null;
   if (id !== "debrief") debrief?.pause();
-  if (id) byId(id).querySelector<HTMLButtonElement>("button")?.focus();
+  if (!id) return;
+  // The first button gets the keyboard, so Enter works straight away. But a
+  // browser scrolls to whatever gets the keyboard, and in the briefing that
+  // button is at the very end, so the player would miss the orders at the top.
+  // preventScroll stops that, and the reset undoes scrolling from last time.
+  const screen = byId(id);
+  screen.querySelector<HTMLButtonElement>("button")?.focus({ preventScroll: true });
+  screen.scrollTop = 0;
+  const card = screen.querySelector(".card");
+  if (card) card.scrollTop = 0;
 }
 
 /** Throw away the current game and start a fresh copy of a mission (at the briefing). */
@@ -216,7 +228,23 @@ function startMission(definition: MissionDefinition): void {
   setText("scope-cursor", "click the scope");
   byId<HTMLButtonElement>("pin-echo").disabled = true;
   setText("report-result", "");
-  setText("mission-title", `Mission ${definition.number}: ${definition.title}`);
+  const random = definition.randomMap;
+  setText("mission-title", random ? `Random Map ${random.code}` : `Mission ${definition.number}: ${definition.title}`);
+  if (random) {
+    setText("random-title", `Random Map: ${definition.title}`);
+    setText("random-code", random.code);
+    setText("random-orders", random.orders);
+    fillFacts(byId("random-facts"), random.facts);
+    for (const el of document.querySelectorAll<HTMLElement>("#briefing [data-goal]")) {
+      el.hidden = el.dataset.goal !== definition.target.kind;
+    }
+  }
+  // The Debrief repeats the code, so a map worth playing again can be written down.
+  byId("debrief-code").hidden = !random;
+  // "Identify every contact" hands in the contact log instead of a position.
+  byId("report").hidden = definition.target.kind === "contacts";
+  byId("report-contacts").hidden = definition.target.kind !== "contacts";
+  setText("debrief-map-code", random?.code ?? "");
   document.title = `${definition.title} · Submarine Sonar Missions v__GAME_VERSION__`; // version filled in by the build
   for (const el of document.querySelectorAll<HTMLElement>("#briefing [data-mission]")) {
     el.hidden = el.dataset.mission !== definition.id;
@@ -238,9 +266,14 @@ function showBriefing(): void {
   byId<HTMLSelectElement>("palette").value = currentPaletteName();
   const giveUp = byId<HTMLButtonElement>("give-up");
   giveUp.hidden = !running;
-  giveUp.textContent = "Give Up and Debrief";
+  giveUp.textContent = giveUpLabel();
   delete giveUp.dataset.armed;
   showOverlay("briefing");
+}
+
+/** The button that ends a mission early. In freeplay there is nothing to give up on. */
+function giveUpLabel(): string {
+  return game.definition.target.kind === "none" ? "End and Debrief" : "Give Up and Debrief";
 }
 
 // Giving up ends the mission, so the first click only asks "are you sure" on the button itself.
@@ -301,6 +334,32 @@ for (const b of document.querySelectorAll<HTMLButtonElement>("[data-start]")) {
     startMission(MISSIONS[b.dataset.start as MissionId]);
   });
 }
+
+// ---- random maps ----
+
+/** Has Play This Map been pressed once already while another mission is under way? */
+let playArmed = false;
+const newMap = new NewMapView((definition) => {
+  // As on the menu: a mission under way is only abandoned on the second click.
+  if (game.mission.state === "running" && !playArmed) {
+    playArmed = true;
+    setText("map-status", "Press Play This Map again to abandon your mission and start this one.");
+    return;
+  }
+  missionChosen = true;
+  startMission(definition);
+});
+/** Open the New Map screen, with a map ready on it. */
+function showNewMap(): void {
+  playArmed = false;
+  setText("map-status", "");
+  showOverlay("new-map");
+  // Opening a window puts the keyboard on its first button; on a phone that scrolls past the chart, so go back up.
+  byId("new-map").querySelector(".card")!.scrollTop = 0;
+  newMap.opened();
+}
+byId("random-map").addEventListener("click", showNewMap);
+byId("map-back").addEventListener("click", showMenu);
 byId("menu-back").addEventListener("click", leaveMenu);
 // A click on the dark area around the menu card counts as "back".
 byId("menu").addEventListener("click", (e) => {
@@ -355,16 +414,36 @@ function showDebrief(): void {
   if (m.state === "gaveUp") {
     const target = m.targetPosition();
     const nearest = m.reports.length ? Math.min(...m.reports.map((r) => r.errorMetres)) : null;
-    setText("debrief-title", "Mission ended");
-    setText(
-      "debrief-text",
-      `You ended the mission after ${clock(game.world.timeSeconds)}. ${d.targetName[0].toUpperCase()}${d.targetName.slice(1)} was at ` +
+    const handedIn = m.contactsReports.at(-1);
+    const confirmed = m.reports.filter((r) => r.found).length;
+    // What happened depends on what was asked for: one target, every contact, or nothing (freeplay).
+    const outcome = target
+      ? `${d.targetName[0].toUpperCase()}${d.targetName.slice(1)} was at ` +
         `${(target.x / 1000).toFixed(1)} km E, ${(target.y / 1000).toFixed(1)} km N: see it on the True Map. ` +
         (nearest === null
           ? "You made no reports. "
-          : `Your closest report was ${nearest.toFixed(0)} m away (within ${d.successRadiusMetres} m counts). `) +
-        layerText +
-        drift,
+          : `Your closest report was ${nearest.toFixed(0)} m away (within ${d.successRadiusMetres} m counts). `)
+      : d.target.kind === "contacts"
+        ? handedIn
+          ? `Your last list had ${handedIn.right} of ${handedIn.total} right: compare it with the table below. `
+          : "You never handed in your contacts: compare your log with the table below. "
+        : `See everything that was about on the True Map. ${m.reports.length ? `${confirmed} of your ${m.reports.length} report${m.reports.length === 1 ? "" : "s"} found something. ` : ""}`;
+    setText("debrief-title", "Mission ended");
+    setText(
+      "debrief-text",
+      `You ended the mission after ${clock(game.world.timeSeconds)}. ${outcome}${layerText}${drift}`,
+    );
+    showOverlay("debrief");
+    debrief ??= new DebriefView();
+    debrief.show(game, chart.marks.plot);
+    return;
+  }
+  if (d.target.kind === "contacts") {
+    const total = m.contactsReports.at(-1)!.total;
+    setText("debrief-title", "Every Contact Identified");
+    setText(
+      "debrief-text",
+      `You identified all ${total} in ${clock(game.world.timeSeconds)} of mission time, on list ${m.contactsReports.length}. ${drift}`,
     );
     showOverlay("debrief");
     debrief ??= new DebriefView();
@@ -817,6 +896,8 @@ byId("report").addEventListener("click", () => {
   if (game.mission.state !== "running") {
     setText("report-result", "Contact confirmed!");
     showDebrief();
+  } else if (game.definition.target.kind === "none") {
+    setText("report-result", result.found ? "Confirmed: you found something real there!" : "Nothing confirmed there.");
   } else if (result.found) {
     setText("report-result", "Contact confirmed! Now report the layer's depth: launch a probe on the Water tab.");
   } else {
@@ -825,6 +906,14 @@ byId("report").addEventListener("click", () => {
       `Report ${game.mission.reports.length}: nothing confirmed there. Keep ${game.definition.target.kind === "wreck" ? "searching" : "listening"}.`,
     );
   }
+});
+
+// "Identify every contact": hand in the whole log and hear how many are right, but not which.
+byId("report-contacts").addEventListener("click", () => {
+  if (game.mission.state !== "running") return;
+  const { right, total } = game.mission.reportContacts(game.contacts.contacts);
+  setText("report-result", `${right} of ${total} identified correctly.`);
+  if (game.mission.state !== "running") showDebrief();
 });
 
 // ---- water probes: the Water tab -----------------------------------------------------
@@ -1138,6 +1227,7 @@ function onEscape(): void {
   if (gameMenuOpen()) return closeGameMenu();
   // Esc on the Missions menu goes back to the mission (same as "Back to Your Mission").
   if (!byId("menu").hidden) return leaveMenu();
+  if (!byId("new-map").hidden) return showMenu();
   // A briefing reopened mid-mission: Esc carries on, like its "Carry on" button.
   if (!byId("briefing").hidden && game.mission.state === "running") return showOverlay(null);
   if (!overlayOpen) openGameMenu();

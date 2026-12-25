@@ -17,7 +17,8 @@
  *     - WanderController: a fishing boat working a patch of sea. Every few
  *       minutes it picks a new course and speed, as boats do when trawling
  *       or searching for fish, and turns back toward the middle of its patch
- *       if it strays too far. Its choices come from a seeded random sequence,
+ *       if it strays too far. On random maps it may also lie stopped for a
+ *       leg while it works its gear. Its choices come from a seeded random sequence,
  *       so the same mission always plays out the same way.
  *   Later controllers could be a smarter enemy that reacts to noise, or a
  *   remote human player in multiplayer.
@@ -111,6 +112,7 @@ export class WanderController implements Controller {
   readonly radius: number;
   readonly minKnots: number;
   readonly maxKnots: number;
+  readonly stopChance: number;
   private readonly random: () => number;
   /** Simulated seconds until the next change of course. */
   private untilChange = 0;
@@ -122,12 +124,14 @@ export class WanderController implements Controller {
     minKnots: number;
     maxKnots: number;
     seed: number;
+    stopChance?: number;
   }) {
     this.centerX = options.centerX;
     this.centerY = options.centerY;
     this.radius = options.radius;
     this.minKnots = options.minKnots;
     this.maxKnots = options.maxKnots;
+    this.stopChance = options.stopChance ?? 0;
     this.random = createRandom(options.seed);
   }
 
@@ -148,6 +152,8 @@ export class WanderController implements Controller {
       ? normalizeHeading(toCenter + (this.random() - 0.5) * 60)
       : normalizeHeading(this.random() * 360);
     vessel.orders.speedKnots = Math.round(this.minKnots + this.random() * (this.maxKnots - this.minKnots));
+    // Only boats that stop draw this extra number, so the hand-built missions play out as before.
+    if (this.stopChance > 0 && this.random() < this.stopChance) vessel.orders.speedKnots = 0;
   }
 
   describe(): string {

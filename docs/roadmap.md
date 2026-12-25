@@ -139,7 +139,7 @@ Inside every milestone, items are sorted into three groups (decided 2026-12-15):
 
 - On hold until all looks have been played: chart symbols over the palest shallow water on dark Standard, Grayscale and Cool Blue charts are below 3:1.
 
-## M5 Ocean environment and random maps (in progress)
+## M5 Ocean environment and random maps (all four steps built)
 
 **Build order (decided 2026-12-23):** four steps, with a release after each. 1 Water probes, plus a new training mission. 2 Towed array. 3 Sea life, weather and currents. 4 Random maps (moved here from M8). Missions 1 and 2 stay as they are, apart from the Mission 2 briefing no longer giving away the layer’s depth.
 
@@ -149,9 +149,10 @@ Inside every milestone, items are sorted into three groups (decided 2026-12-15):
 - Step 1 (built, v0.5.0): Mission 3, Below the Layer, a new training mission for the new tools; the towed array joined it in step 2.
 - Step 2 (built, v0.5.1): towed array controls: stream and stow, listen with the hull or the towed array, and contact trackers on either. Mission 3 now needs the array, and teaches telling left from right by turning.
 - Step 3 (built, v0.5.2): whales, snapping shrimp and fish to tell apart from vessels, listed in the contact database.
-- Step 4: procedurally generated maps from a seed, with fairness checks (objectives reachable, about 15-minute missions). Press a button for a new random map, as often as you like, until you find one to play.
-- Step 4: New game uses a fresh random seed, shown on screen; type in a seed to replay or share a world. Hand-built missions stay fixed as training. No save files: a seed recreates the world, not the player’s actions.
-- Step 4: the seed also sets surface vessels’ tracks and behaviour, varying by type: little for container ships (steady lanes), much more for fishing boats.
+- Step 4 (built, v0.5.5): procedurally generated maps from a seed, with fairness checks (the start is safe, and the target can be heard or seen from more than one place). Press a button for a new random map, as often as you like, until you find one to play.
+- Step 4 (built, v0.5.5): four goals: find the wreck, find the submarine, identify every contact, and freeplay with no goal (decided 2026-12-25).
+- Step 4 (built, v0.5.5): each new map uses a fresh random seed, shown on screen as a map code; type in a code to replay or share a world. Hand-built missions stay fixed as training. No save files: a seed recreates the world, not the player’s actions.
+- Step 4 (built, v0.5.5): the seed also sets surface vessels’ tracks and behaviour, varying by type: little for container ships (steady lanes), much more for fishing boats.
 
 **Physics updates**
 
@@ -159,12 +160,20 @@ Inside every milestone, items are sorted into three groups (decided 2026-12-15):
 - Step 3 (built, v0.5.2): sea life that makes sound, and currents that vary by place and depth, in Mission 3. (Missions 1 and 2 keep one steady current.) Whales and fish schools also echo pings.
 - Step 3 (built, v0.5.2): the sea-life layer rises and sinks at its measured speed (decided 2026-12-23).
 - Step 3 (built, v0.5.2): rain noise at the surface, from showers that cross the map.
-- Step 4: generated seafloor from real feature types sized from survey data; water layers within realistic ranges.
-- Step 4: chart made from sparse survey soundings, so it’s imperfect.
+- Step 4 (built, v0.5.5): generated seafloor from real feature types sized from survey data; water layers within realistic ranges.
+- Step 4 (built, v0.5.5): chart made from sparse survey soundings, so it’s imperfect.
 
 **Patches**
 
 - LOFAR fix: released early. The display evens out the background noise so a loud ship’s tones stand out (v0.4.6), and the gain follows its published source (v0.4.8).
+- The Debrief no longer stops working after missions longer than two hours (v0.5.5).
+- Briefings open at the top on phones and short windows, not scrolled to the bottom (v0.5.5).
+
+**Next step: larger maps with islands (decided 2026-12-25)**
+
+- A map size choice for random maps: Standard (24 km) or Large (48 km). The training missions stay at 24 km.
+- Islands, starting with the Large maps.
+- A possible later project of its own: a 100 km deep-ocean map, big enough for convergence zones.
 
 ## M6 Weapons
 

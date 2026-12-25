@@ -105,6 +105,7 @@
         padding: 0 12px;
         cursor: pointer;
       }
+      .map-pick input,
       .map-pick select {
         font: inherit;
         font-size: 14px;
@@ -282,8 +283,20 @@
             <option value="treasure">Mission 1: sunken ship</option>
             <option value="circling" selected>Mission 2: circling sub</option>
             <option value="layer">Mission 3: below the layer</option>
+            <option value="random">Random map</option>
           </select></label
         >
+        <label class="map-pick" id="code-box" hidden
+          >Map code
+          <input
+            id="map-code"
+            type="text"
+            size="16"
+            value="SUB-1"
+            autocomplete="off"
+            spellcheck="false"
+            title="Type a code from the game's New Map screen (WRECK, SUB, CONTACTS or FREE, a dash and a number), then press Enter"
+          /></label>
         <span class="clock" id="clock" title="Simulated time since start">0:00:00</span>
         <button id="pause" type="button">Pause</button>
         <button type="button" data-speed="1" title="Real time">1×</button>

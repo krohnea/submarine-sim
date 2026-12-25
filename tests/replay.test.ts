@@ -84,3 +84,10 @@ test("the Debrief names the vessel a contact really was, and nothing for an empt
   assert.ok(real.medianMissDeg! < 1.5);
   assert.equal(made.vesselId, null, `fake matched ${made.vesselName}`);
 });
+
+test("a moment a hair before the first record counts as the first record", () => {
+  // In missions over 2 hours the start of the record is a long sum of small steps, so this really happens.
+  const track = { points: [{ x: 1, y: 2 }, { x: 3, y: 4 }], startSeconds: 100, intervalSeconds: 10 }; // prettier-ignore
+  assert.equal(positionAt(track, 100 - 1e-9)?.x, 1);
+  assert.equal(positionAt(track, 99), null, "a whole second before is outside the record");
+});

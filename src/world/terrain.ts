@@ -11,11 +11,16 @@
  *
  *   The terrain is built once from the scenario recipe: a gentle slope,
  *   random bumps, plus named features (ridges, seamounts, canyons).
+ *
+ *   The player's chart is a second copy. In the hand-built missions it only
+ *   leaves out uncharted features; random maps draw it from simulated survey
+ *   soundings instead (survey.ts), so it misses whatever lies between them.
  */
 
 import { ValueNoise } from "./random.ts";
-import type { CanyonSpec, RidgeSpec, Scenario, SeamountSpec } from "./scenario.ts";
-import { clamp, lerp, type Position } from "./units.ts";
+import type { CanyonSpec, DepthProfileSpec, RidgeSpec, Scenario, SeamountSpec, ValleySpec } from "./scenario.ts";
+import { surveySoundings, type ChartSounding } from "./survey.ts";
+import { clamp, degToRad, lerp, type Position } from "./units.ts";
 
 /**
  * What the seafloor is made of. This decides how strongly it echoes sound.
@@ -52,6 +57,8 @@ export class Terrain {
   readonly depths: Float32Array;
   /** Bottom material at each grid point (see BOTTOM_TYPES). */
   readonly bottomTypes: Uint8Array;
+  /** The survey soundings this chart was drawn from (empty for the real seafloor and hand-built charts). */
+  readonly soundings: readonly ChartSounding[];
   readonly minDepth: number;
   readonly maxDepth: number;
   /**
@@ -75,14 +82,20 @@ export class Terrain {
     this.depths = new Float32Array(n * n);
     this.bottomTypes = new Uint8Array(n * n);
 
+    const chartedOnly = options.chartedOnly ?? false;
     const noise = new ValueNoise(scenario.seed);
+    const survey = chartedOnly ? scenario.survey : undefined;
+    // A surveyed chart is drawn from soundings of the REAL seafloor, uncharted features included.
+    const surveyed =
+      survey && surveySoundings(survey, this.sizeMetres, (x, y) => generateDepth(scenario, noise, x, y, false));
+    this.soundings = surveyed ? surveyed.soundings : [];
     let min = Infinity;
     let max = -Infinity;
     for (let row = 0; row < n; row++) {
       for (let col = 0; col < n; col++) {
         const x = col * this.cellMetres;
         const y = row * this.cellMetres;
-        const depth = generateDepth(scenario, noise, x, y, options.chartedOnly ?? false);
+        const depth = surveyed ? surveyed.depthAt(x, y) : generateDepth(scenario, noise, x, y, chartedOnly);
         this.depths[row * n + col] = depth;
         min = Math.min(min, depth);
         max = Math.max(max, depth);
@@ -90,10 +103,10 @@ export class Terrain {
     }
     this.minDepth = min;
     this.maxDepth = max;
-    this.classifyBottom();
+    this.classifyBottom(scenario.shallowRockDepth ?? 130);
     // Outcrops are bare rock right across, including their flat tops.
     for (const rock of scenario.outcrops ?? []) {
-      if (options.chartedOnly && !rock.charted) continue;
+      if (chartedOnly && (survey || !rock.charted)) continue;
       for (let row = 0; row < n; row++) {
         for (let col = 0; col < n; col++) {
           if (Math.hypot(col * this.cellMetres - rock.x, row * this.cellMetres - rock.y) <= rock.radius) {
@@ -171,7 +184,7 @@ export class Terrain {
    * real seafloors tend to look: steep slopes and peaks are bare rock, shallow
    * areas collect sand, and deep flat basins collect soft mud.
    */
-  private classifyBottom(): void {
+  private classifyBottom(shallowRockDepth: number): void {
     const n = this.gridPoints;
     for (let row = 0; row < n; row++) {
       for (let col = 0; col < n; col++) {
@@ -180,7 +193,7 @@ export class Terrain {
         const depth = this.depths[row * n + col];
         const slope = this.slopeAt(x, y);
         let type: BottomTypeId;
-        if (slope > 0.12 || depth < 130) type = BOTTOM_ROCK;
+        if (slope > 0.12 || depth < shallowRockDepth) type = BOTTOM_ROCK;
         else if (depth < 320 || slope > 0.05) type = BOTTOM_SAND;
         else type = BOTTOM_MUD;
         this.bottomTypes[row * n + col] = type;
@@ -191,10 +204,12 @@ export class Terrain {
 
 /** The seafloor depth recipe: general slope + random bumps + each named feature. */
 function generateDepth(scenario: Scenario, noise: ValueNoise, x: number, y: number, chartedOnly: boolean): number {
-  const westToEast = x / scenario.sizeMetres;
-  let depth = lerp(scenario.baseDepthWest, scenario.baseDepthEast, westToEast);
+  let depth = scenario.depthProfile
+    ? profileDepth(scenario.depthProfile, scenario.sizeMetres, x, y)
+    : lerp(scenario.baseDepthWest, scenario.baseDepthEast, x / scenario.sizeMetres);
   depth += noise.fractal(x, y, scenario.roughnessFeatureSize, 4) * scenario.roughnessAmplitude;
   for (const canyon of scenario.canyons) depth = applyCanyon(depth, canyon, scenario, x, y);
+  for (const valley of scenario.valleys ?? []) depth = applyValley(depth, valley, x, y);
   for (const ridge of scenario.ridges) depth = applyRidge(depth, ridge, x, y);
   for (const mount of scenario.seamounts) depth = applySeamount(depth, mount, x, y);
   for (const rock of scenario.outcrops ?? []) {
@@ -237,3 +252,36 @@ function applyCanyon(depth: number, canyon: CanyonSpec, scenario: Scenario, x: n
   const centreY = lerp(canyon.westY, canyon.eastY, t) + Math.sin(t * Math.PI * 3) * canyon.meander;
   return depth + canyon.extraDepth * bell(Math.abs(y - centreY), canyon.halfWidth);
 }
+
+/** Depth of the general seafloor from a profile: straight lines between its points, level beyond its ends. */
+function profileDepth(profile: DepthProfileSpec, sizeMetres: number, x: number, y: number): number {
+  const a = degToRad(profile.towardDeg);
+  const metres = (x - sizeMetres / 2) * Math.sin(a) + (y - sizeMetres / 2) * Math.cos(a);
+  const points = profile.points;
+  if (metres <= points[0].metres) return points[0].depth;
+  for (let i = 1; i < points.length; i++) {
+    const [from, to] = [points[i - 1], points[i]];
+    if (metres <= to.metres) return lerp(from.depth, to.depth, (metres - from.metres) / (to.metres - from.metres));
+  }
+  return points[points.length - 1].depth;
+}
+
+function applyValley(depth: number, valley: ValleySpec, x: number, y: number): number {
+  const dx = valley.mouth.x - valley.head.x;
+  const dy = valley.mouth.y - valley.head.y;
+  const length = Math.hypot(dx, dy);
+  // Metres down the valley from its head, and to the left or right of its straight line.
+  const along = ((x - valley.head.x) * dx + (y - valley.head.y) * dy) / length;
+  const side = ((x - valley.head.x) * dy - (y - valley.head.y) * dx) / length;
+  // It cuts in smoothly over the first third and fades past the mouth as it began.
+  const t = along / length;
+  const cut = smoothstep(t * 3) * (1 - smoothstep((t - 1) * 3));
+  const centre = Math.sin(t * Math.PI * 3) * valley.meander;
+  return depth + valley.extraDepth * cut * bell(Math.abs(side - centre), valley.halfWidth);
+}
+
+/** Eases from 0 to 1 as t goes from 0 to 1, with no sudden start or stop. */
+const smoothstep = (t: number) => {
+  const c = clamp(t, 0, 1);
+  return c * c * (3 - 2 * c);
+};

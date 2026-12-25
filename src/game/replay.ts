@@ -22,7 +22,7 @@
  *   the mission, for the Debrief. Everything stays in the tab's memory.
  */
 
-import { HISTORY_INTERVAL_SECONDS, type World } from "../world/index.ts";
+import { HISTORY_INTERVAL_SECONDS, SeaLife, type World } from "../world/index.ts";
 import type { Contact } from "./contacts.ts";
 
 /** A contact matches a vessel when its bearings miss that vessel's true bearing by at most this, typically (median). */
@@ -61,8 +61,10 @@ export function trueTrack(world: World, vesselId: string): RecordedTrack {
 export function positionAt(track: RecordedTrack, t: number): ReplayPoint | null {
   const { points, startSeconds, intervalSeconds } = track;
   if (points.length === 0) return null;
-  const f = Math.min((t - startSeconds) / intervalSeconds, points.length - 1);
-  if (f < -1e-9 || t - startSeconds > points.length * intervalSeconds) return null;
+  const steps = (t - startSeconds) / intervalSeconds;
+  // After 2 hours the start is a sum of many small steps and may miss t by a hair: count that as the very first record.
+  const f = Math.max(0, Math.min(steps, points.length - 1));
+  if (steps < -1e-9 || t - startSeconds > points.length * intervalSeconds) return null;
   const i = Math.min(Math.floor(f), points.length - 1);
   const a = points[i];
   const b = points[Math.min(i + 1, points.length - 1)];
@@ -103,6 +105,12 @@ function median(values: number[]): number {
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 }
 
+/** Half the angle a round patch fills as seen from a place, degrees (180 from inside it: it is all around you). */
+function halfWidthDeg(radiusMetres: number, from: { x: number; y: number }, middle: { x: number; y: number }): number {
+  const distance = Math.hypot(middle.x - from.x, middle.y - from.y);
+  return distance <= radiusMetres ? 180 : (Math.asin(radiusMetres / distance) * 180) / Math.PI;
+}
+
 /** What the Debrief says a contact really was. */
 export interface ContactTruth {
   label: string;
@@ -117,6 +125,10 @@ export interface ContactTruth {
  * For each contact, the vessel whose true bearings best match the bearings
  * the tracker recorded. Uses your TRUE position at each moment (not where
  * you thought you were), because the question is what was really there.
+ *
+ * A school of fish or a shrimp bed is wide: a tracker may follow any part of
+ * it, far from its middle. So when nothing matches by its middle, bearings
+ * that fall anywhere across a wide source count as following it.
  */
 export function identifyContacts(contacts: readonly Contact[], world: World): ContactTruth[] {
   const player = world.vessels.find((v) => v.side === "player");
@@ -124,20 +136,30 @@ export function identifyContacts(contacts: readonly Contact[], world: World): Co
   const others = world.soundSources.filter((v) => v !== player);
   return contacts.map((c) => {
     let best: { id: string; name: string; miss: number } | null = null;
+    /** The best match when a wide source's whole width counts, not just its middle. */
+    let bestWide: { id: string; name: string; miss: number } | null = null;
     for (const v of others) {
       const track = trueTrack(world, v.id);
       const misses: number[] = [];
+      const wideMisses: number[] = [];
       for (const r of c.bearings) {
         const own = ownTrack ? positionAt(ownTrack, r.timeSeconds) : null;
         const them = positionAt(track, r.timeSeconds);
         if (!own || !them) continue;
         const d = Math.abs(((bearing(own, them) - r.bearingDeg + 540) % 360) - 180);
         misses.push(d);
+        if (v instanceof SeaLife && v.radiusMetres > 0)
+          wideMisses.push(Math.max(0, d - halfWidthDeg(v.radiusMetres, own, them)));
       }
       if (misses.length === 0) continue;
       const miss = median(misses);
       if (!best || miss < best.miss) best = { id: v.id, name: v.name, miss };
+      if (wideMisses.length > 0) {
+        const wideMiss = median(wideMisses);
+        if (!bestWide || wideMiss < bestWide.miss) bestWide = { id: v.id, name: v.name, miss: wideMiss };
+      }
     }
+    if (best && best.miss > MATCH_DEG && bestWide && bestWide.miss <= MATCH_DEG) best = bestWide;
     if (!best) return { label: c.label, vesselId: null, vesselName: null, medianMissDeg: null };
     const matched = best.miss <= MATCH_DEG;
     return {

@@ -5,14 +5,14 @@ is a real, simulated 3D ocean. Players never see it; sensors read from it.
 
 **Play it in your browser:** https://krohnea.github.io/submarine-sim/ (the
 front page always has the current version, a Play button and both
-downloads). Version 0.5.0, released 2026-12-23. Two builds of the same
+downloads). Version 0.5.5, released 2026-12-25. Two builds of the same
 game, both a single file that never connects to the internet:
 
 - **Standard font** (recommended; IBM Plex Sans built in, looks the same
   everywhere; the front page's Play Now button opens it):
-  https://krohnea.github.io/submarine-sim/submarine-sonar-missions-v0.5.4-offline-standard-font.html
+  https://krohnea.github.io/submarine-sim/submarine-sonar-missions-v0.5.5-offline-standard-font.html
 - **Lite** (smallest, uses your computer's own fonts):
-  https://krohnea.github.io/submarine-sim/submarine-sonar-missions-v0.5.4-offline-lite.html
+  https://krohnea.github.io/submarine-sim/submarine-sonar-missions-v0.5.5-offline-lite.html
 
 The front page offers each build two ways: **Download .html** (ready to play)
 and **Download as Text** (the same file with a `.txt` ending, to keep or send
@@ -50,7 +50,8 @@ submarine) and the [shared source list](src/sources/sources.ts) (every published
 
 This repository holds:
 
-- **The playable game** (`src/game/`): a mission menu with three missions.
+- **The playable game** (`src/game/`): a mission menu with three hand-built
+  training missions, and random maps.
   - **Mission 1, "Sunken ship treasure hunt"**: ping with active sonar to
     find an uncharted wreck among uncharted rocks, and report its position.
   - **Mission 2, "Find the circling sub"**: find a hidden enemy sub by
@@ -59,6 +60,11 @@ This repository holds:
     with a probe, report how deep the layer is, then dive below it and stream
     the towed array to hear a quiet sub, tell its real bearing from the
     mirror image by turning, and report its position.
+  - **Random maps**: the game makes a new sea from a short code such as
+    SUB-482913. Pick a goal (find the wreck, find the submarine, identify
+    every contact, or freeplay with no goal), press New Map until you like
+    one, or type a code to play a map again. The same code gives the same map
+    in the same version of the game. Nothing is saved.
 
   Layout: a ship's-condition strip across the top (heading, rudder, speed,
   depth with under keel, planes, own noise, position), always in view, with
@@ -227,6 +233,32 @@ the hull array stays under 0 dB there, and both are fainter above the layer).
 `tests/sea-life.test.ts` plays it again with every ship, animal and the rain
 shower present. All three missions are therefore proven winnable.
 
+Random maps are checked twice. The generator throws away any map where the
+target can't be heard or seen from more than one place (`src/generator/fairness.ts`).
+And a scripted player that reads only the instruments (`tests/random-map-player.ts`)
+plays a few of them in every test run; `node scripts/play-random-maps.ts sub 1 50`
+plays as many as you like (goals `wreck`, `sub` and `contacts`; a few to
+about 20 seconds a map) and lists the results.
+
+## The map generator
+
+Everything about a random map is rolled from its code. Files in `src/generator/`:
+
+| File | What it does |
+| --- | --- |
+| `dice.ts` | The seeded random numbers, one separate stream for each part of the map, so a change to one part doesn't reshuffle the others. |
+| `region.ts` | The seafloor: shelf edge, deep shelf, seamounts, ridge or abyssal hills, with the published sizes and slopes; and the survey the chart is drawn from. |
+| `climate.ts` | Season and water layers, weather, rain and currents. |
+| `traffic.ts` | Ships, fishing boats and sea life. |
+| `fairness.ts` | Whether the map can be won. |
+| `generate.ts` | Puts it together: code in, finished map out. |
+
+`src/world/survey.ts` runs a pretend survey ship over the true seafloor and
+draws the chart from its soundings. `src/game/random-map.ts` writes the
+briefing, and `src/game/new-map-view.ts` is the New Map screen. The map comes
+out as the same kind of recipe the hand-built missions use, so the rest of the
+game doesn't know the difference.
+
 "Chart depth here" reads the chart (`world.chartTerrain`), so it can't reveal
 uncharted rocks; only the fathometer measures the real seafloor.
 
@@ -323,8 +355,8 @@ side-on slice between the subs with the water layers, and charts of temperature,
 salinity and sound speed by depth. The side panels show the true numbers, including how loud the enemy
 is on your sonar right now, and the tide. Hovering over the map gives the true
 depth next to what the player's chart says plus the tide. The **Map** menu
-switches between Mission 1's world (wreck, uncharted rocks, no enemy) and
-Mission 2's (circling sub). Time can run at 1×, 10×, 60× or 300×.
+switches between the worlds of Missions 1, 2 and 3, and **Random map**, which
+asks for a map code and shows the truth behind it. Time can run at 1×, 10×, 60× or 300×.
 
 It is a developer tool and a spoiler; the game itself never shows it.
 
@@ -388,7 +420,7 @@ You need [Node.js](https://nodejs.org) 22 or newer. In a terminal, in this folde
 ## How the website updates (publishing)
 
 The game is published free with GitHub Pages at
-https://krohnea.github.io/submarine-sim/submarine-sonar-missions-v0.5.4-offline-standard-font.html
+https://krohnea.github.io/submarine-sim/submarine-sonar-missions-v0.5.5-offline-standard-font.html
 and ...-offline-lite.html (the file name carries the version, so those addresses change with each
 release). The front page, https://krohnea.github.io/submarine-sim/, is
 built from `src/site/index.html` and always points to the current files,
