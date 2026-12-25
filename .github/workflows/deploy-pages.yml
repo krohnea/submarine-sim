@@ -11,10 +11,12 @@
 #        and lite: -offline-lite.html; version from package.json), and the
 #        Proofing and testing suite (dist/proof-suite.html: world map, Manual,
 #        audio test bench, the list of tests and more, one tab each),
+#        and the Manual on its own page (-manual.html),
 #     4. publish them as the website: the front page (dist/index.html,
 #        version, Play button and which file to pick) at the main address,
 #        each game build under its own file name (plus a .txt copy of each,
 #        the same game as plain text for the front page's text download),
+#        the standalone Manual (-manual.html, plus its .txt copy),
 #        and the suite at
 #        /proof-suite.html (plus /proof-suite.txt, the same as plain text).
 #   You can also start it by hand: GitHub > Actions tab > "Deploy game to
@@ -56,8 +58,8 @@ jobs:
       - run: npm run check
       - run: npm test
       - run: npm run build
-      # Put the front page, the game (as .html and as plain-text .txt copies) and the Proofing and testing suite into the folder that becomes the website.
-      - run: mkdir -p _site && cp dist/index.html dist/submarine-sonar-missions-v*-offline-*.html dist/submarine-sonar-missions-v*-offline-*.txt dist/proof-suite.html dist/proof-suite.txt _site/
+      # Put the front page, the game and the standalone Manual (each as .html and as a plain-text .txt copy) and the Proofing and testing suite into the folder that becomes the website.
+      - run: mkdir -p _site && cp dist/index.html dist/submarine-sonar-missions-v*-offline-*.html dist/submarine-sonar-missions-v*-offline-*.txt dist/submarine-sonar-missions-v*-manual.html dist/submarine-sonar-missions-v*-manual.txt dist/proof-suite.html dist/proof-suite.txt _site/
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

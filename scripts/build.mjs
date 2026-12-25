@@ -16,6 +16,10 @@
  *       byte-for-byte the same text, offered on the front page for people
  *       who want to keep or send the game as plain text and rename it to
  *       .html later to play it
+ *     dist/submarine-sonar-missions-v<version>-manual.html - the game's
+ *       Manual on its own page, no game (front page, "Read the Manual"):
+ *       the suite's Manual-tab page (src/manual-tab/) with the built-in
+ *       font, plus a .txt copy, like the game. The game keeps its own Manual.
  *     dist/proof-suite.html - the developer "Proofing and testing suite"
  *       (src/suite/), own fonts: one page with tabs. Each tool tab is a
  *       whole page built here and held inside the suite (World map =
@@ -26,7 +30,8 @@
  *       The tool tabs are listed in SUITE_TOOLS below: adding a tool is
  *       one entry there.
  *     dist/index.html  - the website's front page (src/site/): version,
- *       Play button, and which game file to pick, with their sizes
+ *       Play button, which game file to pick, and the standalone Manual,
+ *       with their sizes
  *   Each is one self-contained file that never connects to the internet,
  *   named with its version so it can be shared.
  *
@@ -34,7 +39,8 @@
  *   src/manual/manual.md. This script turns it into HTML with
  *   src/manual/markdown.ts and pastes it into the game at the MANUAL_TEXT
  *   marker, with a button per section at MANUAL_SECTIONS. The suite's
- *   Manual tab gets the same text the same way.
+ *   Manual tab and the standalone Manual page get the same text the same
+ *   way, so all three always match.
  *
  *   The front page's "Send Feedback" button opens an anonymous Google Form.
  *   Its address is "feedbackFormUrl" in package.json; if it holds the text
@@ -59,6 +65,8 @@ const pkg = JSON.parse(await readFile("package.json", "utf8"));
 const VERSION = pkg.version;
 const RELEASE_DATE = pkg.releaseDate;
 const GAME_NAME = `submarine-sonar-missions-v${VERSION}`;
+/** The standalone Manual's file name (no ending), e.g. submarine-sonar-missions-v0.5.5-manual. */
+const MANUAL_NAME = `${GAME_NAME}-manual`;
 
 /**
  * The built-in font (Standard font build only): IBM Plex Sans, Latin letters, in
@@ -109,6 +117,17 @@ const PAGES = [
     textCopy: `dist/${GAME_NAME}-${b.suffix}.txt`,
     font: b.font,
   })),
+  // The Manual on its own (front page, "Read the Manual"): the same Manual as
+  // in the game, from the same manual.md, on a page with no game. It reuses
+  // the suite's Manual-tab layout (src/manual-tab/), with the built-in font
+  // like the main game file, and a .txt copy like the game's.
+  {
+    entry: "src/manual-tab/main.ts",
+    template: "src/manual-tab/index.html",
+    output: `dist/${MANUAL_NAME}.html`,
+    textCopy: `dist/${MANUAL_NAME}.txt`,
+    font: builtInFont,
+  },
 ];
 /**
  * The tool tabs of the Proofing and testing suite (dist/proof-suite.html),
@@ -200,7 +219,9 @@ const stamp = (text) =>
     .replaceAll("__GAME_LITE_FILE__", `${GAME_NAME}-offline-lite.html`)
     .replaceAll("__GAME_STANDARD_FILE__", `${GAME_NAME}-offline-standard-font.html`)
     .replaceAll("__GAME_LITE_TEXT__", `${GAME_NAME}-offline-lite.txt`)
-    .replaceAll("__GAME_STANDARD_TEXT__", `${GAME_NAME}-offline-standard-font.txt`);
+    .replaceAll("__GAME_STANDARD_TEXT__", `${GAME_NAME}-offline-standard-font.txt`)
+    .replaceAll("__MANUAL_FILE__", `${MANUAL_NAME}.html`)
+    .replaceAll("__MANUAL_TEXT_FILE__", `${MANUAL_NAME}.txt`);
 
 /** The Manual, turned into HTML once and pasted into every game page. */
 const manual = manualToHtml(await readFile("src/manual/manual.md", "utf8"));
@@ -252,7 +273,7 @@ for (const pageSpec of PAGES) {
   console.log(`Built ${pageSpec.output} (${(page.length / 1024).toFixed(0)} KB)`);
   if (pageSpec.textCopy) {
     await writeFile(pageSpec.textCopy, page);
-    console.log(`Built ${pageSpec.textCopy} (same game as plain text)`);
+    console.log(`Built ${pageSpec.textCopy} (same page as plain text)`);
   }
 }
 
@@ -315,6 +336,7 @@ const frontPage = stamp(await readFile("src/site/index.html", "utf8"))
   .replaceAll("__FEEDBACK_FORM_URL__", feedbackUrl)
   .replaceAll("__GAME_LITE_KB__", await kb(`dist/${GAME_NAME}-offline-lite.html`))
   .replaceAll("__GAME_STANDARD_KB__", await kb(`dist/${GAME_NAME}-offline-standard-font.html`))
+  .replaceAll("__MANUAL_KB__", await kb(`dist/${MANUAL_NAME}.html`))
   .replaceAll("__SUITE_KB__", await kb("dist/proof-suite.html"));
 await writeFile("dist/index.html", frontPage);
 console.log(`Built dist/index.html (front page, ${(frontPage.length / 1024).toFixed(0)} KB)`);
