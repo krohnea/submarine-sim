@@ -13,6 +13,7 @@
 import type { Terrain } from "../world/index.ts";
 import { BOTTOM_COLORS, depthColor } from "./palette.ts";
 
+/** How the picture should be drawn. */
 export interface BathymetryOptions {
   /** Width and height of the image in pixels. */
   resolution: number;
@@ -24,6 +25,10 @@ export interface BathymetryOptions {
   depthStops?: Parameters<typeof depthColor>[2];
 }
 
+/**
+ * Paint a seafloor into a canvas, pixel by pixel. The steps: read the depth under every pixel, choose its
+ * colour, then shade slopes and draw contour lines.
+ */
 export function renderBathymetry(canvas: HTMLCanvasElement, terrain: Terrain, options: BathymetryOptions): void {
   const n = options.resolution;
   const brightness = options.brightness ?? 1;
@@ -43,6 +48,7 @@ export function renderBathymetry(canvas: HTMLCanvasElement, terrain: Terrain, op
     for (let px = 0; px < n; px++) {
       const i = py * n + px;
       const depth = depths[i];
+      // Colour by depth, or by seafloor material with deeper parts darker.
       let [r, g, b] = depthColor(depth, terrain.maxDepth, options.depthStops);
       if (options.showBottomType) {
         const [br, bg, bb] = BOTTOM_COLORS[terrain.bottomTypeAt(worldX(px), worldY(py))];

@@ -98,6 +98,10 @@ export interface SeaLifeClass {
  */
 const WHALE_ECHO: SeaLifeEcho = { kind: "body", endOnDb: -4, broadsideDb: 7 };
 
+/**
+ * A singing humpback whale. Its song makes a waterfall streak like a ship's, so the player has to check
+ * LOFAR, DEMON or their ears.
+ */
 export const HUMPBACK: SeaLifeClass = {
   id: "humpback",
   name: "Humpback whale (singing)",
@@ -115,6 +119,7 @@ export const HUMPBACK: SeaLifeClass = {
   sources: ["guazzo-2020", "mercado-2016", "dosits-marine-life", "geoffroy-2016"],
 };
 
+/** A fin whale: one deep pulse, repeated. It never shows on the waterfall, only on LOFAR. */
 export const FIN_WHALE: SeaLifeClass = {
   id: "fin-whale",
   name: "Fin whale",
@@ -221,6 +226,10 @@ const NOTES_PER_PHRASE = 4;
 /** Overtones of a whale's note: how much weaker than the note itself (our choice), dB. */
 const OVERTONES_DB = [0, -6, -12];
 
+/**
+ * One note of a humpback's song. `start` is seconds after its phrase began. The pitch slides from `fromHz` to
+ * `toHz`.
+ */
 interface Note {
   start: number;
   seconds: number;
@@ -236,26 +245,49 @@ export function crowdSourceLevelDb(insideDb: number, heightMetres: number, radiu
   return insideDb - sheet + 10 * Math.log10(Math.PI * radiusMetres ** 2);
 }
 
+/**
+ * One animal, or one crowd of animals, on the map. The sonar treats it exactly like a ship: something at a
+ * place that makes a sound. That is why it answers the same questions as a Vessel (both are a SoundSource).
+ */
 export class SeaLife implements SoundSource {
+  /** Short unique name used inside the code. */
   readonly id: string;
+  /** What the Debrief calls it. */
   readonly name: string;
+  /** What kind of animal it is, and so how it sounds. */
   readonly kind: SeaLifeClass;
+  /** How far a school or bed reaches from its middle, metres. 0 for a single whale. */
   readonly radiusMetres: number;
   /** No propeller. */
   readonly noise = { propellerBlades: 0 };
+  /** Where it is now, metres east of the map's corner. */
   x: number;
+  /** Where it is now, metres north of the map's corner. */
   y: number;
+  /** How deep it is, metres. It stays at this depth. */
   readonly depth: number;
+  /** Which way it is swimming, compass degrees. */
   headingDeg = 0;
+  /** How fast it swims, metres per second. */
   readonly speedMps: number;
+  /** The animal as the map's recipe describes it. */
   private readonly spec: SeaLifeSpec;
+  /** Mission time at the last update, seconds. Where it is in its song comes from this. */
   private timeSeconds = 0;
+  /** Local time of day at the last update, hours. The evening chorus depends on it. */
   private hourOfDay = 12;
+  /** Where on its circle a whale starts, radians. */
   private readonly startAngle: number;
   /** Humpback: the phrases of its song, each sung a few times before the next. */
   private readonly themes: { notes: Note[]; repeats: number }[] = [];
+  /** Number of phrases before the whole song starts again. */
   private readonly songPhrases: number = 0;
 
+  /**
+   * Make the animal. For a humpback this also composes its song: four different phrases of four notes, with
+   * pitches, lengths and loudness drawn from the measured ranges. The seed makes it the same song every time
+   * the mission is played.
+   */
   constructor(spec: SeaLifeSpec, seed: number) {
     this.spec = spec;
     this.id = spec.id;
@@ -271,6 +303,7 @@ export class SeaLife implements SoundSource {
     const sound = spec.kind.sound;
     if (sound.kind === "song") {
       const [low, high] = sound.noteHz;
+      // Pitches are drawn evenly by ratio, not by hertz, because that is how the ear judges pitch.
       const pitch = () => low * (high / low) ** random();
       for (let t = 0; t < 4; t++) {
         const notes: Note[] = [];
@@ -291,6 +324,7 @@ export class SeaLife implements SoundSource {
     }
   }
 
+  /** How fast it swims, knots. */
   get speedKnots(): number {
     return this.speedMps / knotsToMps(1);
   }
@@ -353,6 +387,8 @@ export class SeaLife implements SoundSource {
         const n = Math.floor(this.timeSeconds / s.phraseSeconds) - phrase;
         if (n < 0) continue;
         const into = this.timeSeconds - n * s.phraseSeconds;
+        // `share` is the part of the averaging time this note fills. A one-second note averaged over two
+        // seconds counts for half its power.
         for (const note of this.themeOf(n)) {
           const share = overlap(into - window, into, note.start, note.start + note.seconds) / window;
           if (share <= 0) continue;
@@ -390,6 +426,7 @@ export class SeaLife implements SoundSource {
     } else {
       let level = crowdSourceLevelDb(s.insideDb, s.heightMetres, this.radiusMetres);
       if (s.evening) {
+        // A fish chorus swells in the evening and fades either side of its peak.
         const peak = SUNSET_HOUR + s.evening.peakHoursAfterSunset;
         // Hours from the peak, the short way round the clock.
         const away = ((this.hourOfDay - peak + 36) % 24) - 12;
@@ -409,6 +446,7 @@ export class SeaLife implements SoundSource {
 
   /** The notes sung in the n-th phrase since the start. */
   private themeOf(n: number): Note[] {
+    // Work out which phrase of the song this is, counting through the repeats.
     let k = n % this.songPhrases;
     for (const t of this.themes) {
       if (k < t.repeats) return t.notes;

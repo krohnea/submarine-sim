@@ -37,7 +37,9 @@ import { DEPTH_STOPS } from "./palette.ts";
 /** An [r, g, b] colour, 0-255 each. */
 export type Rgb = readonly [number, number, number];
 
+/** Dark or light page. */
 export type ModeName = "dark" | "light";
+/** The palettes on offer. */
 export type PaletteName = "standard" | "grayscale" | "cool" | "contrast";
 
 /** Every canvas colour on the chart, plot and Debrief that differs between looks. */
@@ -119,11 +121,13 @@ export interface ConsoleColors {
   field: (t: number) => Rgb;
 }
 
+/** One palette in one mode: colours for the page and for the chart. */
 export interface Look {
   css: Readonly<Record<string, string>>;
   chart: UiColors;
 }
 
+/** One palette: its name, its dark and light looks, and its sonar screen colours. */
 export interface Palette {
   /** Name shown to the player. */
   label: string;
@@ -134,10 +138,15 @@ export interface Palette {
 
 // ---- colour helpers ------------------------------------------------------------------
 
+/**
+ * A colour value (0-255) to the amount of light it really makes (0-1). Screens don't brighten evenly, so this
+ * step is needed before comparing brightness.
+ */
 const lin = (v: number) => {
   const s = v / 255;
   return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
 };
+/** The reverse: an amount of light back to a colour value. */
 const enc = (v: number) => 255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055);
 
 /** Relative luminance (WCAG 2.2 definition), 0 = black, 1 = white. */
@@ -163,6 +172,7 @@ export const hex = (h: string): Rgb => [
   parseInt(h.slice(3, 5), 16),
   parseInt(h.slice(5, 7), 16),
 ];
+/** [r, g, b] to "#rrggbb". */
 const toHex = (c: Rgb) => "#" + c.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("");
 
 /** Turn every "#rrggbb" or "rgb(a)(...)" colour inside a CSS or canvas string grey. */
@@ -354,6 +364,7 @@ const STANDARD_CONSOLE: ConsoleColors = {
   ]),
 };
 
+/** The palette every visit starts with. */
 const STANDARD: Palette = {
   label: "Standard",
   dark: { css: STANDARD_DARK_CSS, chart: STANDARD_DARK_CHART },
@@ -363,11 +374,14 @@ const STANDARD: Palette = {
 
 // ---- Grayscale (worked out from Standard) --------------------------------------------
 
+/** A set of page colours turned grey. */
 const greyCss = (css: Record<string, string>) =>
   Object.fromEntries(Object.entries(css).map(([k, v]) => [k, greyString(v)]));
 
+/** The chart colours turned grey, with new words for the two colours the Debrief names. */
 function greyChart(c: UiColors, ownName: string, goldName: string): UiColors {
   return {
+    // Everything not listed below (such as brightness) stays as it was.
     ...c,
     ink: grey(c.ink),
     gridLine: greyString(c.gridLine),
@@ -390,6 +404,7 @@ function greyChart(c: UiColors, ownName: string, goldName: string): UiColors {
   };
 }
 
+/** The sonar screen colours turned grey, colour maps included. */
 const greyConsole = (c: ConsoleColors): ConsoleColors => ({
   bg: grey(c.bg),
   well: grey(c.well),
@@ -411,6 +426,7 @@ const greyConsole = (c: ConsoleColors): ConsoleColors => ({
   field: (t) => grey(c.field(t)),
 });
 
+/** Standard without its colour. */
 const GRAYSCALE: Palette = {
   label: "Grayscale",
   dark: { css: greyCss(STANDARD_DARK_CSS), chart: greyChart(STANDARD_DARK_CHART, "white", "light grey") },
@@ -420,6 +436,7 @@ const GRAYSCALE: Palette = {
 
 // ---- Cool Blue (a matter of taste) ---------------------------------------------------
 
+/** Navy and ice blue. */
 const COOL: Palette = {
   label: "Cool Blue",
   dark: {
@@ -565,6 +582,7 @@ const COOL: Palette = {
 // purple there (measured with the Machado, Oliveira & Fernandes 2009
 // colour-blindness simulation).
 
+/** Black and white with hues that stay apart for colour-blind players. */
 const CONTRAST: Palette = {
   label: "High Contrast",
   dark: {
@@ -696,6 +714,7 @@ const CONTRAST: Palette = {
   },
 };
 
+/** Every palette, by name. */
 export const PALETTES: Record<PaletteName, Palette> = {
   standard: STANDARD,
   grayscale: GRAYSCALE,
@@ -703,6 +722,7 @@ export const PALETTES: Record<PaletteName, Palette> = {
   contrast: CONTRAST,
 };
 
+/** The palette names, in the order Settings lists them. */
 export const PALETTE_NAMES = Object.keys(PALETTES) as PaletteName[];
 
 // ---- Sonar display polarity ------------------------------------------------------------

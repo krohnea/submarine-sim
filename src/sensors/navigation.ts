@@ -18,13 +18,20 @@ import { clamp, degToRad, type Vessel } from "../world/index.ts";
 /** How often (seconds) the estimated position is added to the track. */
 export const TRACK_INTERVAL_SECONDS = 10;
 
+/** A point on the chart, metres east (x) and north (y) of its south-west corner. */
 export interface FixPoint {
   x: number;
   y: number;
 }
 
+/**
+ * The navigator's running guess of where the sub is. The chart draws this. The difference between it and the
+ * truth is the current you were never told about.
+ */
 export class DeadReckoning {
+  /** Estimated position now, metres east. */
   x: number;
+  /** Estimated position now, metres north. */
   y: number;
   /**
    * Past estimated positions, for drawing your track on the chart and for
@@ -32,11 +39,13 @@ export class DeadReckoning {
    * i × TRACK_INTERVAL_SECONDS of mission time.
    */
   readonly track: FixPoint[] = [];
+  /** Seconds since a point was last added to the track. */
   private sinceTrackPoint = 0;
 
   /** Size of the square chart, metres (the estimate is kept within 0..this). */
   private readonly mapSizeMetres: number;
 
+  /** Start from a known position: the truth, at the start of the mission. */
   constructor(start: FixPoint, mapSizeMetres = Infinity) {
     this.mapSizeMetres = mapSizeMetres;
     this.x = start.x;

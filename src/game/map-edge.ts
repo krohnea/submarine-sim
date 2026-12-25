@@ -18,6 +18,7 @@ export const EDGE_CAUTION_METRES = 2_000;
 /** Distance from the edge (metres) at which the warning becomes urgent. */
 export const EDGE_WARNING_METRES = 1_000;
 
+/** What the panel should say about the edge. */
 export interface EdgeWarning {
   level: "none" | "caution" | "warning" | "at-edge";
   /** Distance from the estimated position to the nearest edge, metres. */
@@ -41,10 +42,12 @@ export function edgeWarning(x: number, y: number, sizeMetres: number, heldOnEdge
     { edge: "south" as const, d: y, away: 0 },
     { edge: "north" as const, d: sizeMetres - y, away: 180 },
   ];
+  // Pick whichever edge is closest.
   const nearest = distances.reduce((a, b) => (b.d < a.d ? b : a));
   const distanceMetres = Math.max(0, nearest.d);
   const km = (distanceMetres / 1000).toFixed(1);
   const away = String(nearest.away).padStart(3, "0");
+  // The most serious case comes first.
   let level: EdgeWarning["level"] = "none";
   let text = "";
   if (heldOnEdge) {

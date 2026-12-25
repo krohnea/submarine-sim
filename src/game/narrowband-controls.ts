@@ -24,6 +24,7 @@ const gainText = (db: number) => `${db > 0 ? "+" : db < 0 ? "−" : ""}${Math.ab
  * @param name the display's name for screen readers ("LOFAR", "DEMON")
  */
 export function buildNarrowbandControls(row: HTMLElement, view: NarrowbandView, name: string): void {
+  // Three small helpers: make a button, make a named group, and make a minus / value / plus set.
   const button = (parent: HTMLElement, text: string, title: string, onClick: () => void): HTMLButtonElement => {
     const b = document.createElement("button");
     b.type = "button";
@@ -61,6 +62,7 @@ export function buildNarrowbandControls(row: HTMLElement, view: NarrowbandView, 
     return { down, value, up };
   };
 
+  // Raw and Evened: only LOFAR has this choice.
   let raw: HTMLButtonElement | null = null;
   let evened: HTMLButtonElement | null = null;
   if (view.canEven) {
@@ -92,6 +94,7 @@ export function buildNarrowbandControls(row: HTMLElement, view: NarrowbandView, 
     view.evened = view.canEven;
   });
 
+  /** Make the buttons and values match the display's present settings. */
   function refresh(): void {
     const { gainDb, contrast: c } = view.scale;
     raw?.setAttribute("aria-pressed", String(!view.evened));

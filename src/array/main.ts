@@ -18,19 +18,31 @@ import { averageLevels } from "../game/contacts.ts";
 import { TOWED_ARRAY } from "../sensors/towed-array.ts";
 import { createRandom, degToRad, normalizeHeading } from "../world/index.ts";
 
+/** Find a part of the page by its id. */
 const byId = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+/**
+ * The page's controls: the turn to order, the speed, the contact's bearing, the time slider and the Play
+ * button.
+ */
 const turnInput = byId<HTMLInputElement>("turn");
 const speedSelect = byId<HTMLSelectElement>("speed");
 const bearingInput = byId<HTMLInputElement>("bearing");
 const timeInput = byId<HTMLInputElement>("time");
 const playButton = byId<HTMLButtonElement>("play");
 
+/** Seconds between kept pictures. */
 const STEP_SECONDS = 5;
+/** How far away the still contact is, metres. */
 const CONTACT_METRES = 6_000;
+/** The array, and what it hears. */
 const TEAL = "#5fd4c4";
+/** The real bearing. */
 const CORAL = "#ff8a7a";
+/** The mirror image. */
 const AMBER = "#f2c14e";
+/** The hull array. */
 const INK = "#e6eef0";
+/** Lettering and scale marks. */
 const MUTED = "#8fa6ad";
 
 /** Everything drawn for one moment. */
@@ -50,6 +62,7 @@ interface Moment {
   hull: Float32Array;
 }
 
+/** Every picture of the turn now showing, in order. */
 let moments: Moment[] = [];
 
 /** Mission 3's sea with only your sub and one still contact, the array out and the sub on a steady course north. */
@@ -80,6 +93,7 @@ function start(speedKnots: number, contactBearing: number): Game {
     },
     createRandom(1),
   );
+  // Put the contact back where it was after every tick, then pay the array all the way out.
   const contact = game.world.getVessel("enemy");
   const { x, y } = contact;
   game.world.tickListeners.push(() => Object.assign(contact, { x, y }));
@@ -98,6 +112,7 @@ function run(): void {
   own.orders.headingDeg = normalizeHeading(own.headingDeg + Number(turnInput.value));
   moments = [];
   for (let t = 0; t <= Number(timeInput.max); t += STEP_SECONDS) {
+    // Write down everything the drawings need for this moment, then move on five seconds.
     const shape = towed.shape;
     const real = world.soundPath(towed.listener, contact).bearingDeg;
     const sub = { x: own.x - from.x, y: own.y - from.y };
@@ -120,8 +135,10 @@ function run(): void {
   }
 }
 
+/** A bearing as three digits: 7 becomes "007°". */
 const deg = (v: number) => `${String(Math.round(normalizeHeading(v)) % 360).padStart(3, "0")}°`;
 
+/** The view from above: the sub, the cable and array behind it, and the two bearings it can't choose between. */
 function drawMap(m: Moment): void {
   const canvas = byId<HTMLCanvasElement>("map");
   const ctx = canvas.getContext("2d")!;
@@ -131,6 +148,7 @@ function drawMap(m: Moment): void {
   // Follow the middle of sub and array, so both stay in view at any speed.
   const mid = { x: (m.sub.x + m.centre.x) / 2, y: (m.sub.y + m.centre.y) / 2 };
   const scale = height / 1_100;
+  // at() turns metres into pixels. ray() draws a bearing as a line from the middle of the array.
   const at = (p: { x: number; y: number }): [number, number] => [
     width / 2 + (p.x - mid.x) * scale,
     height / 2 - (p.y - mid.y) * scale,
@@ -150,6 +168,7 @@ function drawMap(m: Moment): void {
   ctx.font = "16px system-ui, sans-serif";
   ray(m.mirror, AMBER, "mirror");
   ray(m.real, CORAL, "real");
+  // The whole cable thin, then the hydrophone section thick on top.
   ctx.strokeStyle = TEAL;
   for (const thick of [false, true]) {
     ctx.lineWidth = thick ? 7 : 2;
@@ -166,6 +185,7 @@ function drawMap(m: Moment): void {
   ctx.ellipse(0, 0, 8, 24, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
+  // The scale bar.
   ctx.strokeStyle = ctx.fillStyle = MUTED;
   ctx.lineWidth = 2;
   ctx.beginPath();
@@ -175,12 +195,14 @@ function drawMap(m: Moment): void {
   ctx.fillText("200 m", 24, height - 28);
 }
 
+/** What each array hears all round the compass at that moment. */
 function drawLevels(m: Moment): void {
   const canvas = byId<HTMLCanvasElement>("levels");
   const ctx = canvas.getContext("2d")!;
   const { width, height } = canvas;
   const left = 50;
   const floor = height - 34;
+  // Bearing across, loudness up. Values are held between -3 and 30 dB so nothing leaves the graph.
   const x = (bearing: number) => left + (bearing / 360) * (width - left - 10);
   const y = (db: number) => floor - ((Math.min(30, Math.max(-3, db)) + 3) / 33) * (floor - 30);
   ctx.fillStyle = "#0b1a1e";
@@ -222,6 +244,7 @@ function drawLevels(m: Moment): void {
   plot(m.towed, TEAL, 2.5);
 }
 
+/** Fill a table on the page. With `header`, the first row is column names. */
 function rowsInto(id: string, rows: string[][], header = false): void {
   byId(id).innerHTML = rows
     .map(
@@ -231,6 +254,7 @@ function rowsInto(id: string, rows: string[][], header = false): void {
     .join("");
 }
 
+/** Draw the moment the slider is on. */
 function draw(): void {
   const t = Number(timeInput.value);
   const m = moments[Math.min(moments.length - 1, Math.round(t / STEP_SECONDS))];
@@ -268,7 +292,9 @@ function noiseTable(): void {
   rowsInto("noise", rows, true);
 }
 
+/** The running Play timer, or undefined when stopped. */
 let playing: number | undefined;
+/** Stop playing and put the button back to "Play". */
 function stopPlaying(): void {
   clearInterval(playing);
   playing = undefined;

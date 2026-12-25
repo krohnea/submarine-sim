@@ -29,11 +29,16 @@ import {
 } from "./contacts.ts";
 import type { Game } from "./game.ts";
 
+/** A bearing as three digits, the way crews say it: 7 becomes "007°". */
 const pad3 = (deg: number) => `${String(Math.round(((deg % 360) + 360) % 360) % 360).padStart(3, "0")}°`;
+/** Make text safe to put into the page: characters that mean something in HTML are swapped for codes. */
 const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
+/** The contact log on the screen: a row for each contact, with its buttons. */
 export class ContactsView {
+  /** The session it reads. Swapped when a new mission starts. */
   game: Game;
+  /** Label of the picked contact, or null. */
   selected: string | null = null;
   /** The player picked a contact (click on its row). */
   onSelect: (label: string | null) => void = () => {};
@@ -41,14 +46,18 @@ export class ContactsView {
   onPlot: (label: string) => void = () => {};
   /** The player asked to put this contact's tracker back on the current cursor bearing. */
   onRetrack: (label: string) => void = () => {};
+  /** The part of the page the rows go in. */
   private readonly list: HTMLElement;
+  /** A short summary of what the rows show. When it changes, the rows are rebuilt. */
   private shape = "";
 
+  /** Listen for clicks and choices anywhere in the list. One listener covers all rows, even ones added later. */
   constructor(list: HTMLElement, game: Game) {
     this.list = list;
     this.game = game;
     list.addEventListener("click", (e) => {
       const target = e.target as HTMLElement;
+      // Which row was clicked, and which button in it, if any.
       const row = target.closest<HTMLElement>("[data-contact]");
       if (!row) return;
       const label = row.dataset.contact!;
@@ -62,6 +71,7 @@ export class ContactsView {
       else if (action === "remove") {
         this.game.contacts.remove(contact);
         if (this.selected === label) this.select(null);
+        // A click anywhere else on the row picks the contact.
       } else if (!target.closest("select")) this.select(label);
     });
     list.addEventListener("change", (e) => {
@@ -74,6 +84,7 @@ export class ContactsView {
     });
   }
 
+  /** Pick a contact (or null for none) and tell the game. */
   select(label: string | null): void {
     this.selected = label;
     this.onSelect(label);
@@ -101,17 +112,20 @@ export class ContactsView {
         this.list.querySelector<HTMLElement>(`[data-contact="${focusRow}"] [data-action="${focusAction}"]`)?.focus();
       }
     }
+    // Bearings change every couple of seconds, so only their text is refreshed.
     for (const c of contacts) {
       const el = this.list.querySelector<HTMLElement>(`[data-contact="${c.label}"] .c-now`);
       if (el) el.textContent = this.nowText(c);
     }
   }
 
+  /** The page text for one contact's row. */
   private rowHtml(c: Contact): string {
     const options = CLASSIFICATIONS.map(
       (k) => `<option${k === c.classification ? " selected" : ""}>${esc(k)}</option>`,
     ).join("");
     return (
+      // Top line: label, what you call it, and whether its tracker still has it. Then the numbers, then the buttons.
       `<div class="contact${c.label === this.selected ? " picked" : ""}" data-contact="${c.label}">` +
       `<div class="c-top"><button type="button" class="c-pick" data-action="pick" aria-pressed="${c.label === this.selected}" title="Pick ${c.label}: highlighted on the charts and ready on the Plot tab">${c.label}</button>` +
       `<select aria-label="Classification of ${c.label}">${options}</select>` +
@@ -132,6 +146,7 @@ export class ContactsView {
     const last = c.bearings.at(-1);
     if (!last) return "";
     const rate = bearingRate(c);
+    // Less than 0.05 degrees a minute counts as steady.
     const trend =
       rate === null
         ? ""
@@ -140,6 +155,7 @@ export class ContactsView {
           : `, drawing ${rate > 0 ? "right" : "left"} ${Math.abs(rate).toFixed(1)}°/min`;
     let text = `${pad3(last.bearingDeg)}${trend}${c.array === "towed" ? " · towed array" : ""}`;
     if (c.solution) {
+      // Run the solution forward to this moment, and measure its range from where you think you are.
       const now = this.game.world.timeSeconds;
       const own = this.game.navigation;
       const p = solutionPosition(c.solution, ownAt(c, c.solution.timeSeconds), now);

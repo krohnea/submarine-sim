@@ -55,6 +55,7 @@ export interface BearingMark {
   bearingDeg: number;
 }
 
+/** One position the player reported, and how it turned out. */
 export interface Report {
   timeSeconds: number;
   x: number;
@@ -86,15 +87,24 @@ export interface LayerReport {
 /** "gaveUp": the player ended the mission from the briefing to see the Debrief. */
 export type MissionState = "briefing" | "running" | "found" | "gaveUp";
 
+/** The scorekeeper for one mission. */
 export class Mission {
+  /** Where the mission has got to: being briefed, under way, won, or given up. */
   state: MissionState = "briefing";
+  /** The bearing lines marked so far, oldest first. */
   readonly marks: BearingMark[] = [];
+  /** Every position reported so far, oldest first. */
   readonly reports: Report[] = [];
+  /** Every layer depth reported so far (missions that ask for one). */
   readonly layerReports: LayerReport[] = [];
+  /** Every hand-in of the contact log so far ("identify every contact"). */
   readonly contactsReports: ContactsReport[] = [];
+  /** The rules of this mission: what to find and how close counts. */
   readonly definition: MissionDefinition;
+  /** The hidden world, used only to check answers against the truth. */
   private readonly world: World;
 
+  /** Start a clean score sheet. */
   constructor(world: World, definition: MissionDefinition) {
     this.world = world;
     this.definition = definition;
@@ -116,10 +126,12 @@ export class Mission {
   reportContacts(contacts: readonly Contact[]): ContactsReport {
     const target = this.definition.target;
     const ids = target.kind === "contacts" ? target.ids : [];
+    // What each logged contact was really following, worked out from its bearings.
     const truths = identifyContacts(contacts, this.world);
     let right = 0;
     for (const id of ids) {
       const source = this.world.soundSources.find((s) => s.id === id)!;
+      // Every name the player gave to contacts that followed this ship or animal.
       const names = contacts
         .filter((c, i) => truths[i].vesselId === id && c.classification !== "Unknown")
         .map((c) => c.classification);
@@ -131,6 +143,7 @@ export class Mission {
     return result;
   }
 
+  /** Remember a bearing line, so the chart can draw it. */
   addMark(mark: BearingMark): void {
     this.marks.push(mark);
   }
@@ -150,12 +163,14 @@ export class Mission {
     return !this.definition.layerGoal || this.layerReports.some((r) => r.confirmed);
   }
 
+  /** The mission is won once everything it asks for has been found. */
   private finishIfDone(): void {
     if (this.targetFound && this.layerFound) this.state = "found";
   }
 
   /** Check a layer depth read off a probe's graph against the true layer where that probe fell. */
   reportLayer(reading: ProbeReading, depth: number): LayerReport {
+    // The water exactly where and when the probe fell, not where the boat is now.
     const water = this.world.waterField.columnAt(reading.trueX, reading.trueY, reading.launchedSeconds);
     const trueDepth = water.sonicLayerDepth;
     const tolerance = this.definition.layerGoal?.toleranceMetres ?? 0;
@@ -178,6 +193,7 @@ export class Mission {
 
   /** Check a reported position against the hidden truth. */
   report(x: number, y: number): Report {
+    // Distance from the reported place to anything else on the map.
     const away = (p: { x: number; y: number }) => Math.hypot(p.x - x, p.y - y);
     const target = this.targetPosition();
     let errorMetres: number;

@@ -68,6 +68,7 @@ const DIRECTIONS: Partial<Record<ActionId, [number, number]>> = {
 
 /** Pointer step in screen pixels: small for one press, growing while a key is held. */
 const POINTER_STEP_PX = 6;
+/** The biggest step it grows to while the key is held, pixels. */
 const POINTER_MAX_STEP_PX = 40;
 
 /** Things on the page that can be picked when walking a window with the direction keys. */
@@ -102,6 +103,7 @@ function focusablesIn(root: HTMLElement): HTMLElement[] {
   );
 }
 
+/** Listens for key presses, decides what each one means just now, and runs it. Also owns the keyboard pointer. */
 export class KeyboardControls {
   /** All game keys on (false = only Esc works). For this visit only. */
   shortcutsOn = true;
@@ -110,14 +112,22 @@ export class KeyboardControls {
   /** Called after either switch or the pointer changes, so menus can show the new state. */
   onChange: () => void = () => {};
 
+  /** How to reach the rest of the game. */
   private readonly hooks: KeyboardHooks;
+  /** The displays the pointer can click, and what each does with a click. */
   private readonly canvases = new Map<HTMLCanvasElement, CanvasTarget>();
+  /** The pointer's cross on the screen. */
   private readonly crosshair: HTMLElement;
+  /** The few words beside it. */
   private readonly label: HTMLElement;
+  /** Pointer position across the window, pixels. */
   private pointerX = 0;
+  /** Pointer position down the window, pixels. */
   private pointerY = 0;
+  /** How far the next press moves it, pixels. */
   private pointerStep = POINTER_STEP_PX;
 
+  /** Make the pointer (hidden at first) and start listening for keys. */
   constructor(hooks: KeyboardHooks) {
     this.hooks = hooks;
     this.crosshair = document.createElement("div");
@@ -137,6 +147,7 @@ export class KeyboardControls {
     this.canvases.set(canvas, target);
   }
 
+  /** True while the pointer is showing. */
   get pointerOn(): boolean {
     return !this.crosshair.hidden;
   }
@@ -155,6 +166,7 @@ export class KeyboardControls {
     this.onChange();
   }
 
+  /** Move the pointer, keeping it inside the window, and describe what is under it. */
   private placePointer(x: number, y: number): void {
     this.pointerX = Math.min(window.innerWidth - 1, Math.max(0, x));
     this.pointerY = Math.min(window.innerHeight - 1, Math.max(0, y));
@@ -214,6 +226,10 @@ export class KeyboardControls {
     items[next].scrollIntoView({ block: "nearest" });
   }
 
+  /**
+   * Decide what a key press does. The order matters: keys with Ctrl, Alt, Shift or the system key are left
+   * alone, then boxes you type in, then the pointer, then an open window, and only then the game.
+   */
   private onKey(e: KeyboardEvent): void {
     // Combinations belong to the browser and assistive tools: no game action uses one.
     if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
@@ -229,6 +245,7 @@ export class KeyboardControls {
     e.preventDefault();
     if (this.ignoreRepeats && e.repeat) return;
 
+    // With the pointer on, the direction keys move it, Mark clicks, and Menu puts it away.
     if (this.pointerOn) {
       const dir = DIRECTIONS[action];
       if (dir) {
@@ -239,9 +256,12 @@ export class KeyboardControls {
       if (action === "mark") return this.clickUnderPointer();
       if (action === "menu" || action === "pointer") return this.setPointer(false);
     }
+    // Menu and Pointer work the same whether or not a window is open.
     if (action === "menu") return this.hooks.escape();
     if (action === "pointer") return this.setPointer(true);
 
+    // With a window open, the direction keys walk its buttons and Mark presses the picked one. The game's own keys do
+    // nothing.
     const dialog = this.hooks.openDialog();
     if (dialog) {
       const dir = DIRECTIONS[action];

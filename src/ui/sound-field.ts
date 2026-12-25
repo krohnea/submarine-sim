@@ -83,6 +83,7 @@ export function drawSoundField(surface: SizedCanvas, s: SoundFieldPicture, optio
   const [lo, hi] = s.lossRange;
   for (let col = 0; col < g.rangeCells; col++) {
     for (let row = 0; row < g.depthCells; row++) {
+      // Turn the share of energy that got here into a loss in dB, then into a colour.
       const e = g.energy[col * g.depthCells + row];
       const loss = e > 0 ? -10 * Math.log10(e) : 999;
       const [r, gg, b] = con.field(1 - (loss - lo) / (hi - lo));

@@ -28,6 +28,7 @@ import { createRandom } from "./random.ts";
 import { bearingTo, clamp, normalizeHeading } from "./units.ts";
 import type { Vessel } from "./vessel.ts";
 
+/** What every driver must be able to do. The world calls `update` without knowing or caring which kind it is. */
 export interface Controller {
   /** Called every tick before the vessel moves, so it can update `vessel.orders`. */
   update(vessel: Vessel, dt: number): void;
@@ -35,23 +36,31 @@ export interface Controller {
   describe(): string;
 }
 
+/** Leaves the orders alone, so whoever set them last (you, at the helm) stays in charge. */
 export class HoldController implements Controller {
+  /** Nothing to do each tick. */
   update(): void {
     // Orders are changed from outside (debug sliders now, helm controls later).
   }
+  /** Shown on the debug map. */
   describe(): string {
     return "holding ordered course";
   }
 }
 
+/** Drives round and round a fixed circle. */
 export class CircleController implements Controller {
+  /** The middle of the circle, metres east and north of the map's corner. */
   readonly centerX: number;
   readonly centerY: number;
+  /** How far from the middle to sail, metres. */
   readonly radius: number;
+  /** Which way round: true is clockwise seen from above. */
   readonly clockwise: boolean;
   /** How hard to steer back toward the circle: degrees of correction per metre off. */
   private readonly correctionDegPerMetre = 0.08;
 
+  /** Just remembers the circle. The steering happens in `update`. */
   constructor(centerX: number, centerY: number, radius: number, clockwise: boolean) {
     this.centerX = centerX;
     this.centerY = centerY;
@@ -59,6 +68,7 @@ export class CircleController implements Controller {
     this.clockwise = clockwise;
   }
 
+  /** Pick the heading that keeps the sub on its circle. */
   update(vessel: Vessel): void {
     const center = { x: this.centerX, y: this.centerY, depth: vessel.depth };
     const fromCenter = bearingTo(center, vessel);
@@ -72,26 +82,33 @@ export class CircleController implements Controller {
       : normalizeHeading(fromCenter - 90 - correction);
   }
 
+  /** Shown on the debug map. */
   describe(): string {
     const direction = this.clockwise ? "clockwise" : "anticlockwise";
     return `circling ${direction}, radius ${this.radius} m`;
   }
 }
 
+/** Sails a straight lane to its far end, then turns round and comes back. */
 export class TransitController implements Controller {
+  /** The two ends of the lane, metres. They swap over at each turn, so `to` is always where the ship is going. */
   readonly from: { x: number; y: number };
   readonly to: { x: number; y: number };
+  /** The speed it keeps, knots. */
   readonly speedKnots: number;
   /** Turn around when this close to the end of the lane, metres. */
   private readonly arriveMetres = 500;
 
+  /** Copies the two ends, because `update` swaps them and the scenario's own numbers must not change. */
   constructor(from: { x: number; y: number }, to: { x: number; y: number }, speedKnots: number) {
     this.from = { ...from };
     this.to = { ...to };
     this.speedKnots = speedKnots;
   }
 
+  /** Point at the far end of the lane, and swap the ends on arrival. */
   update(vessel: Vessel): void {
+    // Arrived? Then the two ends change places, and the next leg is the way back.
     if (Math.hypot(this.to.x - vessel.x, this.to.y - vessel.y) < this.arriveMetres) {
       const end = { ...this.to };
       Object.assign(this.to, this.from);
@@ -101,22 +118,33 @@ export class TransitController implements Controller {
     vessel.orders.speedKnots = this.speedKnots;
   }
 
+  /** Shown on the debug map. */
   describe(): string {
     return `on passage at ${this.speedKnots} kn toward ${(this.to.x / 1000).toFixed(0)} km E, ${(this.to.y / 1000).toFixed(0)} km N`;
   }
 }
 
+/** Works a patch of sea, one short leg after another. */
 export class WanderController implements Controller {
+  /** The middle of the patch, metres east and north of the map's corner. */
   readonly centerX: number;
   readonly centerY: number;
+  /** How far from the middle it may stray before turning back, metres. */
   readonly radius: number;
+  /** The slowest and fastest it sails, knots. */
   readonly minKnots: number;
   readonly maxKnots: number;
+  /** How often a new leg is spent stopped, from 0 (never) to 1 (always). */
   readonly stopChance: number;
+  /**
+   * Gives the next number of its private random sequence, 0 to 1. The same seed always gives the same
+   * sequence.
+   */
   private readonly random: () => number;
   /** Simulated seconds until the next change of course. */
   private untilChange = 0;
 
+  /** Remember the patch and start the random sequence from its seed. */
   constructor(options: {
     centerX: number;
     centerY: number;
@@ -135,6 +163,7 @@ export class WanderController implements Controller {
     this.random = createRandom(options.seed);
   }
 
+  /** Turn back if it has strayed, and choose a new leg when the present one is over. */
   update(vessel: Vessel, dt: number): void {
     const distance = Math.hypot(vessel.x - this.centerX, vessel.y - this.centerY);
     if (distance > this.radius) {
@@ -156,6 +185,7 @@ export class WanderController implements Controller {
     if (this.stopChance > 0 && this.random() < this.stopChance) vessel.orders.speedKnots = 0;
   }
 
+  /** Shown on the debug map. */
   describe(): string {
     return `fishing within ${(this.radius / 1000).toFixed(1)} km of ${(this.centerX / 1000).toFixed(1)} km E, ${(this.centerY / 1000).toFixed(1)} km N`;
   }

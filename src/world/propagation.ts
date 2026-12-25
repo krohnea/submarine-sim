@@ -30,6 +30,7 @@ import { beamEnergy, copyCrossing, surfaceLossAt, traceFan, type RayCrossing, ty
 import type { WaterField } from "./water.ts";
 import { horizontalDistance, slantDistance, type Position } from "./units.ts";
 
+/** Settings for tracing. Finer steps and more paths would be a little more exact and much slower. */
 export const PROPAGATION = {
   /** Paths in each fan, and the steepest starting angle either side of level (degrees). */
   rayCount: 241,
@@ -78,12 +79,15 @@ function thorp(frequencyKhz: number): number {
 export class Propagation {
   /** Horizontal and straight-line distances (m). */
   readonly range: number;
+  /** Straight-line distance between the two ends, up-and-down included, metres. */
   readonly slantRange: number;
+  /** How deep the listener is, metres. */
   readonly listenerDepth: number;
   /** Each traced path where it reached the listener's range. */
   readonly crossings: RayCrossing[];
   /** Spacing of the fan's starting angles (radians) and the sound speed at the source. */
   readonly launchSpacing: number;
+  /** Speed of sound at the source, m/s. */
   readonly sourceSpeed: number;
   /** Diffraction "edge factor" (see knifeEdgeLossDb); 0 if the straight line is clear. */
   readonly edgeFactor: number;
@@ -91,10 +95,14 @@ export class Propagation {
   readonly layerDepth: number;
   /** Simulated time and end positions this was traced for. */
   readonly tracedAt: number;
+  /** Where the source was when this was traced. */
   readonly sourceAt: Position;
+  /** Where the listener was when this was traced. */
   readonly listenerAt: Position;
+  /** Losses already worked out, by whole hertz, so each pitch is only added up once. */
   private readonly cache = new Map<number, number>();
 
+  /** Store the results of a trace. tracePropagation below does the work and calls this. */
   constructor(init: {
     range: number;
     slantRange: number;
@@ -139,6 +147,7 @@ export class Propagation {
     const key = Math.round(frequencyHz);
     const known = this.cache.get(key);
     if (known !== undefined) return known;
+    // Add up the energy (not the decibels) every path delivers, then turn the total back into a loss.
     const absorption = thorp(frequencyHz / 1000);
     let energy: number;
     if (this.crossings.length === 0 && this.edgeFactor === 0 && this.range < PROPAGATION.straightLineRangeMetres) {
@@ -167,6 +176,7 @@ export class Propagation {
       }
     }
     const diffracted = this.diffractedEnergy(1_000, absorption);
+    // Whichever route delivers the most energy gives the path its name.
     if (diffracted > bestEnergy) return "diffracted";
     if (!best) return this.range < PROPAGATION.straightLineRangeMetres ? "direct" : "none";
     return classifyPath(best, this.range, this.layerDepth);
@@ -219,8 +229,10 @@ export function buildSlice(
   length = horizontalDistance(source, listener),
 ): SliceEnvironment {
   const range = horizontalDistance(source, listener);
+  // (ux, uy) is a step of one metre from the source toward the listener.
   const ux = range > 0 ? (listener.x - source.x) / range : 1;
   const uy = range > 0 ? (listener.y - source.y) / range : 0;
+  // Read the seafloor's depth and material at even steps along the line.
   const step = PROPAGATION.bottomStepMetres;
   const n = Math.ceil(length / step) + 2;
   const bottomDepths = new Float32Array(n);
@@ -231,6 +243,7 @@ export function buildSlice(
     bottomDepths[i] = terrain.depthAt(x, y);
     bottomTypes[i] = terrain.bottomTypeAt(x, y);
   }
+  // Read the water too, less often, because it changes slowly from place to place.
   const profileCount = Math.max(2, Math.ceil(length / PROPAGATION.profileStepMetres) + 1);
   const profiles = [];
   for (let i = 0; i < profileCount; i++) {
@@ -250,6 +263,7 @@ function edgeFactorOf(env: SliceEnvironment, sourceDepth: number, listenerDepth:
     const d1 = i * env.bottomStep;
     const d2 = range - d1;
     const lineDepth = sourceDepth + ((listenerDepth - sourceDepth) * d1) / range;
+    // How far the ridge sticks up through the straight line decides how much sound is cut off.
     const height = lineDepth - env.bottomDepths[i]; // > 0 where the seafloor rises above the line
     if (height <= 0) continue;
     best = Math.max(best, height * Math.sqrt((2 * (d1 + d2)) / (d1 * d2)));
@@ -279,9 +293,11 @@ export function tracePropagation(
     sourceAt: { x: source.x, y: source.y, depth: source.depth },
     listenerAt: { x: listener.x, y: listener.y, depth: listener.depth },
   };
+  // Very close, paths can't tell the difference from a straight line, so the tracing is skipped.
   if (range < PROPAGATION.straightLineRangeMetres) {
     return new Propagation({ ...base, crossings: [], launchSpacing: 0, edgeFactor: 0 });
   }
+  // Otherwise send a fan of paths through the slice and note where each one passes the listener's range.
   const env = buildSlice(terrain, water, waveHeightM, timeSeconds, source, listener);
   const crossings: RayCrossing[] = [];
   const maxAngle = (PROPAGATION.maxAngleDeg * Math.PI) / 180;
@@ -302,6 +318,7 @@ export function tracePropagation(
 
 /** Keeps traced results between two moving things and re-traces only when needed. */
 export class PropagationCache {
+  /** Results kept so far, by the pair of names "source>listener". */
   private readonly entries = new Map<string, Propagation>();
   /** Number of fans traced so far (for performance checks). */
   traces = 0;
@@ -313,6 +330,7 @@ export class PropagationCache {
     return `${Math.round(p.x / 25)},${Math.round(p.y / 25)},${Math.round(p.depth / 5)}`;
   }
 
+  /** The sound path between two points: the kept result if it is still good, otherwise a fresh trace. */
   get(
     terrain: Terrain,
     water: WaterField,
@@ -326,11 +344,16 @@ export class PropagationCache {
     if (old && !this.stale(old, source, listener, timeSeconds)) return old;
     const fresh = tracePropagation(terrain, water, waveHeightM, timeSeconds, source, listener);
     this.traces++;
+    // A simple guard so a very long mission can't fill the memory.
     if (this.entries.size > 500) this.entries.clear();
     this.entries.set(key, fresh);
     return fresh;
   }
 
+  /**
+   * Is a kept result out of date? Yes if it is old, or if either end has moved too far across or up and down.
+   * Far-off things may move further before it matters, because the picture changes less.
+   */
   private stale(p: Propagation, source: Position, listener: Position, now: number): boolean {
     const allowed = Math.max(PROPAGATION.retraceMinMoveMetres, PROPAGATION.retraceMoveFraction * p.range);
     return (
@@ -378,7 +401,9 @@ export function traceEnergyGrid(
   const rangeCells = Math.max(1, Math.ceil(grid.maxRange / grid.rangeStep));
   const depthCells = Math.max(1, Math.ceil(grid.maxDepth / grid.depthStep) + 1);
   const energy = new Float32Array(rangeCells * depthCells);
+  // Trace once, and let every beam add its energy to the cells it covers in each column.
   const ranges = Array.from({ length: rangeCells }, (_, i) => (i + 0.5) * grid.rangeStep);
+  // The seafloor's depth under each column of the grid.
   const bottom = new Float32Array(rangeCells);
   for (let i = 0; i < rangeCells; i++) {
     const g = Math.min(ranges[i] / env.bottomStep, env.bottomDepths.length - 1.001);
@@ -397,6 +422,7 @@ export function traceEnergyGrid(
     recordRanges: ranges,
     paths,
     onCrossing: (col, c) => {
+      // How wide this beam is here, what it has lost on the way, and so how strong it is at its centre.
       const range = ranges[col];
       const wavelength = c.speed / frequencyHz;
       const width = Math.max(Math.abs(c.q) * spacing, Math.sqrt(wavelength * c.pathLength));

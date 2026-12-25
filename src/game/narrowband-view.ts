@@ -33,6 +33,7 @@ import { sonar, onThemeChange, rgba } from "../ui/theme.ts";
 import { NORMAL_SCALE, brightness, type DisplayScale } from "./display-scale.ts";
 import { NARROWBAND_HISTORY, type Game } from "./game.ts";
 
+/** Height of the frequency scale along the top, pixels. */
 const AXIS_HEIGHT = 20;
 
 /** Brightness (0 to 1) to colour, through the palette's narrowband map (Standard: dark, then amber, then white). */
@@ -40,6 +41,7 @@ function shade(t: number): readonly [number, number, number] {
   return sonar.narrowband(t ** 1.1);
 }
 
+/** What makes one display a LOFAR and another a DEMON: which data it shows and its frequency scale. */
 export interface NarrowbandViewOptions {
   /** Which part of each line to draw. */
   kind: "lofar" | "demon";
@@ -50,22 +52,32 @@ export interface NarrowbandViewOptions {
   tickHz: number;
 }
 
+/** One narrowband display. The game makes two: LOFAR (steady tones) and DEMON (the propeller's beat). */
 export class NarrowbandView {
+  /** The session it reads. Swapped when a new mission starts. */
   game: Game;
   /** Frequency under the cursor, hertz, or null before the first click. */
   cursorHz: number | null = null;
+  /** Called when a click moves the frequency cursor. */
   onCursor: (hz: number) => void = () => {};
+  /** Which display this is (LOFAR or DEMON), how many pitches it shows and how they are spaced. */
   private readonly options: NarrowbandViewOptions;
+  /** The canvas it draws on, with its present size and drawing tools. */
   private readonly surface: SizedCanvas;
   /** Off-screen image: one pixel per bin across, one row per line. */
   private readonly history = document.createElement("canvas");
+  /** The drawing tools for that off-screen image. */
   private readonly historyCtx: CanvasRenderingContext2D;
+  /** One row of coloured pixels, reused for every line. */
   private readonly row: ImageData;
   /** The lines on the display, newest first, kept so they can be recoloured. */
   private readonly lines: NarrowbandLine[] = [];
+  /** The Gain and Contrast in use now. */
   private currentScale: Readonly<DisplayScale> = NORMAL_SCALE;
+  /** True while LOFAR's background is evened out. */
   private showEvened: boolean;
 
+  /** Attach the display to its canvas and listen for clicks on it. */
   constructor(canvas: HTMLCanvasElement, game: Game, options: NarrowbandViewOptions) {
     this.game = game;
     this.options = options;
@@ -102,6 +114,7 @@ export class NarrowbandView {
   get evened(): boolean {
     return this.showEvened;
   }
+  /** Change it, and recolour what is on the display. */
   set evened(on: boolean) {
     this.showEvened = on && this.canEven;
     this.recolour();
@@ -111,6 +124,7 @@ export class NarrowbandView {
   get scale(): Readonly<DisplayScale> {
     return this.currentScale;
   }
+  /** Change them, and recolour what is on the display. */
   set scale(scale: Readonly<DisplayScale>) {
     this.currentScale = scale;
     this.recolour();
@@ -152,6 +166,7 @@ export class NarrowbandView {
     this.historyCtx.putImageData(this.row, 0, y);
   }
 
+  /** Draw the display: the kept lines, then the frequency scale and cursor on top. */
   draw(): void {
     const { ctx, width, height } = this.surface;
     const { bins, binHz, tickHz } = this.options;
@@ -176,11 +191,13 @@ export class NarrowbandView {
     }
     ctx.textAlign = "start";
 
+    // Nothing to show until the player picks a bearing: say how.
     if (this.game.narrowbandBearing === null) {
       ctx.fillStyle = rgba(sonar.muted);
       ctx.fillText("Click the passive waterfall to train on a bearing", 12, AXIS_HEIGHT + 24);
     }
 
+    // The frequency cursor, a dashed line.
     if (this.cursorHz !== null) {
       const x = (this.cursorHz / maxHz) * width;
       ctx.strokeStyle = rgba(sonar.lime, 0.85);

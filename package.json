@@ -1,6 +1,6 @@
 {
   "name": "submarine-sim",
-  "version": "0.5.5",
+  "version": "0.5.6",
   "releaseDate": "2026-12-25",
   "feedbackFormUrl": "https://docs.google.com/forms/d/e/1FAIpQLSdY94mgTexFGaXVQXt6ld-0q3DwJZCkTU2Anlc3iQTQvKhGPQ/viewform",
   "description": "Browser submarine simulator: a hidden, truly simulated ocean read only through instruments.",
@@ -16,6 +16,7 @@
     "@fontsource/ibm-plex-sans": "5.3.1",
     "@types/node": "^22.20.7",
     "esbuild": "^0.25.12",
+    "rollup": "^4.71.1",
     "typescript": "5.8"
   },
   "private": true,

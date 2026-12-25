@@ -67,10 +67,14 @@ import {
   type Wreck,
 } from "../world/index.ts";
 
+/** The two pitches a ping can use: low reaches far, high shows detail. */
 export type PingBand = "low" | "high";
+/** How loud the ping is. Louder reaches further, and is heard further away by others. */
 export type PingPower = "low" | "medium" | "high";
+/** Ping all round, or in one direction. */
 export type PingBeam = "wide" | "narrow";
 
+/** What the player has chosen for the next ping. */
 export interface PingSettings {
   band: PingBand;
   power: PingPower;
@@ -82,6 +86,7 @@ export interface PingSettings {
   rangeMetres: number;
 }
 
+/** Fixed facts about the active sonar. */
 export const ACTIVE_SONAR = {
   bands: {
     low: { frequencyHz: 3_500, pulseSeconds: 0.04, beamWidthDeg: 8, bearingBins: 360, arrayGainDb: 20 },
@@ -128,16 +133,25 @@ export interface PingResult {
   levels: Float32Array;
 }
 
+/** Echo strength of each seafloor material, in BOTTOM_TYPES order, so it can be looked up quickly by number. */
 const BACKSCATTER_BY_TYPE = BOTTOM_TYPES.map((b) => ACTIVE_SONAR.backscatterDb[b.name]);
 
 /** Random fading of echoes ("speckle"): real echo strength flickers like this. */
 const speckle = (random: () => number) => -Math.log(Math.max(1e-9, random()));
 
+/**
+ * The active sonar. Call ping() and it works out the whole picture of echoes at once. The scope then reveals
+ * it at the speed sound really travels.
+ */
 export class ActiveSonar {
+  /** The hidden world the ping goes into. */
   private readonly world: World;
+  /** Your own sub, which sends it. */
   private readonly own: Vessel;
+  /** Where random numbers come from (for the flicker of echoes). Tests use a fixed sequence. */
   private readonly random: () => number;
 
+  /** Fit the sonar to a vessel in the world. */
   constructor(world: World, ownVesselId: string, random: () => number = Math.random) {
     this.world = world;
     this.own = world.getVessel(ownVesselId);
@@ -147,6 +161,7 @@ export class ActiveSonar {
   /** Noise the echoes must beat, after the array's directional gain, dB. */
   effectiveNoiseDb(band: PingBand): number {
     const b = ACTIVE_SONAR.bands[band];
+    // A short pulse is spread over a wider range of pitches, so its receiver must let more noise in.
     const bandwidth = 1 / b.pulseSeconds;
     const ambient = this.world.seaNoiseDb(b.frequencyHz, this.own) + 10 * Math.log10(bandwidth);
     const self = this.own.noiseSignature(this.world.water).broadbandDb - ACOUSTICS.hullIsolationDb;
@@ -160,6 +175,7 @@ export class ActiveSonar {
   private sectorField(bearingDeg: number, frequencyHz: number, maxRange: number): EnergyGrid {
     const world = this.world;
     const own = this.own;
+    // The far end of the slice: straight out on this bearing, as far as the scope shows.
     const far = {
       x: own.x + Math.sin(degToRad(bearingDeg)) * maxRange,
       y: own.y + Math.cos(degToRad(bearingDeg)) * maxRange,
@@ -186,6 +202,14 @@ export class ActiveSonar {
     return e > 1e-25 ? -10 * Math.log10(e) : 250;
   }
 
+  /**
+   * Send one ping and work out every echo.
+   *
+   * The steps: (1) trace the ping's sound out along 24 compass sectors; (2) work out the haze that comes back
+   * from waves and sea life; (3) for each bearing, walk outward along the seafloor adding its echo, and any
+   * wreck's; (4) add other vessels, whales and fish; (5) blur sideways by the width of a real beam; (6) turn
+   * power into decibels above the noise.
+   */
   ping(settings: PingSettings): PingResult {
     const band = ACTIVE_SONAR.bands[settings.band];
     const world = this.world;
@@ -196,11 +220,14 @@ export class ActiveSonar {
     world.addTransient({ sourceId: own.id, kind: "ping", levelDb: sourceDb, frequencyHz: band.frequencyHz });
 
     const noiseDb = this.effectiveNoiseDb(settings.band);
+    // Two things closer together than half the pulse's length in the water blur into one, so there is no
+    // point in finer cells than that.
     const resolution = (ACTIVE_SONAR.soundSpeed * band.pulseSeconds) / 2;
     const cell = Math.max(resolution, settings.rangeMetres / ACTIVE_SONAR.maxRangeBins);
     const rangeBins = Math.ceil(settings.rangeMetres / cell);
     const bins = band.bearingBins;
     const binWidthRad = degToRad(360 / bins);
+    // Everything is added up as power, one number for each bearing slice and range cell.
     const power = new Float64Array(bins * rangeBins);
     const looked = new Uint8Array(bins);
     const gradStep = terrain.cellMetres / 2;
@@ -216,6 +243,7 @@ export class ActiveSonar {
         Math.abs(headingDifference(settings.steerDeg, centre)) <= ACTIVE_SONAR.narrowBeamWidthDeg / 2 + sectorWidth / 2;
       fields.push(inBeam ? this.sectorField(centre, band.frequencyHz, settings.rangeMetres) : null);
     }
+    // The traced sector a bearing falls in. Near the edge of a narrow beam that may be a neighbour.
     const fieldFor = (bearing: number): EnergyGrid =>
       fields[Math.floor((((bearing % 360) + 360) % 360) / sectorWidth) % sectorCount] ??
       fields.find((f) => f !== null)!;
@@ -266,7 +294,7 @@ export class ActiveSonar {
       }
     }
 
-    /** Add an echo (dB above noise) to a cell, with random fading. */
+    /** Add an echo (dB above noise) to a cell, with random fading: many small echoes overlapping make real ones twinkle. */
     const addEcho = (bin: number, slant: number, echoDb: number) => {
       const r = Math.floor(slant / cell);
       if (r < 0 || r >= rangeBins) return;
@@ -354,6 +382,7 @@ export class ActiveSonar {
       const path = world.soundPath(own, target);
       const bin = Math.floor((path.bearingDeg / 360) * bins) % bins;
       if (!looked[bin]) continue;
+      // 0 when seen end-on, 1 when seen square from the side.
       const square = Math.abs(Math.sin(degToRad(target.headingDeg - path.bearingDeg)));
       const targetStrength = 10 + 12 * square;
       addEcho(bin, path.slantRange, sourceDb - 2 * path.propagation.lossDb(band.frequencyHz) + targetStrength);
@@ -398,6 +427,7 @@ export class ActiveSonar {
     // Each listening beam is wider than one slice, so echoes smear sideways.
     const smeared = smearAcrossBearing(power, bins, rangeBins, band.beamWidthDeg / (360 / bins), narrow);
 
+    // Finally, power back to decibels above the noise. The noise itself flickers, which is the scope's speckle.
     const levels = new Float32Array(bins * rangeBins);
     for (let bin = 0; bin < bins; bin++) {
       for (let r = 0; r < rangeBins; r++) {
@@ -457,11 +487,13 @@ function smearAcrossBearing(
 ): Float64Array {
   const sigma = beamBins / 2.355; // a beam's width is measured at half power
   const reach = Math.ceil(sigma * 3);
+  // The bell shape, worked out once.
   const weights: number[] = [];
   for (let k = -reach; k <= reach; k++) weights.push(Math.exp(-0.5 * (k / sigma) ** 2));
   const out = new Float64Array(power.length);
   for (let bin = 0; bin < bins; bin++) {
     for (let k = -reach; k <= reach; k++) {
+      // Slices next to 000 also collect from those next to 359: the compass has no edge. (A narrow beam does.)
       let src = bin + k;
       if (narrow && (src < 0 || src >= bins)) continue;
       src = ((src % bins) + bins) % bins;

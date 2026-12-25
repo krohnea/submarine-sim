@@ -60,10 +60,13 @@ export interface CurrentDetailSpec {
 /** Wind drift at a depth: Ekman's spiral with Ralph and Niiler's measured numbers. */
 export function windDrift(windMps: number, windTowardDeg: number, latitudeDeg: number, depth: number): CurrentVelocity {
   if (windMps <= 0) return { east: 0, north: 0 };
+  // The published formulas are for a wind speed and a latitude: the spiral is deeper and faster in strong wind, and
+  // shallower nearer the pole.
   const root = Math.sqrt(Math.sin(degToRad(latitudeDeg)));
   const layerMetres = (7.12 / root) * windMps;
   const down = (Math.PI * depth) / layerMetres;
   const speed = (0.0068 / root) * windMps * Math.exp(-down);
+  // 45 degrees (pi / 4) to the right of the wind at the surface, turning further with depth.
   const toward = degToRad(windTowardDeg) + Math.PI / 4 + down;
   return { east: Math.sin(toward) * speed, north: Math.cos(toward) * speed };
 }
@@ -88,6 +91,7 @@ export function currentAt(
     east += turn * perMetre * dy;
     north -= turn * perMetre * dx;
   }
+  // Everything but the wind drift fades with depth, reaching 37% at the fade depth.
   const fade = Math.exp(-p.depth / detail.fadeDepthMetres);
   const wind = windDrift(windMps, detail.windTowardDeg, detail.latitudeDeg, p.depth);
   return { east: east * fade + wind.east, north: north * fade + wind.north };

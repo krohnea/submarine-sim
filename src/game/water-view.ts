@@ -21,6 +21,7 @@ import { trackCanvasSize, type SizedCanvas } from "../ui/canvas.ts";
 import { rgba, sonar } from "../ui/theme.ts";
 import type { Game } from "./game.ts";
 
+/** What the graph can show across the bottom. */
 export type WaterQuantity = "soundSpeed" | "temperature";
 
 /** Depth shown by the "Top 200 m" view. */
@@ -30,6 +31,7 @@ const MARGIN = { left: 46, right: 14, top: 12, bottom: 34 };
 
 /** Dashes of a calculated line, and how strong the lines of the probes not picked are drawn. */
 const DASHES = [9, 5];
+/** How strong the lines of the probes not picked are drawn (1 is full strength). */
 const FAINT = 0.55;
 
 /** A round step (1, 2 or 5 times a power of ten) that splits `span` into at most `most` parts. */
@@ -43,10 +45,13 @@ export function lineSource(kind: ProbeReading["kind"], quantity: WaterQuantity):
   return kind === quantity ? "measured" : "calculated";
 }
 
+/** The Water tab's graph: depth down, temperature or sound speed across, one line per probe. */
 export class WaterView {
+  /** The session it reads. */
   private currentGame: Game;
   /** Which probe is picked, by label (null = none launched yet). */
   selected: string | null = null;
+  /** Which of the two is shown now. */
   quantity: WaterQuantity = "soundSpeed";
   /** Show only the top 200 m, where the layer usually is. */
   shallow = false;
@@ -54,14 +59,17 @@ export class WaterView {
   readonly marks = new Map<string, number>();
   /** Called after a click moved the layer mark. */
   onMark: () => void = () => {};
+  /** The canvas it draws on, with its present size and drawing tools. */
   private readonly surface: SizedCanvas;
 
+  /** Attach the graph to its canvas and listen for clicks on it. */
   constructor(canvas: HTMLCanvasElement, game: Game) {
     this.currentGame = game;
     this.surface = trackCanvasSize(canvas, () => this.draw());
     canvas.addEventListener("pointerdown", (e) => this.pressAt(e.offsetY));
   }
 
+  /** The session it reads. Set it to start a new mission. */
   get game(): Game {
     return this.currentGame;
   }
@@ -94,6 +102,7 @@ export class WaterView {
     return Math.ceil(deepest / 50) * 50;
   }
 
+  /** A depth in metres to a place down the canvas, in pixels. */
   private yOf(depth: number): number {
     return MARGIN.top + (depth / this.bottomDepth()) * (this.surface.height - MARGIN.top - MARGIN.bottom);
   }
@@ -110,6 +119,7 @@ export class WaterView {
     this.draw();
   }
 
+  /** Draw the graph: scales, probe lines, then your own depth and layer mark. */
   draw(): void {
     const { ctx, width, height } = this.surface;
     ctx.clearRect(0, 0, width, height);
@@ -136,6 +146,7 @@ export class WaterView {
       ctx.fillText(`${d} m`, MARGIN.left - 6, this.yOf(d) + 4);
     }
 
+    // No line to draw yet: say why.
     if (lines.length === 0) {
       ctx.textAlign = "center";
       ctx.fillStyle = rgba(sonar.muted);
@@ -166,6 +177,7 @@ export class WaterView {
     const { ctx } = this.surface;
     const value = (s: ProbeReading["samples"][number]) =>
       this.quantity === "temperature" ? s.temperature! : s.soundSpeed;
+    // Find the smallest and largest value on show, so the scale fits them.
     let low = Infinity;
     let high = -Infinity;
     for (const r of lines) {
@@ -250,6 +262,7 @@ export class WaterView {
       const kind = r.kind === "temperature" ? "Temperature" : "Sound-Speed";
       return { r, source, text: `${r.label} ${kind} Probe: ${source}` };
     });
+    // Place the key so that its longest line just fits.
     const left = right - 8 - sample - 8 - Math.max(...rows.map((row) => ctx.measureText(row.text).width));
     ctx.textAlign = "left";
     rows.forEach(({ r, source, text }, i) => {

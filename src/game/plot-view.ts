@@ -25,9 +25,12 @@ import { rgba, ui } from "../ui/theme.ts";
 import { bearingDiff, fitScore, legCount, ownAt, predictBearing, type Contact, type Solution } from "./contacts.ts";
 import type { Game } from "./game.ts";
 
+/** A bearing as three digits: 7 becomes "007°". */
 const pad3 = (deg: number) => `${String(Math.round(((deg % 360) + 360) % 360) % 360).padStart(3, "0")}°`;
 
+/** The Plot tab: the plot itself and the controls beside it. */
 export class PlotView {
+  /** The session it reads. Swapped when a new mission starts. */
   game: Game;
   /** The contact being worked on, by label. */
   selected: string | null = null;
@@ -35,7 +38,9 @@ export class PlotView {
   working: Solution | null = null;
   /** Called when the player stores or clears a solution (the log and charts redraw). */
   onSolution: () => void = () => {};
+  /** The canvas it draws on, with its present size and drawing tools. */
   private readonly surface: SizedCanvas;
+  /** The parts of the page this tab uses: controls, readouts and buttons. */
   private readonly el: {
     contact: HTMLSelectElement;
     bearing: HTMLInputElement;
@@ -52,6 +57,7 @@ export class PlotView {
     latest: HTMLButtonElement;
   };
 
+  /** Find those parts, and connect each control to what it does. */
   constructor(canvas: HTMLCanvasElement, game: Game, root: Document = document) {
     this.game = game;
     const byId = <T extends HTMLElement>(id: string) => {
@@ -80,6 +86,7 @@ export class PlotView {
       input.addEventListener("input", () => this.readControls());
     }
     this.el.latest.addEventListener("click", () => this.startFromLatest());
+    // "Use This Solution" stores a copy on the contact, so later changes here don't move it until you press again.
     this.el.use.addEventListener("click", () => {
       const c = this.contact();
       if (!c || !this.working) return;
@@ -96,6 +103,7 @@ export class PlotView {
     });
   }
 
+  /** The contact being worked on, or null. */
   contact(): Contact | null {
     return this.selected ? (this.game.contacts.byLabel(this.selected) ?? null) : null;
   }
@@ -130,6 +138,7 @@ export class PlotView {
     this.refresh();
   }
 
+  /** Copy the four controls into the working solution, then redraw. */
   private readControls(): void {
     if (!this.working) return;
     const n = (i: HTMLInputElement) => Number(i.value);
@@ -140,6 +149,7 @@ export class PlotView {
     this.refresh();
   }
 
+  /** Copy the working solution into the four controls. They are switched off when there is none. */
   private writeControls(): void {
     const w = this.working;
     for (const i of [this.el.bearing, this.el.range, this.el.course, this.el.speed]) i.disabled = !w;
@@ -153,6 +163,8 @@ export class PlotView {
   /** Rebuild the contact list, readouts and plot (call after the log changes). */
   refresh(): void {
     const contacts = this.game.contacts.contacts;
+    // Rebuild the pick list only when the contacts have changed, so an open list isn't closed under the player's
+    // hand.
     const options = ["", ...contacts.map((c) => c.label)];
     const current = [...this.el.contact.options].map((o) => o.value);
     if (current.join() !== options.join()) {
@@ -175,6 +187,7 @@ export class PlotView {
       const score = fitScore(c, w);
       this.el.fit.textContent = `${score.toFixed(1)}° average miss over ${c.bearings.length} bearings`;
     } else this.el.fit.textContent = c ? "no solution yet" : "pick a contact";
+    // Say plainly whether range can be solved yet.
     const legs = c ? legCount(c) : 0;
     this.el.legs.textContent = !c
       ? "-"
@@ -217,6 +230,7 @@ export class PlotView {
     const top = 16;
     const plotW = width - left - 10;
     const plotH = height - top - 22;
+    // Turn a bearing (relative to the newest) into a place across, and a time into a place down.
     const xOf = (d: number) => left + ((d + span) / (2 * span)) * plotW;
     const yOf = (t: number) => top + ((t1 - t) / (t1 - t0)) * plotH;
 
@@ -244,6 +258,7 @@ export class PlotView {
 
     // Recorded bearings.
     ctx.fillStyle = rgba(ui.teal, 0.9);
+    // With a long record, draw only some of the dots: more than 600 would sit on top of each other.
     const every = Math.max(1, Math.floor(recs.length / 600));
     for (let i = 0; i < recs.length; i += every) ctx.fillRect(xOf(rel[i]) - 1.5, yOf(recs[i].timeSeconds) - 1.5, 3, 3);
 
@@ -252,6 +267,7 @@ export class PlotView {
       ctx.strokeStyle = rgba(ui.lime, 0.95);
       ctx.lineWidth = 1.5;
       ctx.beginPath();
+      // Lift the pen where the line runs off the side of the plot.
       let pen = false;
       for (let i = 0; i < recs.length; i += every) {
         const d = predicted[i];

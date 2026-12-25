@@ -244,6 +244,12 @@ export interface VesselSpec {
       };
 }
 
+/**
+ * Everything needed to build one map: seafloor, water, weather, animals and vessels. World (world.ts) turns
+ * it into a
+ * living sea. The three hand-built maps are at the end of this file; random maps are written by
+ * src/generator/.
+ */
 export interface Scenario {
   name: string;
   /** Changing the seed reshuffles the small random bumps but keeps the big features. */

@@ -69,6 +69,7 @@ function parse(html: string): Node[] {
   return root;
 }
 
+/** Does this part of the page carry the style name `c`? (A part can carry several, separated by spaces.) */
 const hasClass = (n: Node, c: string) => "tag" in n && (n.attrs.class ?? "").split(/\s+/).includes(c);
 
 /** The words inside a part of the Manual, on one line (footnotes and buttons written as text). */

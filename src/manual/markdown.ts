@@ -87,6 +87,7 @@ interface CrossRefs {
   /** Element id of each Real Science topic, by its title in lower case. */
   science: Map<string, string>;
 }
+/** The cross-references of the Manual being turned into HTML right now, or null when none is. */
 let refs: CrossRefs | null = null;
 
 /** Element id of the "Not Sourced Yet" topic that every "[?]" mark jumps to. */

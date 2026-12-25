@@ -86,6 +86,7 @@ import {
   type SonarSweep,
 } from "./sonar-array.ts";
 
+/** Fixed facts about the towed array and its winch. */
 export const TOWED_ARRAY = {
   /** Cable between the sub and the first hydrophone, and the hydrophone section itself, metres. */
   cableMetres: 500,
@@ -162,21 +163,38 @@ interface TrackPoint {
 /** Spacing of the kept track points, metres. */
 const TRACK_STEP = 4;
 
+/**
+ * The towed array: the winch, the shape the array takes in the water, and what it hears. It keeps a record of
+ * the sub's path, because the array follows that path.
+ */
 export class TowedArray implements SonarArray {
+  /** The hidden world it listens to. */
   private readonly world: World;
+  /** Your own sub, which tows it. */
   private readonly own: Vessel;
+  /** Where random numbers come from. Tests use a fixed sequence. */
   private readonly random: () => number;
+  /** Length of cable between the sub and the hydrophones, metres. */
   readonly cableMetres: number;
+  /** Length of the hydrophone section, metres. */
   readonly arrayMetres: number;
+  /** What the winch has done with it so far. */
   state: ArrayState = "stowed";
   /** How much cable and array is in the water, metres. */
   paidOutMetres = 0;
   /** Oldest first. Positions are through the water, so the current (which carries everything along) drops out. */
   private readonly track: TrackPoint[] = [];
+  /** The sub's own place on the track: the newest point. */
   private head: TrackPoint;
+  /** The array's shape at the last moment it was asked for, so it is worked out once per moment. */
   private shapeCache: { at: number; shape: ArrayShape } | null = null;
+  /** Sea noise across the band, by whole metres of depth, so each depth is only worked out once. */
   private readonly ambientByDepth = new Map<number, number>();
 
+  /**
+   * Fit the array to a sub. It starts wound in. A straight track is laid out behind the sub so there is
+   * something for the array to follow if it is streamed at once.
+   */
   constructor(world: World, own: Vessel, random: () => number = Math.random) {
     this.world = world;
     this.own = own;
@@ -227,16 +245,19 @@ export class TowedArray implements SonarArray {
   /** Move on by `dt` seconds: follow the sub's track and run the winch. */
   update(dt: number): void {
     const { own, head } = this;
+    // Move the head of the track with the sub. (Through the water: the current carries sub and array alike.)
     const h = degToRad(own.headingDeg);
     const moved = own.speedMps * dt;
     head.along += moved;
     head.x += Math.sin(h) * moved;
     head.y += Math.cos(h) * moved;
     head.depth = own.depth;
+    // Drop a point every few metres, and forget those already behind the end of the array.
     if (head.along - this.track[this.track.length - 1].along >= TRACK_STEP) {
       this.track.push({ ...head });
       while (this.track.length > 2 && this.track[1].along < head.along - this.fullLength) this.track.shift();
     }
+    // The winch: paying out only within its safe speeds, winding in at any speed.
     if (this.state === "streaming" && this.canStream) {
       this.paidOutMetres = Math.min(this.fullLength, this.paidOutMetres + TOWED_ARRAY.winchMps * dt);
       if (this.paidOutMetres >= this.fullLength) this.state = "out";
@@ -248,6 +269,7 @@ export class TowedArray implements SonarArray {
 
   /** The point `back` metres behind the sub along its track, relative to the sub (metres east, north) and its depth. */
   private behind(back: number): { x: number; y: number; depth: number } {
+    // Halving search: look at the middle of the list, keep the half that holds the distance, repeat.
     const along = this.head.along - back;
     let lo = 0;
     let hi = this.track.length - 1;
@@ -336,6 +358,8 @@ export class TowedArray implements SonarArray {
     const pitches = [0.8, 0.9, 1, 1.1, 1.2]; // a little either side, so one pitch's fluke doesn't show
     let power = 0;
     for (const p of pitches) {
+      // k says how many radians a wave turns through per metre. Each hydrophone out of place is out of step by its
+      // distance times k. Adding up arrows pointing every which way gives a short arrow: that is the loss.
       const k = (2 * Math.PI * hz * p) / TOWED_ARRAY.soundSpeed;
       let re = 0;
       let im = 0;
@@ -354,6 +378,10 @@ export class TowedArray implements SonarArray {
     return this.bendLossDb(this.shape.headingDeg + 90) > TOWED_ARRAY.bentDb;
   }
 
+  /**
+   * How much it favours one direction, dB: the hull array's figure plus 10 log10 of how many times longer
+   * this line is.
+   */
   get arrayGainDb(): number {
     return ACOUSTICS.arrayGainDb + 10 * Math.log10(this.arrayMetres / HULL_EQUIVALENT_METRES);
   }
@@ -363,6 +391,10 @@ export class TowedArray implements SonarArray {
     return 20 * Math.log10(this.cableMetres + this.arrayMetres / 2);
   }
 
+  /**
+   * The noise it hears through: the sea at its own depth, rain above it, your sub's noise from a cable's
+   * length away, and water rushing past.
+   */
   noiseBudget(): NoiseBudget {
     const ship = this.own.noiseSignature(this.world.water).broadbandDb - this.ownNoiseLossDb;
     const ambient = this.ambientDb();
@@ -370,6 +402,7 @@ export class TowedArray implements SonarArray {
     return budgetOf(ambient, rain, addDecibels(ship, flowNoiseBandDb(this.own.speedKnots)));
   }
 
+  /** Sea noise across the band at the array's depth. */
   private ambientDb(): number {
     const key = Math.round(this.shape.depth);
     let level = this.ambientByDepth.get(key);
@@ -377,21 +410,31 @@ export class TowedArray implements SonarArray {
     return level;
   }
 
+  /** Your own noise in one 1 Hz slice at a pitch: machinery from ahead, plus the flow of water. */
   ownNoisePerHzDb(hz: number): number {
     const band = 10 * Math.log10(ACOUSTICS.bandHighHz - ACOUSTICS.bandLowHz);
     const ship = this.own.noiseSignature(this.world.water).broadbandDb - this.ownNoiseLossDb - band;
     return addDecibels(ship, flowNoisePerHzDb(this.own.speedKnots, hz));
   }
 
+  /** Loss from being bent. While drooping or not fully out it is the largest loss allowed. */
   directionLossDb(trueBearingDeg: number, hz?: number): number {
     // Drooping, it hears next to nothing.
     return this.listening ? this.bendLossDb(trueBearingDeg, hz) : TOWED_ARRAY.maxBendLossDb;
   }
 
+  /**
+   * A straight line can't tell left from right, so a sound seems to come from its real bearing and from the
+   * mirror image on the other side of the line.
+   */
   bearingsHeard(trueBearingDeg: number): number[] {
     return [trueBearingDeg, normalizeHeading(2 * this.shape.headingDeg - trueBearingDeg)];
   }
 
+  /**
+   * How far a source stands above the noise on the beam pointed at it, dB. The same sonar equation as the
+   * hull array, with this array's own numbers.
+   */
   signalExcessDb(source: SoundSource): number {
     const path = this.world.soundPath(this.listener, source);
     return (
@@ -433,6 +476,7 @@ export class TowedArray implements SonarArray {
         ACOUSTICS.processingGainDb -
         this.directionLossDb(toOwn),
     );
+    // Go round the compass. Each direction gets flickering background, plus every streak near enough to reach it.
     for (let bin = 0; bin < BEARING_BINS; bin++) {
       const bearing = bin + 0.5;
       const parts = [gaussian(this.random) * 1.5];

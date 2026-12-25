@@ -44,6 +44,7 @@ import { SEABED_MATERIALS, bottomLossDb, surfaceLossDb } from "./boundaries.ts";
 
 /** The pitches at which surface-bounce losses are tracked (Hz). Others are interpolated. */
 export const TRACKED_FREQUENCIES_HZ = [100, 300, 1_000, 3_500, 25_000] as const;
+/** How many pitches are tracked. Kept short because it appears in the busiest loop. */
 const NF = TRACKED_FREQUENCIES_HZ.length;
 
 /** A vertical slice of ocean between two points, as the tracer needs it. */
@@ -87,6 +88,10 @@ export interface RayCrossing {
   maxDepth: number;
 }
 
+/**
+ * How to trace a fan: how many paths, how steep, how finely, and what to do as each one crosses a distance of
+ * interest.
+ */
 export interface TraceOptions {
   /** Steepest starting angle either side of horizontal (degrees). */
   maxAngleDeg: number;
@@ -114,6 +119,10 @@ const BOTTOM_LOSS_TABLE: Float32Array[] = SEABED_MATERIALS.map((m) => {
   return t;
 });
 
+/**
+ * Read the table above: loss for one bounce off a material at a grazing angle. The angle is rounded to a
+ * whole degree.
+ */
 function bottomLossLookup(type: number, grazingRad: number): number {
   const i = Math.min(180, Math.max(0, Math.round((grazingRad * 180) / Math.PI) * 2));
   return BOTTOM_LOSS_TABLE[type][i];
@@ -124,19 +133,26 @@ function bottomLossLookup(type: number, grazingRad: number): number {
  * blended linearly between the ranges where they were sampled.
  */
 class SpeedField {
+  /** The slice of ocean being traced. */
   private readonly env: SliceEnvironment;
+  /** The last whole metre of depth in the sound-speed tables. */
   private readonly maxIndex: number;
   // Results of the last lookup (avoids creating objects in the inner loop).
   c = 1500;
+  /** How fast the sound speed changes with depth (m/s per metre). This is what bends sound up or down. */
   cz = 0;
+  /** How fast it changes along the slice (m/s per metre). Usually tiny. */
   cr = 0;
+  /** How fast the depth slope itself changes. This spreads or gathers neighbouring paths, so it sets loudness. */
   czz = 0;
 
+  /** Get ready to answer questions about one slice. */
   constructor(env: SliceEnvironment) {
     this.env = env;
     this.maxIndex = env.profiles[0].speeds.length - 1;
   }
 
+  /** Sound speed at a depth in one table, blended between whole metres. */
   private tableAt(t: Float32Array, z: number): number {
     const d = Math.min(Math.max(z, 0), this.maxIndex - 1e-6);
     const i = Math.floor(d);
@@ -146,10 +162,12 @@ class SpeedField {
   /** Look up c, dc/dz, dc/dr and d2c/dz2 at (r, z). */
   at(r: number, z: number): void {
     const profiles = this.env.profiles;
+    // Find which two profiles this distance lies between.
     let k = 0;
     if (profiles.length > 2) while (k < profiles.length - 2 && profiles[k + 1].range < r) k++;
     if (profiles.length === 1 || profiles[k].speeds === profiles[k + 1].speeds) {
       // Same water all along this stretch: one table, no blending.
+      // The slopes come from comparing the speed 5 m above and 5 m below.
       const t = profiles[k].speeds;
       const h = 5;
       const up = this.tableAt(t, z - h);
@@ -178,13 +196,19 @@ class SpeedField {
 
 /** Seafloor depth, slope and material along the slice, blended between samples. */
 class BottomProfile {
+  /** The slice of ocean being traced. */
   private readonly env: SliceEnvironment;
+  /** Seafloor depth at the last distance asked about, metres. */
   depth = 0;
+  /** Its slope there: metres deeper for each metre along the slice. */
   slope = 0;
+  /** What it is made of: an index into SEABED_MATERIALS (mud, sand, rock). */
   type = 0;
+  /** Get ready to answer questions about one slice. */
   constructor(env: SliceEnvironment) {
     this.env = env;
   }
+  /** Look up the seafloor `r` metres along the slice. The answers are left in depth, slope and type. */
   at(r: number): void {
     const env = this.env;
     const n = env.bottomDepths.length;
@@ -234,12 +258,15 @@ export function traceFan(env: SliceEnvironment, sourceDepth: number, options: Tr
   const c0 = field.c;
 
   for (let ray = 0; ray < count; ray++) {
+    // Starting angles are spread evenly from steepest up to steepest down.
     const theta0 = count === 1 ? 0 : -maxAngle + (2 * maxAngle * ray) / (count - 1);
     // Steep paths take longer steps (about the same distance across per step):
     // they bend little, and this keeps the cost of a fan down.
     const ds = options.stepMetres / Math.max(0.25, Math.cos(theta0));
     let r = 0;
     let z = sourceDepth;
+    // The path's state. Direction (xi, zeta) and spreading (q, p) are explained at the top of the file;
+    // s is distance travelled so far and t is time taken so far.
     let xi = Math.cos(theta0) / c0;
     let zeta = Math.sin(theta0) / c0;
     let q = 0;
@@ -259,6 +286,8 @@ export function traceFan(env: SliceEnvironment, sourceDepth: number, options: Tr
 
     for (let guard = 0; guard < 200_000 && r < maxRange; guard++) {
       // ---- one step along the path (midpoint method) ----
+      // A "midpoint" step: look half a step ahead, then use the conditions found there for the whole step.
+      // That follows a curve much better than using only the conditions at the start.
       field.at(r, z);
       const c1 = field.c;
       const c1sq = c1 * c1;
@@ -293,6 +322,7 @@ export function traceFan(env: SliceEnvironment, sourceDepth: number, options: Tr
 
       // ---- bounce off the surface ----
       if (z < 0) {
+        // Fold the part above the surface back into the water, and turn the path downward.
         z = -z;
         zeta = -zeta;
         const sinGrazing = Math.min(1, Math.abs(c2 * zeta));
@@ -303,6 +333,8 @@ export function traceFan(env: SliceEnvironment, sourceDepth: number, options: Tr
       // ---- bounce off the seafloor (tilted by its local slope) ----
       bottom.at(r);
       if (z > bottom.depth) {
+        // The seafloor's "normal": the direction straight out of the bottom, tilted by its slope. A bounce reverses
+        // the part of the path's direction that points into the bottom and keeps the rest, like a ball off a ramp.
         const norm = Math.hypot(bottom.slope, 1);
         const nr = -bottom.slope / norm;
         const nz = 1 / norm;
@@ -326,6 +358,7 @@ export function traceFan(env: SliceEnvironment, sourceDepth: number, options: Tr
       // ---- report crossings of the record ranges ----
       while (next < ranges.length && r >= ranges[next]) {
         const R = ranges[next];
+        // The step jumped over the range we want, so take the point part-way along it. f says how far (0 to 1).
         const f = (R - prevR) / Math.max(1e-9, r - prevR);
         const zx = prevZ + (z - prevZ) * f;
         field.at(R, zx);
@@ -350,10 +383,12 @@ export function traceFan(env: SliceEnvironment, sourceDepth: number, options: Tr
         next++;
       }
 
+      // For drawings, every fourth step is plenty.
       if (path && (++stepsSincePoint >= 4 || z === 0)) {
         path.push({ r, z });
         stepsSincePoint = 0;
       }
+      // Too faint to matter at 1 kHz: stop following this path.
       if (bottomLoss + surface[2] > maxLoss) break;
     }
     if (path) {
@@ -371,6 +406,8 @@ export function copyCrossing(c: RayCrossing): RayCrossing {
 /** Interpolate a tracked surface loss at any pitch (log-frequency blend). */
 export function surfaceLossAt(lossesDb: ArrayLike<number>, frequencyHz: number): number {
   const lf = Math.log(frequencyHz);
+  // Below the lowest tracked pitch the loss falls with the square of the pitch, as the wave-scattering rule
+  // does.
   if (frequencyHz <= TRACKED_FREQUENCIES_HZ[0]) return lossesDb[0] * (frequencyHz / TRACKED_FREQUENCIES_HZ[0]) ** 2;
   for (let k = 0; k < NF - 1; k++) {
     const a = TRACKED_FREQUENCIES_HZ[k];
@@ -409,6 +446,7 @@ export function beamEnergy(
   const width = Math.max(Math.abs(crossing.q) * launchSpacing, Math.sqrt(wavelength * crossing.pathLength));
   const sigma = width / Math.sqrt(2 * Math.PI);
   const across = (depth - crossing.depth) * Math.cos(crossing.angle);
+  // More than four bell-widths away the beam delivers nothing worth adding.
   if (Math.abs(across) > 4 * sigma) return 0;
   const bell = Math.exp(-(across * across) / (2 * sigma * sigma)) / (sigma * Math.sqrt(2 * Math.PI));
   const lossDb =

@@ -40,8 +40,10 @@ export const FATHOMETER = { levelDb: 190, frequencyHz: 12_000, intervalSeconds: 
 
 /** Rings and directions sampled across the footprint (plus the point straight down). */
 const RINGS = 8;
+/** Directions sampled around each ring. */
 const DIRECTIONS = 24;
 
+/** One measurement of the water under you. */
 export interface Sounding {
   timeSeconds: number;
   /** Distance from the keel to the nearest echo in the beam, metres: what the sounder shows. */
@@ -62,12 +64,16 @@ interface Echo {
   from: Sounding["echoFrom"];
 }
 
+/** The echo sounder. Each call to sound() sends one small ping down. */
 export class Fathometer {
+  /** The hidden world, for the real seafloor and wrecks. */
   private readonly world: World;
+  /** Your own sub. */
   private readonly own: Vessel;
   /** Recent soundings, oldest first (about 10 minutes at one per 2 s). */
   readonly history: Sounding[] = [];
 
+  /** Fit an echo sounder to a vessel in the world. */
   constructor(world: World, ownVesselId: string) {
     this.world = world;
     this.own = world.getVessel(ownVesselId);
@@ -92,6 +98,7 @@ export class Fathometer {
       echoFrom: best.echo.from,
     };
     this.history.push(sounding);
+    // Keep the newest 300.
     if (this.history.length > 300) this.history.shift();
     return sounding;
   }
@@ -119,6 +126,7 @@ export function nearestEcho(
   keelDepth: number,
 ): { range: number; echo: Echo; footprintRadius: number } {
   const tanHalf = Math.tan(((FATHOMETER.beamWidthDeg / 2) * Math.PI) / 180);
+  // Start with the point straight down. Anything nearer inside the cone will replace it.
   const below = depthHere(world, x, y);
   let best: Echo = { dx: 0, dy: 0, depth: below.depth, from: below.from };
   let bestRange = Math.max(0, below.depth - keelDepth);
@@ -127,6 +135,7 @@ export function nearestEcho(
   for (let ring = 1; ring <= RINGS; ring++) {
     const r = (footprintRadius * ring) / RINGS;
     for (let k = 0; k < DIRECTIONS; k++) {
+      // Every other ring is turned by half a step, so the points don't line up in spokes with gaps between.
       const a = (2 * Math.PI * (k + (ring % 2) * 0.5)) / DIRECTIONS;
       const dx = r * Math.sin(a);
       const dy = r * Math.cos(a);

@@ -91,6 +91,7 @@ export function describeSeaLife(kind: SeaLifeClass): DatabaseRow[] {
 
 /** The database rows for one class, in the order shown. */
 export function describeClass(cls: VesselClass): DatabaseRow[] {
+  // The blade rate is how often a propeller blade sweeps past: the shaft rate times the number of blades.
   const shaft = shaftRateRangeHz(cls);
   const blade = { min: shaft.min * cls.propellerBlades, max: shaft.max * cls.propellerBlades };
   const rows: DatabaseRow[] = [
@@ -112,6 +113,7 @@ export function describeClass(cls: VesselClass): DatabaseRow[] {
     },
     { label: "DEMON Blade Rate", value: rangeText(blade, 1, "Hz") },
   ];
+  // A diesel bolted straight to the shaft fires once per cylinder per turn, which makes its own line.
   if (cls.directDriveCylinders) {
     const n = cls.directDriveCylinders;
     rows.push({
@@ -119,6 +121,7 @@ export function describeClass(cls: VesselClass): DatabaseRow[] {
       value: `${rangeText({ min: shaft.min * n, max: shaft.max * n }, 1, "Hz")} (diesel bolted to the shaft: ${n} x shaft rate)`,
     });
   }
+  // One row for each machine that hums.
   for (const t of cls.machineryTonals) {
     rows.push({
       label: "LOFAR Line",
@@ -177,7 +180,9 @@ export function databaseHtml(page: DatabasePage, lookup: SourceLookup): string {
 
 /** The database window: open, close, and switch between its two pages. */
 export class DatabaseView {
+  /** The window itself. */
   private readonly overlay: HTMLElement;
+  /** What had the keyboard's attention before the window opened, so it can be given back. */
   private returnFocus: HTMLElement | null = null;
 
   /**
@@ -192,6 +197,7 @@ export class DatabaseView {
     };
     this.overlay = byId("database");
     const body = byId("database-body");
+    // Fill the window with one of its two pages and show which button is picked.
     const lookup = sourceFromManual(root);
     const show = (page: DatabasePage) => {
       body.innerHTML = databaseHtml(page, lookup);
@@ -203,6 +209,7 @@ export class DatabaseView {
     byId("database-ships").addEventListener("click", () => show("ships"));
     byId("database-sea-life").addEventListener("click", () => show("sea-life"));
     show("ships");
+    // A click on a source number closes this window and opens the Manual at that source.
     body.addEventListener("click", (e) => {
       const b = (e.target as HTMLElement).closest<HTMLElement>("[data-source]");
       if (!b) return;
@@ -211,26 +218,31 @@ export class DatabaseView {
     });
     byId("database-button").addEventListener("click", () => this.open());
     byId("database-close").addEventListener("click", () => this.close());
+    // A click on the dark area outside the window closes it.
     this.overlay.addEventListener("click", (e) => {
       if (e.target === this.overlay) this.close();
     });
   }
 
+  /** True while the window is showing. */
   isOpen(): boolean {
     return !this.overlay.hidden;
   }
 
+  /** Show the window (the game pauses while it is open). */
   open(): void {
     this.returnFocus = document.activeElement as HTMLElement | null;
     this.overlay.hidden = false;
     (this.overlay.querySelector("#database-close") as HTMLElement | null)?.focus();
   }
 
+  /** Hide the window and return to where the player was. */
   close(): void {
     this.overlay.hidden = true;
     this.returnFocus?.focus();
   }
 
+  /** Open it if closed, close it if open. */
   toggle(): void {
     if (this.isOpen()) this.close();
     else this.open();

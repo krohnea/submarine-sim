@@ -60,6 +60,7 @@ export interface BenchContext {
   requestPing: (band: PingBand) => void;
 }
 
+/** One button on the Changes tab. */
 export interface BenchCommand {
   id: string;
   /** Whose command it is (which group of buttons it sits in). */
@@ -75,18 +76,23 @@ export interface BenchCommand {
   run: (ctx: BenchContext, value: number) => string;
 }
 
+/** True for a vessel that can dive. */
 const isSub = (v: Vessel) => v.performance.maxDiveRateMps > 0;
+/** A bearing as three digits, such as 007. */
 const pad3 = (deg: number) => String(Math.round(normalizeHeading(deg)) % 360).padStart(3, "0");
 
+/** Order a speed (held to what the vessel can do) and say so for the log. */
 function setSpeed(v: Vessel, knots: number): string {
   v.orders.speedKnots = clamp(knots, 0, v.performance.maxSpeedKnots);
   return `${v.name}: speed ${v.orders.speedKnots.toFixed(0)} kn ordered`;
 }
+/** Order a course, with the autopilot steering, and say so for the log. */
 function setCourse(v: Vessel, deg: number): string {
   v.orders.headingDeg = normalizeHeading(deg);
   v.orders.rudderDeg = null;
   return `${v.name}: course ${pad3(deg)} ordered`;
 }
+/** Order a depth, with the autopilot on the planes, and say so for the log. */
 function setDepth(v: Vessel, depth: number): string {
   v.orders.depth = Math.max(0, depth);
   v.orders.planesDeg = null;
@@ -107,6 +113,8 @@ export function drivePastPlacement(
   cpaMetres: number,
   leadMetres: number = DRIVE_PAST_LEAD_METRES,
 ): { x: number; y: number; secondsToClosest: number } {
+  // Speeds split into east (x) and north (y), then yours taken away from the contact's: the contact's
+  // movement as seen from your deck.
   const c = degToRad(contactCourseDeg);
   const o = degToRad(own.headingDeg);
   let rx = Math.sin(c) * contactSpeedMps - Math.sin(o) * own.speedMps;
@@ -148,6 +156,7 @@ export function findTerrainSpot(
   const startBearing = bearingTo(own, contact);
   const size = world.terrain.sizeMetres;
   const submerged = isSub(contact);
+  // Try directions either side of the present one, further round each time, at five distances in each.
   for (let step = 0; step <= 180; step += 2) {
     for (const sign of step === 0 ? [1] : [1, -1]) {
       for (const scale of [1, 1.25, 0.8, 1.5, 2]) {
@@ -155,6 +164,7 @@ export function findTerrainSpot(
         const x = own.x + Math.sin(bearing) * range * scale;
         const y = own.y + Math.cos(bearing) * range * scale;
         if (x < MAP_MARGIN || y < MAP_MARGIN || x > size - MAP_MARGIN || y > size - MAP_MARGIN) continue;
+        // Is there enough water for this vessel here? Then is the straight line blocked, or clear, as wanted?
         const floor = world.terrain.depthAt(x, y);
         const room = floor - contact.performance.keelOffsetMetres - KEEL_CLEARANCE;
         const depth = submerged ? Math.min(contact.depth, room) : contact.depth;
@@ -176,6 +186,7 @@ function moveContact(ctx: BenchContext, spot: { x: number; y: number; depth: num
   c.grounded = false;
 }
 
+/** The buttons that change the contact. */
 const contactCommands: BenchCommand[] = [
   {
     id: "contact-speed",
@@ -297,6 +308,7 @@ const contactCommands: BenchCommand[] = [
   },
 ];
 
+/** The buttons that change your own sub. */
 const ownCommands: BenchCommand[] = [
   {
     id: "own-speed",
@@ -372,6 +384,7 @@ const ownCommands: BenchCommand[] = [
   },
 ];
 
+/** Every button. */
 export const BENCH_COMMANDS: BenchCommand[] = [...contactCommands, ...ownCommands];
 
 /** Run a command by id (used by the guided listening tests). */

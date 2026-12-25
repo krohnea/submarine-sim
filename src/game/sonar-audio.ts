@@ -101,12 +101,22 @@ interface Voice {
   tones: Map<string, { osc: OscillatorNode; gain: GainNode; sounding: boolean }>;
 }
 
+/**
+ * The sound engine. It turns the audio picture into sound with the browser's own sound tools. Those are small
+ * parts called nodes (noise, filter, volume, left-right) that are wired together, one set for each contact.
+ */
 export class SonarAudio {
+  /** The browser's sound system, made the first time sound is switched on. */
   private ctx: AudioContext | null = null;
+  /** Overall volume. Every sound passes through it. */
   private master!: GainNode;
+  /** Two seconds of noise that every hiss is made from. */
   private noiseBuffer!: AudioBuffer;
+  /** Volume of the background hiss. */
   private backgroundGain!: GainNode;
+  /** The set of nodes for each contact, by its key. */
   private readonly voices = new Map<string, Voice>();
+  /** The volume the player chose, 0 to 1. */
   private volume = 0.7;
   /** True while sound is switched on by the player. */
   enabled = false;
@@ -201,6 +211,7 @@ export class SonarAudio {
 
   // ---- inside the engine ---------------------------------------------------------
 
+  /** Make the sound system, the noise and the background hiss. Done once. */
   private build(): void {
     const ctx = new AudioContext();
     this.ctx = ctx;
@@ -267,6 +278,7 @@ export class SonarAudio {
     voice.popsUntil = start + POP_STRETCH_SECONDS;
   }
 
+  /** Make the set of nodes for a new contact and wire them in a chain. It starts silent. */
   private addVoice({ key, texture }: ContactSound): Voice {
     const ctx = this.ctx!;
     const high = new BiquadFilterNode(ctx, { type: "highpass", frequency: SONAR_AUDIO.bottomHz });
@@ -278,6 +290,7 @@ export class SonarAudio {
     beatLfo.connect(beatDepth).connect(beat.gain);
     const level = new GainNode(ctx, { gain: 0 });
     const pan = new StereoPannerNode(ctx);
+    // Ships are hiss, so they get a looping noise source. Animals are made of notes or pops instead, added later.
     if (texture === undefined) {
       const noise = ctx.createBufferSource();
       noise.buffer = this.noiseBuffer;
@@ -292,6 +305,10 @@ export class SonarAudio {
     return voice;
   }
 
+  /**
+   * Set one contact's nodes to match what the sonar hears now: loudness, muffling, left-right place, blade
+   * beat and tones. Each value glides to its new setting so nothing clicks.
+   */
   private updateVoice(voice: Voice, c: ContactSound, scene: AudioScene, now: number): void {
     const ctx = this.ctx!;
     const audible = c.aboveNoiseDb > SONAR_AUDIO.silentBelowDb;
@@ -302,6 +319,7 @@ export class SonarAudio {
         : 0;
     const hiss = c.texture === "tones only" ? 0 : relative(c.aboveNoiseDb);
     voice.level.gain.setTargetAtTime(hiss, now, GLIDE_SECONDS);
+    // A crowd of shrimp or fish: keep its pops coming.
     if (typeof c.texture === "object" && audible) this.feedPops(voice, c.texture);
     voice.lowpass.frequency.setTargetAtTime(c.lowpassHz, now, GLIDE_SECONDS);
     voice.pan.pan.setTargetAtTime(c.pan, now, GLIDE_SECONDS);

@@ -33,9 +33,13 @@ export const BOTTOM_TYPES = [
   { id: 1, name: "sand", reflectionLossDb: 8 },
   { id: 2, name: "rock", reflectionLossDb: 3 },
 ] as const;
+/** The three materials, as the numbers stored in the grid (the "id" values in BOTTOM_TYPES). */
 export type BottomTypeId = 0 | 1 | 2;
+/** Soft mud: soaks up sound, so its echoes are weak. */
 export const BOTTOM_MUD: BottomTypeId = 0;
+/** Sand: a medium echo. */
 export const BOTTOM_SAND: BottomTypeId = 1;
+/** Bare rock: a strong echo. */
 export const BOTTOM_ROCK: BottomTypeId = 2;
 
 /** Result of checking a straight line through the water against the seafloor. */
@@ -48,8 +52,15 @@ export interface TerrainLineCheck {
   minimumClearance: number;
 }
 
+/**
+ * A finished seafloor. Making one works out every depth once; after that it only answers questions. The game
+ * makes
+ * two: the real one, and the player's chart, which leaves things out.
+ */
 export class Terrain {
+  /** The map is a square this many metres on each side. */
   readonly sizeMetres: number;
+  /** Distance between neighbouring grid points, metres. */
   readonly cellMetres: number;
   /** Number of grid points along each side (cells + 1). */
   readonly gridPoints: number;
@@ -59,6 +70,10 @@ export class Terrain {
   readonly bottomTypes: Uint8Array;
   /** The survey soundings this chart was drawn from (empty for the real seafloor and hand-built charts). */
   readonly soundings: readonly ChartSounding[];
+  /**
+   * The shallowest and deepest points anywhere on the map, metres. Displays use them to choose their colours
+   * and scales.
+   */
   readonly minDepth: number;
   readonly maxDepth: number;
   /**
@@ -89,6 +104,7 @@ export class Terrain {
     const surveyed =
       survey && surveySoundings(survey, this.sizeMetres, (x, y) => generateDepth(scenario, noise, x, y, false));
     this.soundings = surveyed ? surveyed.soundings : [];
+    // Walk over every grid point, row by row from the south edge, and store its depth.
     let min = Infinity;
     let max = -Infinity;
     for (let row = 0; row < n; row++) {
@@ -128,6 +144,7 @@ export class Terrain {
    */
   depthAt(x: number, y: number): number {
     const n = this.gridPoints;
+    // Work out which grid square the point is in (col, row) and how far across it, 0 to 1 (fx, fy).
     const gx = clamp(x / this.cellMetres, 0, n - 1.000001);
     const gy = clamp(y / this.cellMetres, 0, n - 1.000001);
     const col = Math.floor(gx);
@@ -135,6 +152,7 @@ export class Terrain {
     const fx = gx - col;
     const fy = gy - row;
     const i = row * n + col;
+    // Blend along the square's south and north sides, then between those two answers.
     const south = lerp(this.depths[i], this.depths[i + 1], fx);
     const north = lerp(this.depths[i + n], this.depths[i + n + 1], fx);
     return lerp(south, north, fy) + this.tideMetres;
@@ -143,6 +161,7 @@ export class Terrain {
   /** Bottom material at the grid point nearest (x, y). */
   bottomTypeAt(x: number, y: number): BottomTypeId {
     const n = this.gridPoints;
+    // Materials can't be blended like depths, so the nearest grid point decides.
     const col = clamp(Math.round(x / this.cellMetres), 0, n - 1);
     const row = clamp(Math.round(y / this.cellMetres), 0, n - 1);
     return this.bottomTypes[row * n + col] as BottomTypeId;
@@ -151,6 +170,7 @@ export class Terrain {
   /** Steepness of the seafloor at (x, y), as metres of depth change per metre across. */
   slopeAt(x: number, y: number): number {
     const d = this.cellMetres;
+    // Compare the depth one grid step either side, east to west and then north to south.
     const dx = (this.depthAt(x + d, y) - this.depthAt(x - d, y)) / (2 * d);
     const dy = (this.depthAt(x, y + d) - this.depthAt(x, y - d)) / (2 * d);
     return Math.hypot(dx, dy);
@@ -168,10 +188,12 @@ export class Terrain {
     let minimumClearance = Infinity;
     let firstHit: Position | null = null;
     for (let s = 0; s <= steps; s++) {
+      // How far along the line this step is: 0 at the start, 1 at the end.
       const t = s / steps;
       const x = lerp(from.x, to.x, t);
       const y = lerp(from.y, to.y, t);
       const depth = lerp(from.depth, to.depth, t);
+      // Water left between the line and the seafloor here. Below zero, the line is inside the ground.
       const clearance = this.depthAt(x, y) - depth;
       if (clearance < minimumClearance) minimumClearance = clearance;
       if (clearance < 0 && !firstHit) firstHit = { x, y, depth };
@@ -222,6 +244,10 @@ function generateDepth(scenario: Scenario, noise: ValueNoise, x: number, y: numb
 /** Smooth bell-shaped bump: 1 at distance 0, fading to ~0 at about 1.7 x halfWidth. */
 const bell = (distance: number, halfWidth: number) => Math.exp(-((distance / halfWidth) ** 2));
 
+/**
+ * Raise a long underwater mountain chain. The seafloor is only ever lifted toward the crest, never pushed
+ * down.
+ */
 function applyRidge(depth: number, ridge: RidgeSpec, x: number, y: number): number {
   // Distance from (x, y) to the ridge's centre line, and how far along the line we are.
   const dx = ridge.end.x - ridge.start.x;
@@ -242,12 +268,16 @@ function applyRidge(depth: number, ridge: RidgeSpec, x: number, y: number): numb
   return Math.min(depth, lerp(depth, crest, bell(across, ridge.halfWidth)));
 }
 
+/** Raise a single round underwater mountain, highest in the middle. */
 function applySeamount(depth: number, mount: SeamountSpec, x: number, y: number): number {
+  // Blend from the surrounding depth at the edge to the summit depth in the middle.
   const distance = Math.hypot(x - mount.x, y - mount.y);
   return Math.min(depth, lerp(depth, mount.summitDepth, bell(distance, mount.radius / 1.5)));
 }
 
+/** Cut a winding valley running west to east. The sine wave makes it snake from side to side. */
 function applyCanyon(depth: number, canyon: CanyonSpec, scenario: Scenario, x: number, y: number): number {
+  // How far across the map this point is (0 = west edge, 1 = east edge), and where the canyon runs there.
   const t = x / scenario.sizeMetres;
   const centreY = lerp(canyon.westY, canyon.eastY, t) + Math.sin(t * Math.PI * 3) * canyon.meander;
   return depth + canyon.extraDepth * bell(Math.abs(y - centreY), canyon.halfWidth);
@@ -256,9 +286,11 @@ function applyCanyon(depth: number, canyon: CanyonSpec, scenario: Scenario, x: n
 /** Depth of the general seafloor from a profile: straight lines between its points, level beyond its ends. */
 function profileDepth(profile: DepthProfileSpec, sizeMetres: number, x: number, y: number): number {
   const a = degToRad(profile.towardDeg);
+  // How far this point lies from the middle of the map, measured along the profile's direction.
   const metres = (x - sizeMetres / 2) * Math.sin(a) + (y - sizeMetres / 2) * Math.cos(a);
   const points = profile.points;
   if (metres <= points[0].metres) return points[0].depth;
+  // Find the two profile points it lies between, and blend their depths.
   for (let i = 1; i < points.length; i++) {
     const [from, to] = [points[i - 1], points[i]];
     if (metres <= to.metres) return lerp(from.depth, to.depth, (metres - from.metres) / (to.metres - from.metres));
@@ -266,6 +298,7 @@ function profileDepth(profile: DepthProfileSpec, sizeMetres: number, x: number, 
   return points[points.length - 1].depth;
 }
 
+/** Cut a submarine canyon that starts gently at its head and fades out past its mouth. */
 function applyValley(depth: number, valley: ValleySpec, x: number, y: number): number {
   const dx = valley.mouth.x - valley.head.x;
   const dy = valley.mouth.y - valley.head.y;

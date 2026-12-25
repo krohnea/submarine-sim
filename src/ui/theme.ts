@@ -69,6 +69,7 @@ import {
 } from "./palettes.ts";
 
 export type { ConsoleColors, PaletteName, Polarity, Rgb, UiColors };
+/** Dark or light: the same thing as a palette's mode. */
 export type ThemeName = ModeName;
 
 /** The Standard palette's chart colours in each mode. */
@@ -77,9 +78,13 @@ export const THEMES: Record<ThemeName, UiColors> = {
   light: PALETTES.standard.light.chart,
 };
 
+/** The mode showing now. */
 let current: ThemeName = "dark";
+/** The palette showing now. */
 let currentPalette: PaletteName = "standard";
+/** Which way round the sonar screens are shaded now. */
 let currentPolarityValue: Polarity = "bright";
+/** Everything that must redraw when the look changes. */
 const listeners: (() => void)[] = [];
 
 /**
@@ -160,6 +165,8 @@ export function setPolarity(polarity: Polarity): void {
 function apply(): void {
   const mode = current;
   const palette = currentPalette;
+  // Copy the new colours into the objects the drawing code already holds, so nothing has to be handed out
+  // again.
   Object.assign(ui, PALETTES[palette][mode].chart);
   Object.assign(con, PALETTES[palette].console);
   const sonarColours = currentPolarityValue === "dark" ? darkSignalsConsole(PALETTES[palette]) : con;
@@ -169,6 +176,7 @@ function apply(): void {
     document.documentElement.dataset.theme = mode;
     document.documentElement.dataset.palette = palette;
     document.documentElement.dataset.polarity = currentPolarityValue;
+    // The page's own colours. Standard needs nothing extra; the others put theirs in a small style block.
     let style = document.getElementById("palette-colours");
     if (palette === "standard") style?.remove();
     else {
@@ -187,6 +195,7 @@ function apply(): void {
         `.console { color-scheme: dark; ${block(PALETTES[palette].dark.css)} }`;
     }
   }
+  // Last, ask every view that keeps a drawn picture to draw it again.
   for (const fn of listeners) fn();
 }
 

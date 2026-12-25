@@ -61,10 +61,12 @@ export function surveySoundings(
   const soundings: ChartSounding[] = [];
   for (let line = -lines; line <= lines; line++) {
     for (let stop = -stops; stop <= stops; stop++) {
+      // Where the ship thinks it is: so far along its line, and so far across from the middle one.
       const across = line * survey.lineSpacingMetres;
       const along = stop * survey.soundingSpacingMetres;
       const x = middle + along * sin + across * cos;
       const y = middle + along * cos - across * sin;
+      // It is really a little off that place, and its depth reading is a little off too.
       const real = trueDepth(x + spread() * survey.positionErrorMetres, y + spread() * survey.positionErrorMetres);
       const depth = real * (1 + spread() * survey.depthErrorFraction);
       depths[(line + lines) * perLine + stop + stops] = depth;
@@ -73,11 +75,13 @@ export function surveySoundings(
   }
 
   const depthAt = (x: number, y: number): number => {
+    // Turn a map position into "which line, and which stop along it", with fractions in between.
     const [dx, dy] = [x - middle, y - middle];
     const u = (dx * cos - dy * sin) / survey.lineSpacingMetres + lines;
     const v = (dx * sin + dy * cos) / survey.soundingSpacingMetres + stops;
     const line = clamp(Math.floor(u), 1, 2 * lines - 2);
     const stop = clamp(Math.floor(v), 1, 2 * stops - 2);
+    // Take the 4 by 4 soundings around the point. Curve along each of the 4 lines, then across the 4 results.
     const rows: number[] = [];
     let [least, most] = [Infinity, -Infinity];
     for (let i = -1; i <= 2; i++) {

@@ -67,11 +67,15 @@ const WIND_NOISE_DB_PER_DECADE = 15;
 /** Wind-noise level at 1 kHz (dB re 1 µPa²/Hz) for a wind speed (m/s) and listening depth (m). */
 export function windNoiseAt1kHzDb(windMps: number, depthM: number): number {
   const t = WIND_NOISE_1KHZ;
+  // Read one column of the table at this wind speed.
   const at = (table: readonly number[]): number => {
     const u = Math.max(0.1, windMps);
+    // Lighter than the table's first row: follow the model's low-wind rule downward.
     if (u <= t.windMps[0]) return table[0] + 10 * Math.log10(u / t.windMps[0]);
     const last = t.windMps.length - 1;
+    // Stronger than its last row: hold the last value.
     if (u >= t.windMps[last]) return table[last];
+    // Otherwise find the two rows either side of the wind speed and blend between them.
     let i = 0;
     while (t.windMps[i + 1] < u) i++;
     const f = Math.log10(u / t.windMps[i]) / Math.log10(t.windMps[i + 1] / t.windMps[i]);
@@ -79,18 +83,28 @@ export function windNoiseAt1kHzDb(windMps: number, depthM: number): number {
   };
   const shallow = at(t.at100mDb);
   const deep = at(t.at1000mDb);
+  // How much of the near-surface extra noise is left at a depth (1 at the surface, fading with depth).
   const e = (d: number): number => Math.exp(-d / DEPTH_EFFECT_METRES);
   const d = Math.min(1000, Math.max(100, depthM));
   const w = (e(d) - e(1000)) / (e(100) - e(1000)); // 1 at 100 m, 0 at 1,000 m
   return deep + (shallow - deep) * w;
 }
 
+/**
+ * The state of the sea surface over the whole map for one mission: how rough it is, how windy, and the noise
+ * that makes. It doesn't change during a mission.
+ */
 export class SeaSurface {
+  /** Sea state on the standard scale, 0 (glassy) to 6 (very rough). */
   readonly seaState: number;
+  /** The scale's own word for it, such as "slight". */
   readonly description: string;
+  /** Significant wave height, metres: about the average height of the highest third of the waves. */
   readonly waveHeightM: number;
+  /** Wind speed, knots. */
   readonly windKnots: number;
 
+  /** Look up a sea state. It is rounded and held to 0 to 6, so a value outside the scale can't cause an error. */
   constructor(seaState: number) {
     const entry = SEA_STATES[Math.max(0, Math.min(6, Math.round(seaState)))];
     this.seaState = entry.state;

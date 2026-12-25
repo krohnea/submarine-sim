@@ -1,0 +1,98 @@
+==========================================================================
+START HERE: how to read the code of this game
+==========================================================================
+
+You are looking at the inside of Submarine Sonar Missions v__GAME_VERSION__. The whole
+game is this one file, and all of it is written to be read. You don't need to
+be a programmer. The notes explain, in plain language, what each part does and
+why. Reading or changing your copy can't break anything but that copy, so
+keep a spare and explore.
+
+WHAT IS IN THIS FILE, FROM TOP TO BOTTOM
+
+  1. This guide.
+  2. The built-in font: a very long run of random-looking letters. It is a
+     font file written as text, so there is nothing to read there. Its
+     license is just above it.
+  3. The style section (between <style> and </style>): colors, sizes and
+     where things sit on the screen. This language is called CSS.
+  4. The page layout: the buttons, tabs, briefings and the Manual. This
+     language is called HTML.
+  5. The code (after the last <script>): the ocean, the submarines, the sonar
+     and everything that moves. This language is called JavaScript.
+
+HOW TO TELL NOTES FROM CODE
+
+  Notes are for people. The browser skips them. They look like this:
+    in the code          // a note to the end of the line
+                         /* a note that can run over many lines */
+    in the style section /* a note */
+    in the page layout   a note starts with a less-than sign, an exclamation
+                         mark and two dashes, like the one you are reading
+
+HOW THE GAME WORKS, IN SIX STEPS
+
+  1. The game builds a hidden world: the seafloor, layers of warm and cold
+     water, tides, ships, and sometimes whales and rain. You are never shown
+     this world directly.
+  2. Many times a second it moves the world forward by a small slice of time.
+     Ships steer, change depth and make noise the way their settings say.
+  3. Your sensors ask the world questions. The sonar asks "how loud is that
+     ship from here?" The answer comes from tracing the paths sound takes as
+     it bends through the water and bounces off the bottom and the surface.
+  4. Each sensor adds what a real one would suffer from: background noise,
+     blind spots, and blur.
+  5. The displays draw only what the sensors report. That is why the screen
+     can mislead you. The game does not cheat. It just doesn't know more
+     than your sensors do.
+  6. Your orders (rudder, speed, depth, pings) go back into the world, and it
+     all goes around again.
+
+WHERE TO LOOK FIRST
+
+  Use your editor's search (usually Ctrl+F, or Command+F on a Mac) and type
+  the words in capitals and the file name exactly as shown:
+
+    How the sea is built ............ FILE: src/world/world.ts
+    How sound bends ................. FILE: src/world/rays.ts
+    How loud things are ............. FILE: src/sensors/acoustics.ts
+    How a ping works ................ FILE: src/sensors/active-sonar.ts
+    How a submarine moves ........... FILE: src/world/vessel.ts
+    What each mission contains ...... FILE: src/game/missions.ts
+    How random maps are made ........ FILE: src/generator/generate.ts
+    Where the game starts running ... FILE: src/game/main.ts
+
+A FEW WORDS YOU WILL MEET IN THE CODE
+
+  function     a named set of steps, such as "add these sound levels"
+  const, let   a named value. A const is never swapped for another one; a let
+               can be.
+  class        a plan for a thing that has both facts and actions. "Vessel"
+               is the plan; each ship is one thing made from it.
+  constructor  the steps that run once, when a thing is made from its class
+  this         "the thing these steps belong to", such as this ship
+  return       "the answer is..."
+  import       only seen in the original files: "use something from there"
+  Db, Hz, Mps  endings that give the unit: decibels (loudness), hertz (pitch
+               or beats per second), metres per second
+  Rad, Deg     angles, in radians or in degrees (a full circle is 360
+               degrees, or about 6.28 radians)
+  $1           added to the end of a name when two files used the same one
+
+ABOUT THE JOINED-UP CODE
+
+  The code was written as separate files in TypeScript, which is JavaScript
+  plus descriptions of what kind of data goes where. To make one file that a
+  browser can run, the files were translated and joined. A banner with FILE:
+  and the file's name marks where each one starts. The data descriptions are
+  kept as notes. They begin with "// export interface" or "// type", and
+  tell you what facts a thing holds.
+
+  A file comes after the files it depends on, so the building blocks are
+  near the top and main.ts, which starts everything, is last. The original
+  files, their history and the automatic tests are public:
+  github.com/krohnea/submarine-sim
+
+EVERY FILE IN THE CODE, IN THE ORDER IT APPEARS
+
+{FILE_LIST}

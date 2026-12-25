@@ -33,6 +33,7 @@ import { formatClock, updateReadouts, type PerformanceStats } from "./readouts.t
 import { SectionView } from "./section-view.ts";
 import { WaterView } from "./water-view.ts";
 
+/** Find a part of the page by its id, and stop with a clear message if it isn't there. */
 const byId = <T extends HTMLElement>(id: string) => {
   const el = document.getElementById(id);
   if (!el) throw new Error(`Page is missing element #${id}`);
@@ -45,6 +46,7 @@ const MAPS: Record<string, Scenario> = {
   circling: CIRCLING_SUB_SCENARIO,
   layer: LAYER_TRAINING_SCENARIO,
 };
+/** The Map menu. */
 const mapPicker = byId<HTMLSelectElement>("scenario");
 /** Where a random map's code is typed; only shown while "Random map" is chosen. */
 const codeInput = byId<HTMLInputElement>("map-code");
@@ -63,8 +65,11 @@ function chosenMap(): Scenario {
   return generateMap(code).scenario;
 }
 
+/** When building the world began, so that the time it takes can be shown. */
 const buildStart = performance.now();
+/** The hidden world on show. Restarting or picking a map replaces it. */
 let world = new World(chosenMap());
+/** How hard the computer is working (shown in the performance panel). */
 const stats: PerformanceStats = {
   simulationMsPerFrame: 0,
   drawingMsPerFrame: 0,
@@ -73,17 +78,25 @@ const stats: PerformanceStats = {
   worldBuildMs: performance.now() - buildStart,
 };
 
+/** The map from above. */
 const mapView = new MapView(byId<HTMLCanvasElement>("map"), world);
+/** The slice through the sea between the two subs. */
 const sectionView = new SectionView(byId<HTMLCanvasElement>("section"), world);
+/** The charts of temperature, salt and sound speed against depth. */
 const waterView = new WaterView(byId<HTMLCanvasElement>("water"), world);
 
 // ---- time controls -----------------------------------------------------------
 
+/** How many seconds of simulated time pass in each real second. */
 let timeScale = 10;
+/** Is time stopped? */
 let paused = false;
+/** The time-speed buttons. */
 const speedButtons = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-speed]"));
+/** The Pause button. */
 const pauseButton = byId<HTMLButtonElement>("pause");
 
+/** Light up the button that matches the present time speed. */
 function refreshTimeButtons(): void {
   for (const b of speedButtons)
     b.setAttribute("aria-pressed", String(!paused && Number(b.dataset.speed) === timeScale));
@@ -118,13 +131,16 @@ refreshTimeButtons();
 
 // ---- developer helm for the player's sub -------------------------------------
 
+/** The three sliders that steer your sub. */
 const helm = {
   heading: byId<HTMLInputElement>("helm-heading"),
   speed: byId<HTMLInputElement>("helm-speed"),
   depth: byId<HTMLInputElement>("helm-depth"),
 };
+/** Your own sub. Looked up each time, because a restart makes a new one. */
 const player = () => world.getVessel("player");
 
+/** Move the sliders to match the sub's present orders. */
 function syncHelmFromOrders(): void {
   const o = player().orders;
   helm.heading.value = String(Math.round(o.headingDeg) % 360);
@@ -132,11 +148,13 @@ function syncHelmFromOrders(): void {
   helm.depth.value = String(o.depth);
   showHelmValues();
 }
+/** Write each slider's value beside it. */
 function showHelmValues(): void {
   byId("helm-heading-value").textContent = `${helm.heading.value.padStart(3, "0")}°`;
   byId("helm-speed-value").textContent = `${helm.speed.value} kn`;
   byId("helm-depth-value").textContent = `${helm.depth.value} m`;
 }
+/** Send the sliders' values to the sub as orders. */
 function applyHelm(): void {
   const o = player().orders;
   o.headingDeg = Number(helm.heading.value);
@@ -157,6 +175,7 @@ mapView.onHover = (text) => {
   byId("hover").textContent = text || "Hover over the map for depth and bottom type. Click to steer your sub there.";
 };
 
+/** The box that switches the map's colours from depth to bottom material. */
 const bottomToggle = byId<HTMLInputElement>("show-bottom");
 bottomToggle.addEventListener("change", () => {
   mapView.showBottomType = bottomToggle.checked;
@@ -165,23 +184,31 @@ bottomToggle.addEventListener("change", () => {
 
 // ---- main loop ------------------------------------------------------------------
 
+/** When the last screen refresh happened, in milliseconds. */
 let lastFrame = performance.now();
+/** When the text panels were last updated. They change 4 times a second, slow enough to read. */
 let lastReadout = 0;
+/** Simulation steps and screen refreshes since the figures below were last worked out. */
 let tickCount = 0;
 let frameCount = 0;
+/** When the "per second" figures were last worked out. */
 let lastStatsReset = performance.now();
+/** Blend a new measurement into the running average (90% old, 10% new), so the numbers don't jump about. */
 const smooth = (old: number, sample: number) => old * 0.9 + sample * 0.1;
 
+/** One screen refresh: move the world on, draw it, and ask the browser to call this again next time. */
 function frame(now: number): void {
   // Cap the step so returning to a background tab doesn't jump hours ahead.
   const realDt = clamp((now - lastFrame) / 1000, 0, 0.25);
   lastFrame = now;
 
+  // Move the world on, and time how long that takes.
   const simStart = performance.now();
   if (!paused) tickCount += world.advance(realDt * timeScale);
   const drawStart = performance.now();
   stats.simulationMsPerFrame = smooth(stats.simulationMsPerFrame, drawStart - simStart);
 
+  // Draw it, and time that too.
   mapView.draw();
   sectionView.draw();
   stats.drawingMsPerFrame = smooth(stats.drawingMsPerFrame, performance.now() - drawStart);

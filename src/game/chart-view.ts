@@ -40,6 +40,11 @@ import { fitScore, legCount, ownAt, solutionPosition, type Contact } from "./con
 import type { Game } from "./game.ts";
 import { applyTool, drawPlotMarks, drawProbeMarks, emptyPlotState, type PlotState } from "./plot-marks.ts";
 
+/**
+ * How long bearing lines are drawn, metres. A bearing says "somewhere along here" but not how far, so the
+ * line runs
+ * right off the chart.
+ */
 const LINE_LENGTH_METRES = 40_000;
 
 /** What the player has put on the chart, shared by every chart view. */
@@ -62,15 +67,21 @@ export function solutionIsGood(c: Contact): boolean {
   return c.solution !== null && fitScore(c, c.solution) <= GOOD_FIT_DEG && legCount(c) >= 2;
 }
 
+/** One chart on the page. The game makes two of these, small and detailed. */
 export class ChartView {
+  /** The mission it is showing. */
   private game: Game;
+  /** The pin, cursor line and plotted marks. Both charts hold the very same set. */
   readonly marks: ChartMarks;
   /** Called after the player clicks to move the pin. */
   onPin: () => void = () => {};
   /** Called after a click changed the hand-plotted marks. */
   onPlot: () => void = () => {};
+  /** True for the large chart on the Chart tab. */
   private readonly detailed: boolean;
+  /** The canvas it draws on, with its present size and drawing tools. */
   private readonly surface: SizedCanvas;
+  /** The seafloor picture, painted once out of sight and copied to the screen each time. */
   private readonly chart = document.createElement("canvas");
 
   /**
@@ -98,6 +109,7 @@ export class ChartView {
    */
   pressAt(sx: number, sy: number): void {
     const size = this.game.world.terrain.sizeMetres;
+    // Turn the click from pixels into map metres.
     const x = (sx / this.surface.width) * size;
     const y = (1 - sy / this.surface.height) * size;
     // Marks within 12 screen pixels of the click can be picked up or erased.
@@ -111,15 +123,19 @@ export class ChartView {
     this.draw();
   }
 
+  /** Where the report pin is, or null. */
   get pin(): ChartMarks["pin"] {
     return this.marks.pin;
   }
+  /** Move the pin, or take it away with null. The other chart shows it too. */
   set pin(pin: ChartMarks["pin"]) {
     this.marks.pin = pin;
   }
+  /** The bearing under the waterfall's cursor, or null. */
   get cursorBearing(): number | null {
     return this.marks.cursorBearing;
   }
+  /** Move the faint preview line. The other chart shows it too. */
   set cursorBearing(bearing: number | null) {
     this.marks.cursorBearing = bearing;
   }
@@ -137,6 +153,10 @@ export class ChartView {
     this.draw();
   }
 
+  /**
+   * Paint the seafloor picture from the CHARTED depths. Slow, so it is only done for a new map or new
+   * colours.
+   */
   private renderChart(): void {
     renderBathymetry(this.chart, this.game.world.chartTerrain, {
       resolution: this.detailed ? 960 : 480,
@@ -145,11 +165,16 @@ export class ChartView {
     });
   }
 
+  /**
+   * Turn a map position (metres) into a place on the canvas (pixels). North is up, but pixels count downward,
+   * hence "1 -".
+   */
   private toScreen(x: number, y: number): [number, number] {
     const size = this.game.world.terrain.sizeMetres;
     return [(x / size) * this.surface.width, (1 - y / size) * this.surface.height];
   }
 
+  /** Draw a long straight line from a map position along a compass bearing. */
   private line(fromX: number, fromY: number, bearingDeg: number): void {
     const { ctx } = this.surface;
     const b = degToRad(bearingDeg);
@@ -161,6 +186,7 @@ export class ChartView {
     ctx.stroke();
   }
 
+  /** Redraw the whole chart, from the bottom layer to the top: later things are drawn over earlier ones. */
   draw(): void {
     const { ctx, width, height } = this.surface;
     const { navigation, mission, own } = this.game;
@@ -322,6 +348,7 @@ export class ChartView {
     ctx.save();
     ctx.strokeStyle = rgba(ui.peach);
     const points = towed.line();
+    // Two passes along the same line: thin for all of it, then thick for the part that listens.
     for (const hydrophones of [false, true]) {
       ctx.lineWidth = hydrophones ? 3.5 : 1.2;
       ctx.beginPath();
@@ -361,6 +388,7 @@ export class ChartView {
     let [lx, ly] = this.toScreen(last.ownX + Math.sin(b) * 2_000, last.ownY + Math.cos(b) * 2_000);
     if (c.solution) {
       const now = this.game.world.timeSeconds;
+      // Where the solution says the contact should be by now.
       const p = solutionPosition(c.solution, ownAt(c, c.solution.timeSeconds), now);
       const [sx, sy] = this.toScreen(p.x, p.y);
       const good = solutionIsGood(c);

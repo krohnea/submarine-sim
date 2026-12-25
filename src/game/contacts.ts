@@ -74,6 +74,7 @@ export const CLASSIFICATIONS = [
   "Biologic",
   "False contact",
 ] as const;
+/** Any one of the names above. */
 export type Classification = (typeof CLASSIFICATIONS)[number];
 
 /** One recorded bearing. */
@@ -99,26 +100,34 @@ export interface Solution {
   speedKnots: number;
 }
 
+/** One line of the contact log: a sound the player has put a tracker on, and all that is known about it. */
 export interface Contact {
   /** "S-1", "S-2"... */
   label: string;
+  /** The number in the label. */
   number: number;
   classification: Classification;
   /** Optional class picked from the contact database (vessel class id). */
   classId: string | null;
+  /** When the player created it, simulated seconds. */
   createdSeconds: number;
   /** The array its tracker listens with. */
   array: ArrayName;
+  /** True while the tracker is following the sound. */
   tracking: boolean;
   /** When the tracker last saw the trace. */
   lastSeenSeconds: number;
+  /** Every bearing recorded so far, oldest first. */
   bearings: BearingRecord[];
+  /** The player's worked-out track, or null if none has been stored. */
   solution: Solution | null;
 }
 
 /** The whole log for one mission. */
 export class ContactLog {
+  /** Every contact, in the order they were created. */
   readonly contacts: Contact[] = [];
+  /** The number the next contact will get. */
   private nextNumber = 1;
   /** Each array's last few sweeps, newest last, for averaging. */
   private readonly recent: Record<ArrayName, Float32Array[]> = { hull: [], towed: [] };
@@ -145,6 +154,7 @@ export class ContactLog {
       bearings: [],
       solution: null,
     };
+    // The bearing the player clicked is the first one on record. The tracker looks near it from now on.
     this.record(contact, bearingDeg, now, own);
     this.contacts.push(contact);
     this.onChange();
@@ -179,6 +189,7 @@ export class ContactLog {
     this.onChange();
   }
 
+  /** Find a contact by its label, such as "S-2". */
   byLabel(label: string): Contact | undefined {
     return this.contacts.find((c) => c.label === label);
   }
@@ -196,6 +207,7 @@ export class ContactLog {
     const recent = this.recent[array];
     recent.push(sweep.levels);
     if (recent.length > TRACKER.averageSweeps) recent.shift();
+    // For each tracker on this array: look for the trace near where it last was, and note it down if found.
     const averaged = averageLevels(recent);
     let changed = false;
     for (const c of this.contacts) {
@@ -203,6 +215,7 @@ export class ContactLog {
       const last = c.bearings.at(-1);
       if (!last) continue;
       const found = findTrace(averaged, last.bearingDeg);
+      // Found: write it down. Not found: keep looking, and give up only after a minute without it.
       if (found !== null) {
         this.record(c, found, sweep.timeSeconds, own);
         c.lastSeenSeconds = sweep.timeSeconds;
@@ -215,6 +228,7 @@ export class ContactLog {
     if (changed) this.onChange();
   }
 
+  /** Write one bearing into a contact's record, dropping the oldest when the record is full. */
   private record(c: Contact, bearingDeg: number, now: number, own: { x: number; y: number; headingDeg: number }): void {
     c.bearings.push({
       timeSeconds: now,
@@ -262,6 +276,8 @@ export function findTrace(levels: Float32Array, nearDeg: number): number | null 
   if (best < 0 || bestDb - background < TRACKER.detectDb) return null;
   const left = levels[(best - 1 + n) % n];
   const right = levels[(best + 1) % n];
+  // Fit a parabola through the peak and its two neighbours. Its top is the best guess of where the sound
+  // really is between whole degrees, never more than half a degree away.
   const denom = left - 2 * bestDb + right;
   const shift = denom < 0 ? Math.max(-0.5, Math.min(0.5, (0.5 * (left - right)) / denom)) : 0;
   // Slot i covers bearings i to i+1, so its centre is i + 0.5 (as on the waterfall).
@@ -275,6 +291,7 @@ export function bearingDiff(a: number, b: number): number {
 
 /** Where a solution puts the target at time `t`, in map metres. */
 export function solutionPosition(s: Solution, ownAtSolution: { x: number; y: number }, t: number) {
+  // Start at the contact's place when the solution was made, then move it along its course at its speed.
   const b = (s.bearingDeg * Math.PI) / 180;
   const x0 = ownAtSolution.x + Math.sin(b) * s.rangeMetres;
   const y0 = ownAtSolution.y + Math.cos(b) * s.rangeMetres;
@@ -329,6 +346,7 @@ export function legCount(contact: Contact): number {
   const headings: number[] = [];
   let start = 0;
   const recs = contact.bearings;
+  // Called when a run of steady heading ends: counts it if it lasted long enough and is a new direction.
   const closeRun = (end: number) => {
     if (end <= start) return;
     if (recs[end - 1].timeSeconds - recs[start].timeSeconds < LEG_MIN_SECONDS) return;

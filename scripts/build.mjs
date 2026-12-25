@@ -2,13 +2,27 @@
  * build.mjs — turns the source code into one web page you can open.
  *
  * Plain-language summary:
- *   Browsers can't run TypeScript directly, so esbuild translates it into
- *   plain JavaScript and joins all the files into one. This script then
- *   pastes that JavaScript (and, for the Standard font build, the font) into each page's layout and writes finished,
- *   self-contained pages:
+ *   Browsers can't run TypeScript directly, so it is translated into
+ *   plain JavaScript and joined into one script. This script then pastes
+ *   that JavaScript (and, for the Standard font build, the font) into each
+ *   page's layout and writes finished, self-contained pages.
+ *
+ *   There are two ways of joining the code:
+ *     - readable (the Standard font build): every note and every name is
+ *       kept, with a "START HERE" guide at the top, so players can open
+ *       their download and learn how the game works. See
+ *       scripts/readable-script.mjs and scripts/start-here.txt.
+ *     - compact (the Lite build, the Manual page and the proof suite):
+ *       esbuild shortens the names and drops the notes, for a small file.
+ *       Lite and the Manual page also lose the notes in their page layout,
+ *       and have one line at the top saying where the documented version is.
+ *   Standard and Lite play exactly the same game.
+ *
+ *   The pages:
  *     dist/submarine-sonar-missions-v<version>-offline-standard-font.html -
  *       the game (src/game/) with the IBM Plex Sans font built in, so it
- *       looks the same everywhere: the main version, for most players
+ *       looks the same everywhere, and all the code's notes: the main
+ *       version, for most players
  *     dist/submarine-sonar-missions-v<version>-offline-lite.html - the same
  *       game using the computer's own fonts: the smallest file, for the
  *       edge case of sharing the game as plain text and saving it as .html
@@ -65,6 +79,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { manualToHtml } from "../src/manual/markdown.ts";
 import { manualToPlainText } from "../src/manual/plain-text.ts";
 import { expandSourceDetails } from "../src/manual/source-details.ts";
+import { readableScript, safeInPage, startHereGuide, withoutLayoutNotes, withTopNote } from "./readable-script.mjs";
 import { escapeHtml, listTests, testListHtml } from "./test-list.mjs";
 
 const pkg = JSON.parse(await readFile("package.json", "utf8"));
@@ -102,17 +117,27 @@ async function builtInFont() {
  * The builds. Both are fully offline: neither fetches anything from the
  * internet (no web fonts, no other connections).
  *   standard-font: IBM Plex Sans built in, so it looks the same
- *         everywhere. The main version: the Play Now button opens it.
+ *         everywhere. The main version: the Play Now button opens it. Its
+ *         code is readable: all notes and names kept.
  *   lite: no built-in font; uses the computer's own fonts (Segoe UI on
  *         Windows/Edge, San Francisco on Apple, Roboto on Android). Smallest;
  *         for sharing the game as plain text. Its layout still matters.
+ *         Its code is compact: no notes, short names.
  * A future online (multiplayer) build would get its own "-online" name.
  */
 const FONT_BUILDS = [
-  { suffix: "offline-standard-font", font: builtInFont },
-  { suffix: "offline-lite", font: async () => "" },
+  { suffix: "offline-standard-font", font: builtInFont, readable: true },
+  { suffix: "offline-lite", font: async () => "", readable: false },
 ];
 
+/** The one line at the top of the Lite build, for anyone who opens it hoping to read the code. */
+const LITE_NOTE =
+  "<!-- This is the Lite version, squeezed small, so its code is hard to read. The Standard font version is the same " +
+  "game with every part of the code explained: https://krohnea.github.io/submarine-sim/ -->";
+/** The same kind of line for the Manual's own page. */
+const MANUAL_NOTE =
+  "<!-- The code of this page is squeezed small, so it is hard to read. The Standard font version of the game has " +
+  "every part of the code explained: https://krohnea.github.io/submarine-sim/ -->";
 /** Each page: its TypeScript entry point, its HTML layout, and the output files with their font. */
 const PAGES = [
   ...FONT_BUILDS.map((b) => ({
@@ -122,6 +147,8 @@ const PAGES = [
     // Also written as plain text (same contents) for the front page's "text only" download.
     textCopy: `dist/${GAME_NAME}-${b.suffix}.txt`,
     font: b.font,
+    readable: b.readable,
+    compactNote: b.readable ? undefined : LITE_NOTE,
   })),
   // The Manual on its own (front page, "Read the Manual"): the same Manual as
   // in the game, from the same manual.md, on a page with no game. It reuses
@@ -133,6 +160,7 @@ const PAGES = [
     template: "src/manual-tab/index.html",
     output: `dist/${MANUAL_NAME}.html`,
     font: builtInFont,
+    compactNote: MANUAL_NOTE,
   },
 ];
 /**
@@ -244,19 +272,39 @@ console.log(`Manual: ${manual.sections.length} sections, ${manual.topicCount} to
 const gameStyle = (await readFile("src/game/index.html", "utf8")).match(/<style>[\s\S]*?<\/style>/)?.[0];
 if (!gameStyle) throw new Error("src/game/index.html has no <style> block for the suite's Manual tab");
 
-/** Build one page (entry + layout + font) into finished, self-contained HTML text. */
-async function buildPage(pageSpec) {
+/** The compact way of joining the code: esbuild shortens names and drops notes. */
+async function compactScript(entry) {
   const result = await build({
-    entryPoints: [pageSpec.entry],
+    entryPoints: [entry],
     bundle: true,
     format: "iife",
     target: "es2020",
-    // Minified for the smallest file; the readable source is in the repository.
     minify: true,
     write: false,
   });
-  const script = stamp(result.outputFiles[0].text).replaceAll("</script", "<\\/script");
-  const template = stamp(await readFile(pageSpec.template, "utf8"));
+  return result.outputFiles[0].text;
+}
+
+/**
+ * Build one page (entry + layout + font) into finished, self-contained HTML
+ * text. pageSpec.readable keeps all notes and adds the START HERE guide;
+ * pageSpec.compactNote (Lite and the Manual page) takes the notes out of the
+ * layout too and puts that one line at the top instead; with neither (the
+ * proof suite) the code is compact and the layout keeps its notes.
+ */
+async function buildPage(pageSpec) {
+  let code;
+  let template = await readFile(pageSpec.template, "utf8");
+  if (pageSpec.readable) {
+    const { script: readable, files } = await readableScript(pageSpec.entry);
+    code = readable;
+    template = withTopNote(template, await startHereGuide(files));
+  } else {
+    code = await compactScript(pageSpec.entry);
+    if (pageSpec.compactNote) template = withTopNote(withoutLayoutNotes(template), pageSpec.compactNote);
+  }
+  const script = safeInPage(stamp(code));
+  template = stamp(template);
   if (!template.includes("<!-- APP_SCRIPT -->"))
     throw new Error(`${pageSpec.template} is missing the APP_SCRIPT marker`);
   const fontFace = await pageSpec.font();

@@ -60,7 +60,6 @@ export const HISTORY_INTERVAL_SECONDS = 10;
 /** How much history to keep per sub (2 hours at the interval above). */
 const HISTORY_MAX_POINTS = 720;
 
-/** Something noteworthy that happened, for the debug log and later replays. */
 /**
  * A loud, sudden sound put into the water (a sonar ping, later torpedo
  * launches and the like). Recorded so that, later, other subs can hear it.
@@ -74,6 +73,7 @@ export interface Transient {
   frequencyHz: number;
 }
 
+/** Something worth noting that happened, such as running aground. For the debug log and later replays. */
 export interface WorldEvent {
   timeSeconds: number;
   vesselId: string;
@@ -134,8 +134,14 @@ function makeController(c: VesselSpec["controller"]): Controller {
   }
 }
 
+/**
+ * The whole hidden ocean for one mission. There is one World per game. It holds everything that exists and
+ * moves it all forward together.
+ */
 export class World {
+  /** The recipe this world was built from. */
   readonly scenario: Scenario;
+  /** The real seafloor, with the tide included. */
   readonly terrain: Terrain;
   /**
    * The seafloor as the player's chart shows it: the same as `terrain` except
@@ -143,6 +149,7 @@ export class World {
    * tide). Only charts and navigation use this.
    */
   readonly chartTerrain: Terrain;
+  /** Sunken ships on the seafloor. */
   readonly wrecks: Wreck[];
   /** Loud sounds made so far (pings etc.). */
   readonly transients: Transient[] = [];
@@ -152,14 +159,19 @@ export class World {
   readonly waterField: WaterField;
   /** Traced sound paths, kept and re-traced only when needed (see propagation.ts). */
   readonly propagation = new PropagationCache();
+  /** Waves and wind. */
   readonly surface: SeaSurface;
+  /** Every vessel, the player's included. */
   readonly vessels: Vessel[] = [];
   /** Animals that make sound (sea-life.ts). */
   readonly seaLife: SeaLife[];
   /** Everything the sonar can hear: every vessel, then the sea life. */
   readonly soundSources: readonly SoundSource[];
+  /** Who is giving each vessel its orders, by vessel id. */
   readonly controllers = new Map<string, Controller>();
+  /** Where each vessel and animal has been: one point every 10 seconds, by id. */
   readonly history = new Map<string, Position[]>();
+  /** Things that happened, oldest first. */
   readonly events: WorldEvent[] = [];
   /**
    * Functions called after every tick. Sensors use this to sample the world
@@ -171,8 +183,13 @@ export class World {
   timeSeconds = 0;
   /** Leftover time smaller than one tick, carried to the next advance() call. */
   private pendingSeconds = 0;
+  /** Mission time at which the next history point is due, seconds. */
   private nextHistoryTime = 0;
 
+  /**
+   * Build the world from its recipe: seafloor, tide, wrecks, water, surface, then each vessel with its
+   * autopilot, then the animals. The same recipe always builds the same world.
+   */
   constructor(scenario: Scenario) {
     this.scenario = scenario;
     this.terrain = new Terrain(scenario);
@@ -185,6 +202,7 @@ export class World {
     this.surface = new SeaSurface(scenario.seaState);
 
     for (const spec of scenario.vessels) {
+      // A vessel is either built from a class (values picked from the class's ranges) or given exact numbers.
       const built = spec.vesselClass ? buildShip(spec.vesselClass, shipSeed(scenario.seed, spec.id)) : undefined;
       const performance = built?.performance ?? spec.performance;
       const noise = built?.noise ?? spec.noise;
@@ -198,6 +216,7 @@ export class World {
         classId: spec.vesselClass?.id,
         start: { x: spec.x, y: spec.y, depth: spec.depth, headingDeg: spec.headingDeg, speedKnots: spec.speedKnots },
       });
+      // Keep the vessel, an empty record of its track, and the autopilot that will steer it.
       vessel.quiet = spec.quiet ?? false;
       this.vessels.push(vessel);
       this.history.set(vessel.id, []);
@@ -210,6 +229,10 @@ export class World {
     this.recordHistory();
   }
 
+  /**
+   * Find a vessel by its id. Asking for one that doesn't exist is a mistake in the code, so it stops with an
+   * error.
+   */
   getVessel(id: string): Vessel {
     const vessel = this.vessels.find((v) => v.id === id);
     if (!vessel) throw new Error(`No vessel with id "${id}"`);
@@ -222,6 +245,8 @@ export class World {
    */
   advance(seconds: number): number {
     this.pendingSeconds += seconds;
+    // The screen redraws at uneven moments, but the world only moves in exact 0.1-second ticks. Leftover time is
+    // saved for next time. This is why the result doesn't depend on how fast the computer is.
     let ticks = 0;
     while (this.pendingSeconds >= TICK_SECONDS) {
       this.tick();
@@ -235,6 +260,7 @@ export class World {
   private tick(): void {
     const dt = TICK_SECONDS;
     this.terrain.tideMetres = tideHeight(this.scenario.tide, this.timeSeconds);
+    // For each vessel: ask its autopilot for orders, move it, then hold the player's sub inside the map.
     for (const vessel of this.vessels) {
       const wasGrounded = vessel.grounded;
       this.controllers.get(vessel.id)?.update(vessel, dt);
@@ -249,6 +275,7 @@ export class World {
     this.timeSeconds += dt;
     this.moveSeaLife();
     if (this.timeSeconds >= this.nextHistoryTime) this.recordHistory();
+    // Tell the sensors a tick has passed, so they can listen at the right simulated moments.
     for (const listener of this.tickListeners) listener(this, dt);
   }
 
@@ -268,6 +295,7 @@ export class World {
     vessel.atMapEdge = hit;
   }
 
+  /** Move every animal to where it should be now, and tell it the time of day. */
   private moveSeaLife(): void {
     if (this.seaLife.length === 0) return;
     const hour = this.waterField.hourOfDay(this.timeSeconds);
@@ -288,6 +316,7 @@ export class World {
   seaNoiseDb(frequencyHz: number, at: Position): number {
     const wind = this.surface.ambientNoiseDb(frequencyHz, at.depth);
     const rain = this.rainAt(at.x, at.y);
+    // Decibels can't simply be added. Turn both into power, add those, and turn the sum back.
     return rain > 0 ? 10 * Math.log10(10 ** (wind / 10) + 10 ** (rainNoiseDb(frequencyHz, rain) / 10)) : wind;
   }
 
@@ -313,6 +342,7 @@ export class World {
       source,
       listener,
     );
+    // Straight-line facts first, then the water layers at each end, then what the bent paths deliver.
     return {
       horizontalRange: horizontalDistance(listener, source),
       slantRange,
@@ -331,12 +361,14 @@ export class World {
     this.transients.push({ ...t, timeSeconds: this.timeSeconds });
   }
 
+  /** Find a wreck by its id. */
   getWreck(id: string): Wreck {
     const wreck = this.wrecks.find((w) => w.spec.id === id);
     if (!wreck) throw new Error(`No wreck with id "${id}"`);
     return wreck;
   }
 
+  /** A plain copy of the time and every vessel's position. */
   snapshot(): WorldSnapshot {
     return {
       timeSeconds: this.timeSeconds,
@@ -352,6 +384,7 @@ export class World {
     };
   }
 
+  /** Write down something that happened, with the time. */
   private logEvent(vesselId: string, message: string): void {
     this.events.push({ timeSeconds: this.timeSeconds, vesselId, message });
   }
@@ -367,6 +400,7 @@ export class World {
     return Math.max(0, this.nextHistoryTime - count * HISTORY_INTERVAL_SECONDS);
   }
 
+  /** Add everybody's present position to their history, and drop points more than 2 hours old. */
   private recordHistory(): void {
     for (const source of this.soundSources) {
       const track = this.history.get(source.id)!;

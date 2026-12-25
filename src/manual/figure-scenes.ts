@@ -44,6 +44,7 @@ import type { SoundFieldPicture } from "../ui/sound-field.ts";
 
 /** Size of each pretend sea (m). Small and coarse, so it builds quickly. */
 const SEA_SIZE = 12_000;
+/** The middle of that sea, metres from its west and south edges. */
 const CENTRE = SEA_SIZE / 2;
 
 /** Your sub in the middle of the pretend sea, heading north. */
@@ -69,6 +70,7 @@ function ownSub(speedKnots: number, x = CENTRE, y = CENTRE): VesselSpec {
  */
 function plainSea(name: string, vessels: VesselSpec[], extra: Partial<Scenario> = {}): Scenario {
   return {
+    // Start from a real mission's sea and switch off everything the picture doesn't need.
     ...CIRCLING_SUB_SCENARIO,
     name,
     seed: 7,
@@ -99,6 +101,7 @@ function asMission(scenario: Scenario): MissionDefinition {
     number: 0,
     title: scenario.name,
     scenario,
+    // A mission must have a goal. Nobody plays this one, so these are only stand-ins.
     target: { kind: "vessel", id: "player" },
     successRadiusMetres: 0,
     startSonar: "passive",
@@ -121,6 +124,7 @@ export function passingShipMission(): MissionDefinition {
   const to = { x: CENTRE + 1_000, y: CENTRE - 20_000 };
   return asMission(
     plainSea("Manual picture: a passing ship", [
+      // You, stopped, so every change on the waterfall is the carrier's doing.
       ownSub(0),
       {
         id: "carrier",
@@ -238,6 +242,7 @@ export function layerPicture(): SoundFieldPicture {
   const length = 12_000;
   const source = { x: 0, y: CENTRE, depth: 30 };
   const far = { x: length, y: CENTRE, depth: 0 };
+  // Cut a slice through the sea, then trace a fan of sound paths across it.
   const env = buildSlice(world.terrain, world.waterField, world.surface.waveHeightM, 0, source, far);
   const maxDepth = 420;
   const fan = { rayCount: PROPAGATION.rayCount, maxAngleDeg: PROPAGATION.maxAngleDeg, stepMetres: 25 };
@@ -250,6 +255,7 @@ export function layerPicture(): SoundFieldPicture {
     fan,
     paths,
   );
+  // The layer's depth, for the dashed line.
   const sld = world.waterField.columnAt(CENTRE, CENTRE, 0).sonicLayerDepth;
   return {
     env,
@@ -276,6 +282,7 @@ export function layerPicture(): SoundFieldPicture {
  */
 export function deepPicture(): SoundFieldPicture {
   const length = 100_000;
+  // Fewer paths than the suite uses, so the picture appears quickly.
   const env = deepOceanSlice(length, 0.6);
   const fan = { rayCount: 161, maxAngleDeg: 30, stepMetres: 100 };
   const paths: { r: number; z: number }[][] = [];
@@ -324,6 +331,7 @@ export function bouncePicture(floor: keyof typeof BOUNCE_FLOORS): SoundFieldPict
   );
   const source = { x: 0, y: CENTRE, depth: sourceDepth };
   const far = { x: length, y: CENTRE, depth: 0 };
+  // Build the same slice both times, then swap only what the seafloor is made of.
   const env = buildSlice(world.terrain, world.waterField, world.surface.waveHeightM, 0, source, far);
   env.bottomTypes.fill(BOUNCE_FLOORS[floor]);
   const maxDepth = depth + 10;
@@ -337,6 +345,7 @@ export function bouncePicture(floor: keyof typeof BOUNCE_FLOORS): SoundFieldPict
     fan,
     paths,
   );
+  // The layer's depth, for the dashed line.
   const sld = world.waterField.columnAt(CENTRE, CENTRE, 0).sonicLayerDepth;
   return {
     env,

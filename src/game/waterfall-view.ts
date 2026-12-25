@@ -34,7 +34,9 @@ import { trackCanvasSize, type SizedCanvas } from "../ui/canvas.ts";
 import { sonar, onThemeChange, rgba } from "../ui/theme.ts";
 import { SWEEP_HISTORY, type Game } from "./game.ts";
 
+/** Height of the bearing scale along the top, pixels. */
 const AXIS_HEIGHT = 22;
+/** Height of the thin strip under it that shows where the sonar is deaf, pixels. */
 const BAFFLE_STRIP = 8;
 /** A press that moves less than this many pixels sideways is a click, not a drag. */
 const DRAG_THRESHOLD_PX = 6;
@@ -60,10 +62,13 @@ function shade(levelDb: number): readonly [number, number, number] {
   return sonar.waterfall(t ** 1.2);
 }
 
+/** The waterfall display: its picture, its bearing cursor and its listening sector. */
 export class WaterfallView {
+  /** The session it reads. Swapped when a new mission starts. */
   game: Game;
   /** Bearing under the cursor, or null before the first click. */
   cursorBearing: number | null = null;
+  /** Called when the cursor moves, with its true bearing. */
   onCursor: (bearing: number) => void = () => {};
   /** The listening sector dragged across the display, or null for none. */
   sector: ListeningSector | null = null;
@@ -73,12 +78,16 @@ export class WaterfallView {
   private relative = false;
   /** True bearing shown in the centre in true mode (degrees, 0-359). */
   private trueCentre = 0;
+  /** The canvas it draws on, with its present size and drawing tools. */
   private readonly surface: SizedCanvas;
   /** Off-screen image: one pixel per degree across, one row per sweep. */
   private readonly history = document.createElement("canvas");
+  /** The drawing tools for that off-screen image. */
   private readonly historyCtx: CanvasRenderingContext2D;
+  /** One row of coloured pixels, reused for every sweep. */
   private readonly row: ImageData;
 
+  /** Attach the waterfall to its canvas and listen for clicks and drags on it. */
   constructor(canvas: HTMLCanvasElement, game: Game) {
     this.game = game;
     this.history.width = BEARING_BINS;
@@ -101,9 +110,11 @@ export class WaterfallView {
     });
     canvas.addEventListener("pointermove", (e) => {
       if (pressColumn === null) return;
+      // A tiny wobble of the hand is still a click.
       if (!dragging && Math.abs(e.offsetX - pressX) < DRAG_THRESHOLD_PX) return;
       dragging = true;
       const here = this.columnAt(e.offsetX);
+      // The sector runs from where the press began to here, whichever way the drag went, up to the widest allowed.
       const left = Math.min(pressColumn, here);
       const width = Math.min(MAX_SECTOR_DEG, Math.max(1, Math.abs(here - pressColumn) + 1));
       this.sector = {
@@ -192,6 +203,7 @@ export class WaterfallView {
 
   /** Add the newest sweep at the top, sliding older ones down one row. */
   addSweep(sweep: SonarSweep): void {
+    // Copy the picture onto itself one row lower, then paint the new line in the gap at the top.
     const ctx = this.historyCtx;
     ctx.drawImage(this.history, 0, 0, BEARING_BINS, SWEEP_HISTORY - 1, 0, 1, BEARING_BINS, SWEEP_HISTORY - 1);
     this.paintRow(sweep, 0);
@@ -213,6 +225,10 @@ export class WaterfallView {
     this.historyCtx.putImageData(this.row, 0, rowIndex);
   }
 
+  /**
+   * Draw the whole display: the picture, the deaf strip, the bearing scale, then the sector and cursor on
+   * top.
+   */
   draw(): void {
     const { ctx, width, height } = this.surface;
     const top = AXIS_HEIGHT + BAFFLE_STRIP;

@@ -35,14 +35,23 @@ import {
   type SonarSweep,
 } from "./sonar-array.ts";
 
+/**
+ * The hull array: hydrophones fixed to your sub. It works all the time, but has a blind zone behind you, and
+ * your own noise reaches it easily.
+ */
 export class PassiveSonar implements SonarArray {
+  /** How much it favours the direction it listens in, dB (see ACOUSTICS). */
   readonly arrayGainDb = ACOUSTICS.arrayGainDb;
+  /** The hidden world it listens to. */
   private readonly world: World;
+  /** Your own sub, which carries the array. */
   private readonly own: Vessel;
+  /** Where random numbers come from. The tests put a fixed sequence here so results repeat. */
   private readonly random: () => number;
   /** Sea noise across the band, by whole metres of own depth (worked out once per depth). */
   private readonly ambientByDepth = new Map<number, number>();
 
+  /** Fit the array to a vessel in the world. */
   constructor(world: World, ownVesselId: string, random: () => number = Math.random) {
     this.world = world;
     this.own = world.getVessel(ownVesselId);
@@ -54,6 +63,7 @@ export class PassiveSonar implements SonarArray {
     return this.own;
   }
 
+  /** Your own noise in one 1 Hz slice of pitch: the whole band's noise shared evenly over its width. */
   ownNoisePerHzDb(): number {
     return this.noiseBudget().selfNoiseDb - 10 * Math.log10(ACOUSTICS.bandHighHz - ACOUSTICS.bandLowHz);
   }
@@ -91,6 +101,9 @@ export class PassiveSonar implements SonarArray {
     const sourceLevel = source.noiseSignature(this.world.water).broadbandDb;
     const noise = this.noiseBudget().totalDb;
     return (
+      // The passive sonar equation, one line per term: loud source, minus what fades on the way, minus the
+      // noise in the way, plus what the array and the averaging gain, minus the blind zone, minus what one
+      // beam misses of a wide source.
       sourceLevel -
       transmissionLossDb(path) -
       noise +
@@ -107,12 +120,15 @@ export class PassiveSonar implements SonarArray {
     return Math.abs(relative) > 180 - ACOUSTICS.baffleHalfWidthDeg ? ACOUSTICS.baffleLossDb : 0;
   }
 
+  /** How badly it hears a direction: only the blind zone behind you matters for this array. */
   directionLossDb(trueBearingDeg: number): number {
     return this.baffleLossDb(trueBearingDeg);
   }
 
   /** Listen in every direction once and return one waterfall line. */
   sweep(): SonarSweep {
+    // First work out where each source is and how loud. Then go round the compass, one degree at a time, and
+    // add up everything heard in that direction.
     const levels = new Float32Array(BEARING_BINS);
     const sources = this.world.soundSources
       .filter((v) => v !== this.own)

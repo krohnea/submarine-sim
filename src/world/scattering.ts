@@ -42,8 +42,9 @@ export const DEFAULT_SCATTERING: ScatteringSpec = {
   migrationMps: 0.05,
 };
 
-/** The middle of the evening rise (sunset) and of the morning descent (sunrise), local hours. */
+/** The middle of the evening rise (sunset), local hours: the animals are half way up at this time. */
 const RISE_HOUR = 18.5;
+/** The middle of the morning descent (sunrise), local hours: half way down. */
 const SINK_HOUR = 5.5;
 
 /**

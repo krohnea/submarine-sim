@@ -53,17 +53,28 @@ export const MIN_REAL_SECONDS_BETWEEN_AUTO_PINGS = 2;
 /** How many recent pings to keep for the scope's fading picture. */
 const PING_HISTORY = 4;
 
+/** One play session. The screens hold one of these and ask it for everything they show. */
 export class Game {
+  /** The mission being played: its name, briefing and scenario. */
   readonly definition: MissionDefinition;
+  /**
+   * The hidden truth: water, seafloor and every vessel. The screens must not read other vessels from it
+   * during play.
+   */
   readonly world: World;
+  /** Your own sub. */
   readonly own: Vessel;
+  /** The hull array, listening all the time. */
   readonly sonar: PassiveSonar;
+  /** The sonar that sends pings and works out their echoes. */
   readonly activeSonar: ActiveSonar;
+  /** The echo sounder that measures the water under you. */
   readonly fathometer: Fathometer;
   /** The pressure depth gauge: what the crew reads as "depth". */
   readonly depthGauge: DepthGauge;
   /** The towed array (aboard until you stream it). */
   readonly towed: TowedArray;
+  /** One narrowband processor for each array, so either can be listened to closely. */
   private readonly narrowbands: Record<ArrayName, NarrowbandSonar>;
   /** The expendable water probes aboard and what they have measured. */
   readonly probes: WaterProbes;
@@ -71,7 +82,9 @@ export class Game {
   readonly narrowbandLines: NarrowbandLine[] = [];
   /** Called whenever a new narrowband line is added (the narrowband displays listen for this). */
   onNarrowband: (line: NarrowbandLine) => void = () => {};
+  /** Your estimated position and track. The chart draws this, not the truth. */
   readonly navigation: DeadReckoning;
+  /** The goal, your marks and reports, and whether you have won. */
   readonly mission: Mission;
   /** The contact log: trackers, Sierra numbers, solutions (lives only in this tab). */
   readonly contacts = new ContactLog();
@@ -84,6 +97,7 @@ export class Game {
 
   /** Current active sonar settings (the ping panel edits these). */
   pingSettings: PingSettings = { band: "low", power: "medium", beam: "wide", steerDeg: 0, rangeMetres: 4_000 };
+  /** True while the sonar pings by itself at the interval below. */
   autoPing = false;
   /**
    * Auto ping: simulated seconds from one ping to the next, or 0 for "as
@@ -100,6 +114,7 @@ export class Game {
   timeScale = 1;
   /** How many pings have been sent this mission (shown in the debrief). */
   pingCount = 0;
+  /** True while the echo sounder is switched on. */
   fathometerOn = false;
   /** True bearing the narrowband sonar is trained on, or null for none yet. */
   private trainedBearing: number | null = null;
@@ -112,9 +127,13 @@ export class Game {
 
   /** Which array the waterfall, narrowband and sound use. */
   private chosenArray: ArrayName = "hull";
+  /** Simulated seconds since the last waterfall line. */
   private sinceSweep = 0;
+  /** Simulated seconds since the last sounding. */
   private sinceSounding = 0;
+  /** True when the player has pressed Ping and the ping has not gone out yet. */
   private pingRequested = false;
+  /** When the last ping went out, simulated seconds. Minus infinity means never. */
   private lastPingTime = -Infinity;
 
   /** @param random source of sensor noise flicker; tests pass a repeatable one. */
@@ -135,11 +154,14 @@ export class Game {
     // The mission starts with an accurate position fix, as if just surveyed.
     this.navigation = new DeadReckoning({ x: this.own.x, y: this.own.y }, this.world.terrain.sizeMetres);
     this.mission = new Mission(this.world, definition);
+    // From now on the world calls tick() after each step it takes. That is what keeps the sensors in step
+    // with it.
     this.world.tickListeners.push((_world, dt) => this.tick(dt));
   }
 
   /** Seconds the echoes of a ping with these settings take to come back from full range. */
   static listenSeconds(settings: PingSettings): number {
+    // Out and back is twice the range; sound covers about 1,500 metres in a second.
     return (2 * settings.rangeMetres) / 1_500;
   }
 
@@ -243,16 +265,22 @@ export class Game {
     if (name === this.chosenArray) this.onSweep(sweep);
   }
 
+  /**
+   * Everything the sub's equipment does in one small step of time. The world calls this after it has moved
+   * every vessel.
+   */
   private tick(dt: number): void {
     this.navigation.update(dt, this.own);
     this.probes.update(dt);
     this.towed.update(dt);
 
+    // A waterfall line every 2 seconds. The tiny 1e-9 allows for rounding when many small steps are added up.
     this.sinceSweep += dt;
     if (this.sinceSweep >= SWEEP_INTERVAL_SECONDS - 1e-9) {
       this.sinceSweep = 0;
       this.takeSweep("hull", this.sonar);
       if (this.towed.state === "out") this.takeSweep("towed", this.towed);
+      // The narrowband line is taken at the same moment, so all the displays move down together.
       if (this.trainedBearing !== null) {
         const line = this.narrowband.sample(this.trainedBearing, this.trainedWidth);
         this.narrowbandLines.unshift(line);

@@ -216,11 +216,20 @@ export interface VesselOrders {
 /** Whose vessel it is. "neutral" = civilian traffic (fishing boats, merchant ships). */
 export type VesselSide = "player" | "enemy" | "neutral";
 
+/**
+ * One vessel in the hidden world: your sub, another sub, a merchant ship, a ferry or a fishing boat. It holds
+ * the truth about where it is, moves itself a little each tick, and works out the noise it makes.
+ */
 export class Vessel implements SoundSource {
+  /** Short unique name used inside the code, such as "player". */
   readonly id: string;
+  /** Name shown in the Debrief and the developer tools. */
   readonly name: string;
+  /** Whose side it is on. */
   readonly side: VesselSide;
+  /** What it can do: speeds, turn rate, dive rate and so on. */
   readonly performance: HullPerformance;
+  /** How it sounds: hiss, machinery hums, propeller. */
   readonly noise: NoiseProfile;
   /** Vessel class id (see vessel-classes.ts), if it was built from one. */
   readonly classId: string | undefined;
@@ -232,9 +241,15 @@ export class Vessel implements SoundSource {
   quiet = false;
 
   // True state (the hidden truth; players only ever learn it through sensors).
+  // x and y are metres east and north of the map's south-west corner.
   x: number;
   y: number;
+  /**
+   * Depth of the middle of the hull below the surface, metres. For a surface ship, the depth of its
+   * propeller.
+   */
   depth: number;
+  /** The way the bow points, compass degrees. */
   headingDeg: number;
   /** Speed through the water, metres per second (the current adds to this over ground). */
   speedMps: number;
@@ -250,12 +265,18 @@ export class Vessel implements SoundSource {
   planesAngleDeg = 0;
   /** Diving-plane angle being asked for this tick (by the player or the autopilot), degrees. */
   orderedPlanesDeg = 0;
+  /** True while it is stuck on the seafloor. */
   grounded = false;
   /** True while the world is holding this vessel on the edge of the map (player only). */
   atMapEdge = false;
 
+  /** What it has been told to do. The controls, or an autopilot, write here; step() tries to carry it out. */
   orders: VesselOrders;
 
+  /**
+   * Put a vessel in the water. Its first orders are simply to carry on with the course, speed and depth it
+   * starts with.
+   */
   constructor(options: {
     id: string;
     name: string;
@@ -285,6 +306,7 @@ export class Vessel implements SoundSource {
     };
   }
 
+  /** Speed through the water, knots. */
   get speedKnots(): number {
     return mpsToKnots(this.speedMps);
   }
@@ -386,6 +408,7 @@ export class Vessel implements SoundSource {
    */
   shaftRatesHz(): number[] {
     const n = this.noise;
+    // A vessel can have one shaft or two; each entry is that shaft's speed compared with the first.
     const knots = this.speedKnots;
     const ratios = n.shaftRpmRatios ?? [1];
     if (knots <= 0.5) return ratios.map(() => 0);
@@ -401,6 +424,7 @@ export class Vessel implements SoundSource {
     // (sound power grows with the sixth power of speed); see SPEED_NOISE_DB_PER_DECADE.
     const flowDb =
       knots > 0.1 ? n.broadbandAt5KnotsDb + SPEED_NOISE_DB_PER_DECADE * Math.log10(knots / 5) : -Infinity;
+    // Past the onset speed, bubbles form and collapse at the propeller and add their own noise.
     const onset = this.cavitationOnsetKnots(water);
     const cavitating = knots > onset;
     const floorDb = n.machineryFloorDb - (this.quiet ? (n.quietFloorReductionDb ?? 0) : 0);
@@ -410,6 +434,7 @@ export class Vessel implements SoundSource {
       this.quiet && (n.quietFloorReductionDb ?? 0) > 0
         ? n.machineryTonals.filter((t) => !t.securable)
         : n.machineryTonals;
+    // The list of steady hums: first the machines that are running, then the propeller and engine below.
     const tonals: Tonal[] = running.map((t) => ({ hz: t.hz, levelDb: t.levelDb, label: t.label }));
     const shafts = this.shaftRatesHz();
     shafts.forEach((shaftHz, i) => {

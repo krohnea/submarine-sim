@@ -15,6 +15,7 @@
 
 import type { HullPerformance, NoiseProfile } from "./vessel.ts";
 
+/** How the player's sub, and the enemy sub, handle. Each line is explained in HullPerformance (vessel.ts). */
 export const ATTACK_SUB_PERFORMANCE: HullPerformance = {
   maxSpeedKnots: 25,
   accelerationMps2: 0.05,

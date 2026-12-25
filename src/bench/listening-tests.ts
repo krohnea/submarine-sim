@@ -40,6 +40,7 @@ export type TestStep =
 /** Where the listening beam points (see TestStep). */
 export type ListenAim = number | "contact" | "all" | { offset: number };
 
+/** One guided test. */
 export interface ListeningTest {
   id: string;
   title: string;
@@ -67,6 +68,7 @@ function setup(changes: {
   return s;
 }
 
+/** Every test, in the order shown on the Tests tab. */
 export const LISTENING_TESTS: ListeningTest[] = [
   {
     id: "self-noise",

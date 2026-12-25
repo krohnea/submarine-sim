@@ -23,8 +23,10 @@
 import type { ProbeReading } from "../sensors/water-probe.ts";
 import { rgba, ui } from "../ui/theme.ts";
 
+/** The kinds of mark: a fix, a dead reckoning position, an estimated position, or a suspected object. */
 export type PlotMarkKind = "fix" | "dr" | "ep" | "object";
 
+/** One mark on the chart. x and y are metres east and north of the map's south-west corner. */
 export interface PlotMark {
   kind: PlotMarkKind;
   x: number;
@@ -56,6 +58,7 @@ export interface PlotState {
   nextNote: string;
 }
 
+/** A clean chart with nothing drawn on it, for the start of a mission. */
 export function emptyPlotState(): PlotState {
   return { marks: [], areas: [], draftArea: null, moving: null, tool: "pin", nextNote: "" };
 }
@@ -112,10 +115,12 @@ export function applyTool(state: PlotState, x: number, y: number, now: number, p
     case "object":
       state.marks.push({ kind: "object", x, y, timeSeconds: now, note: state.nextNote.trim() });
       return true;
+    // Each click adds one corner. finishArea() closes the shape.
     case "area":
       if (!state.draftArea) state.draftArea = { points: [] };
       state.draftArea.points.push({ x, y });
       return true;
+    // First click picks a mark up, second click puts it down.
     case "move":
       if (state.moving) {
         state.moving.x = x;
@@ -125,6 +130,7 @@ export function applyTool(state: PlotState, x: number, y: number, now: number, p
         state.moving = nearestMark(state, x, y, pickMetres);
       }
       return true;
+    // Take away the nearest mark, or the nearest search area if no mark is close.
     case "erase": {
       const mark = nearestMark(state, x, y, pickMetres);
       if (mark) state.marks.splice(state.marks.indexOf(mark), 1);
@@ -216,6 +222,7 @@ export function drawPlotMarks(
   }
   ctx.setLineDash([]);
 
+  // Each kind of mark has its own shape, so they can be told apart without colour.
   for (const m of state.marks) {
     const [sx, sy] = toScreen(m.x, m.y);
     ctx.strokeStyle = m === state.moving ? rgba(ui.moving) : m.kind === "object" ? SAND : LIME;

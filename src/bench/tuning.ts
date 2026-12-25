@@ -25,6 +25,7 @@ import { SOUND_ENGINE } from "../game/sonar-audio.ts";
 /** One complete set of knob values, by knob id. */
 export type TuningSet = Record<string, number>;
 
+/** One adjustable setting of the sound. */
 export interface TuningKnob {
   /** "model.<name>" or "engine.<name>": which settings object and which setting. */
   id: string;
@@ -37,6 +38,7 @@ export interface TuningKnob {
   help: string;
 }
 
+/** Every knob, in the order shown. */
 export const TUNING_KNOBS: TuningKnob[] = [
   {
     id: "engine.referenceAmplitude",

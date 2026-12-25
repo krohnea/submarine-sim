@@ -35,16 +35,21 @@ const AIR_PRESSURE_KPA = 101.325;
  * water), UNESCO 1983 / Fofonoff and Millard.
  */
 export function depthFromPressure(decibars: number, latitudeDeg: number = GAUGE_LATITUDE_DEG): number {
+  // The published formula, term by term. The strange numbers are its fitted constants.
   const p = decibars;
   const x = Math.sin(latitudeDeg / 57.29578) ** 2;
   const gravity = 9.780318 * (1 + (5.2788e-3 + 2.36e-5 * x) * x) + 1.092e-6 * p;
   return ((((-1.82e-15 * p + 2.279e-10) * p - 2.2512e-5) * p + 9.72659) * p) / gravity;
 }
 
+/** The depth gauge on your console. */
 export class DepthGauge {
+  /** The hidden world, for the water's true pressure. */
   private readonly world: World;
+  /** Your own sub. */
   private readonly own: Vessel;
 
+  /** Fit a gauge to a sub. */
   constructor(world: World, own: Vessel) {
     this.world = world;
     this.own = own;
@@ -78,6 +83,7 @@ export class DepthGauge {
     // The gauge error grows smoothly with depth, so a few correction steps converge.
     let depth = gaugeDepth;
     for (let i = 0; i < 4; i++) {
+      // If the gauge would read 1 m too little here, try 1 m deeper, and so on.
       depth += gaugeDepth - this.readingAt(depth);
     }
     return depth;
