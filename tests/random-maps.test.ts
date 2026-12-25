@@ -58,14 +58,21 @@ test("the same code always makes the same map, and other codes make others", () 
 test("Standard codes make exactly the maps they made in v0.5.5", () => {
   // A fingerprint of eight whole maps, taken from v0.5.5's own maps. Adding Large maps must not disturb them. If a later
   // version changes Standard maps on purpose, update the fingerprint and say so in the release notes.
+  // The Database's own labels (which sources a card cites, which values get a "?") travel inside a map but change nothing
+  // in it, so they are left out. This value was worked out from v0.5.7's maps, which still had the v0.5.5 fingerprint.
+  const labels = new Set(["assumed", "assumedSigns", "sources"]);
   const print = createHash("sha256");
   for (const goal of GOALS) {
     for (const seed of [1, 2]) {
       const { size: _new, ...map } = generateMap({ goal, size: "standard", seed });
-      print.update(JSON.stringify(map, (_key, v) => (typeof v === "number" ? Number(v.toPrecision(9)) : v)));
+      print.update(
+        JSON.stringify(map, (key, v) =>
+          labels.has(key) ? undefined : typeof v === "number" ? Number(v.toPrecision(9)) : v,
+        ),
+      );
     }
   }
-  assert.equal(print.digest("hex").slice(0, 16), "d62b4ef50219ba00");
+  assert.equal(print.digest("hex").slice(0, 16), "b36d62964bb94362");
 });
 
 test("a Large map is 48 km across: a longer approach to a search box of the same size", () => {

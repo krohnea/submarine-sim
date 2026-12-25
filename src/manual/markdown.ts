@@ -271,7 +271,7 @@ function unsourcedTopic(markedIn: Place[]): string {
   const body =
     "<p><b>A ? mark means no source backs that claim yet.</b></p>" +
     "<p>It is the game's own choice, or a source used by analogy (for example, a rule for ships applied to a submarine). " +
-    "The game still works this way; the mark says the number isn't proven yet. As sources are found, these marks become numbered footnotes.</p>" +
+    "The game still works this way; the mark says the number isn't proven yet. The Contact Database puts the same mark beside its assumed values. As sources are found, these marks become numbered footnotes.</p>" +
     backButtons("Marked in", markedIn);
   return `<details class="m-topic m-src" id="${UNSOURCED_ID}"><summary>Not Sourced Yet</summary><div class="m-body">${body}</div></details>`;
 }

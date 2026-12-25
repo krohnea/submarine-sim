@@ -25,7 +25,9 @@
  * Sources for each class are listed in the class itself (`sources`, ids from
  * the shared list in src/sources/sources.ts) and in the Physics part of
  * docs/sources-and-proofs.md. Class names are fictional on purpose; the
- * ship TYPES and their numbers are real.
+ * ship TYPES are real. Not every number has a source: each class lists the
+ * ones that are the game's own choice in `assumed` (and on the machine
+ * itself for hums), and the contact database puts a "?" beside them.
  *
  * Sound levels: civilian levels are in our 300-3,000 Hz passive band and
  * start from the measured merchant figure in hulls.ts (161 dB at 12 kn).
@@ -66,7 +68,29 @@ export interface TonalRange {
   label: string;
   /** True if the crew can switch this machine off when running quiet. */
   securable?: boolean;
+  /** True if this pitch is the game's own choice, with no source yet. The contact database marks it "?". */
+  assumed?: boolean;
 }
+
+/**
+ * A value on a class that can be the game's own choice instead of a published
+ * figure. A value counts as backed when a source on the class's card gives it,
+ * or gives the figure its range is built around. A source that only gives a
+ * much wider range for all ships doesn't count: the game still did the picking.
+ */
+export type AssumedValue =
+  /** The usual speeds. */
+  | "speed"
+  /** How many propellers and blades. */
+  | "propellers"
+  /** How fast the shaft turns. */
+  | "shaftRate"
+  /** How far apart a twin-shaft ship's two shaft rates are. */
+  | "secondShaft"
+  /** How many cylinders a diesel bolted to the shaft has. */
+  | "cylinders"
+  /** How much quieter the machinery gets in the quiet state. */
+  | "quietDrop";
 
 /** The broad type of ship, as the contact database groups them. */
 export type VesselCategory = "submarine" | "merchant" | "ferry" | "fishing";
@@ -116,6 +140,8 @@ export interface VesselClass {
   performance: HullPerformance;
   /** Where the numbers come from: source ids from src/sources/sources.ts. */
   sources: string[];
+  /** The values that are the game's own choice, with no source yet. The contact database marks each one "?". */
+  assumed: AssumedValue[];
 }
 
 /** A fixed range (one value). */
@@ -144,10 +170,12 @@ export const OWN_SUB_CLASS: VesselClass = {
     hz: fixed(t.hz),
     levelDb: fixed(t.levelDb),
     label: t.label,
+    assumed: true,
   })),
   quietFloorReductionDb: 0,
   performance: ATTACK_SUB_PERFORMANCE,
   sources: ["wikipedia-silent-running"],
+  assumed: ["speed", "propellers", "shaftRate"],
 };
 
 /**
@@ -172,12 +200,14 @@ export const ENEMY_SUB_CLASS: VesselClass = {
   cavitationOnsetSurfaceKnots: around(ENEMY_SUB_NOISE.cavitationOnsetSurfaceKnots, 0.3),
   cavitationExtraDb: ENEMY_SUB_NOISE.cavitationExtraDb,
   machineryTonals: [
-    { hz: fixed(60), levelDb: around(130, 1), label: "generator (60 Hz)" },
-    { hz: around(210, 6), levelDb: around(122, 1), label: "coolant pump", securable: true },
+    { hz: fixed(60), levelDb: around(130, 1), label: "generator (60 Hz)", assumed: true },
+    { hz: around(210, 6), levelDb: around(122, 1), label: "coolant pump", securable: true, assumed: true },
   ],
   quietFloorReductionDb: 6,
   performance: ATTACK_SUB_PERFORMANCE,
+  // The source backs switching machinery off to go quiet, not any of the numbers.
   sources: ["wikipedia-silent-running"],
+  assumed: ["speed", "propellers", "shaftRate", "quietDrop"],
 };
 
 /**
@@ -201,10 +231,13 @@ export const BULK_CARRIER_CLASS: VesselClass = {
   machineryFloorBelowBroadbandDb: MERCHANT_NOISE.broadbandAt5KnotsDb - MERCHANT_NOISE.machineryFloorDb,
   cavitationOnsetSurfaceKnots: fixed(MERCHANT_NOISE.cavitationOnsetSurfaceKnots),
   cavitationExtraDb: 0,
-  machineryTonals: [{ hz: fixed(60), levelDb: around(140, 2), label: "ship's generators (60 Hz)" }],
+  machineryTonals: [{ hz: fixed(60), levelDb: around(140, 2), label: "ship's generators (60 Hz)", assumed: true }],
   quietFloorReductionDb: 0,
   performance: MERCHANT_PERFORMANCE,
   sources: ["nrc-2003", "mckenna-2012", "man-2021-engines"],
+  // The engine maker's list covers every two-stroke ship engine (56-195 rpm, 5-12 cylinders); picking
+  // 80-100 rpm and 6 cylinders for this ship, and 5 blades, is the game's own choice.
+  assumed: ["propellers", "shaftRate", "cylinders"],
 };
 
 /**
@@ -231,10 +264,11 @@ export const CONTAINER_SHIP_CLASS: VesselClass = {
   machineryFloorBelowBroadbandDb: 0.6,
   cavitationOnsetSurfaceKnots: fixed(8),
   cavitationExtraDb: 0,
-  machineryTonals: [{ hz: fixed(60), levelDb: around(141, 2), label: "ship's generators (60 Hz)" }],
+  machineryTonals: [{ hz: fixed(60), levelDb: around(141, 2), label: "ship's generators (60 Hz)", assumed: true }],
   quietFloorReductionDb: 0,
   performance: { ...MERCHANT_PERFORMANCE, maxSpeedKnots: 24, keelOffsetMetres: 6 },
   sources: ["mckenna-2012", "man-2019-feeder", "man-2021-engines"],
+  assumed: [],
 };
 
 /**
@@ -268,6 +302,9 @@ export const ROPAX_FERRY_CLASS: VesselClass = {
   quietFloorReductionDb: 0,
   performance: { ...MERCHANT_PERFORMANCE, maxSpeedKnots: 22, maxTurnRateDeg: 1.5, keelOffsetMetres: 5 },
   sources: ["korlak-2021", "mckenna-2012"],
+  // The study's ship has a service speed of 25 knots; 16-22 is the game's own choice. The 50 Hz line is
+  // backed: the study's generators turn at 750 rpm, a speed that makes 50 Hz and can't make 60 Hz.
+  assumed: ["speed", "secondShaft"],
 };
 
 /** Fishing boat (stern trawler, about 25 m): see FISHING_BOAT_NOISE in hulls.ts for the reasoning. */
@@ -287,12 +324,14 @@ export const FISHING_BOAT_CLASS: VesselClass = {
   cavitationExtraDb: 0,
   machineryTonals: [
     // 1,400-1,600 rpm six-cylinder four-stroke: 70-80 Hz firing rate.
-    { hz: around(75, 5), levelDb: around(128, 2), label: "diesel engine firing rate" },
-    { hz: fixed(50), levelDb: around(118, 2), label: "generator (50 Hz)" },
+    { hz: around(75, 5), levelDb: around(128, 2), label: "diesel engine firing rate", assumed: true },
+    { hz: fixed(50), levelDb: around(118, 2), label: "generator (50 Hz)", assumed: true },
   ],
   quietFloorReductionDb: 0,
   performance: FISHING_BOAT_PERFORMANCE,
-  sources: ["nrc-2003"],
+  // Speeds: 7-10 knots on passage (nrc-2003), 2.5-5.5 knots towing a trawl (desouza-2016).
+  sources: ["nrc-2003", "desouza-2016"],
+  assumed: ["propellers", "shaftRate"],
 };
 
 /** Every class, in the order the contact database lists them. */
