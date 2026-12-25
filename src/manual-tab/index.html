@@ -1,7 +1,11 @@
 <!doctype html>
 <!--
-  index.html — page layout for the "Manual" tab of the Proofing and testing
-  suite.
+  index.html — page layout for the Manual on its own page: the "Manual" tab
+  of the Proofing and testing suite, and the standalone Manual file offered
+  on the front page ("Read the Manual",
+  submarine-sonar-missions-v<version>-manual.html, built in
+  scripts/build.mjs with the built-in font; its .txt download is the
+  Manual as readable plain text, written by src/manual/plain-text.ts).
 
   Plain-language summary:
     The game's full Manual, always open, filling the tab. It is the very same
@@ -13,17 +17,19 @@
       - search, section tabs, Expand/Collapse and the live pictures are the
         game's own code (src/game/manual-view.ts and manual-figures.ts).
     So any change to the game's Manual shows up here at the next build.
-    The only differences: there is no Close button (it is a tab, not a pop-up
-    window), and the small style block below makes the Manual fill the page
-    instead of floating over a game. The suite is dark only, like its other
-    tools. The build pastes the code in at APP_SCRIPT.
+    The only differences: there is no Close button (it is a whole page, not
+    a pop-up window), and the small style block below makes the Manual fill
+    the page instead of floating over a game. It is dark only, like the
+    suite's other tools. The game keeps its own Manual; this page is an
+    extra copy for reading without starting a mission. The build pastes the
+    code in at APP_SCRIPT.
 -->
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Manual</title>
-    <!-- FONT_FACE: the build puts nothing here (lite). No web fonts are fetched. -->
+    <title>Submarine Sonar Missions Manual v__GAME_VERSION__</title>
+    <!-- FONT_FACE: the build puts the built-in font here for the standalone Manual, and nothing in the suite's tab. No web fonts are fetched. -->
     <!-- GAME_STYLE: the build copies the game's whole style sheet here. -->
     <style>
       /* The Manual fills the tab: no dimmed game behind it, no floating window. */

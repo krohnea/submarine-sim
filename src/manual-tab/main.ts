@@ -1,5 +1,6 @@
 /**
- * main.ts — runs the "Manual" tab of the Proofing and testing suite.
+ * main.ts — runs the Manual on its own page: the "Manual" tab of the
+ * Proofing and testing suite, and the standalone Manual file on the front page.
  *
  * Plain-language summary:
  *   Starts the game's own Manual code (src/game/manual-view.ts) on this page,

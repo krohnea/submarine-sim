@@ -15,7 +15,13 @@
     Both are one file that works with no internet. On phones the table
     turns into one block per version, stacked down the page. A future online
     (multiplayer) build gets its own row here.
-    Below that, a "See How It Works" box links to the Proofing and Testing
+    Below the table, a "Read the Manual" box opens the game's Manual on its
+    own page (submarine-sonar-missions-v<version>-manual.html, the same
+    Manual as in the game), with "Download .html" and "Download as Text".
+    Unlike the game's, the Manual's text download is its words as readable
+    plain text (written by src/manual/plain-text.ts), not the page renamed.
+    The build fills in both sizes.
+    Further down, a "See How It Works" box links to the Proofing and Testing
     Suite (proof-suite.html), one line per tab (World map, Sound paths,
     Vessels, Fathometer, Manual, Audio bench, Tests; keep it in step with
     SUITE_TOOLS in scripts/build.mjs), presented as a way to learn how the simulation
@@ -247,6 +253,25 @@
         computer hides file endings, turn on "File name extensions" (Windows File Explorer, View menu) or "Show all
         filename extensions" (Mac Finder, Settings, Advanced) first.
       </p>
+      <!-- The Manual on its own (dist/submarine-sonar-missions-v<version>-manual.html): the same Manual as in the
+           game, built from the same text, for reading without starting a mission. The game keeps its own Manual. -->
+      <section class="suite" aria-labelledby="manual-title">
+        <h2 id="manual-title">Read the Manual</h2>
+        <p>
+          The game's full Manual on its own page, without starting a mission: how to play, how to run a sub and a
+          mission, the real science behind it, and every source. It is the same Manual as the one inside the game.
+        </p>
+        <p><a class="button" href="__MANUAL_FILE__">Open the Manual</a></p>
+        <p class="small get">
+          <a href="__MANUAL_FILE__" download>Download .html</a>
+          <a href="__MANUAL_TEXT_FILE__" download>Download as Text</a>
+          <span class="muted">(__MANUAL_KB__ KB, one file, works offline.)</span>
+        </p>
+        <p class="small muted">
+          <b>Download as Text</b> gives the Manual's words as plain text (__MANUAL_TEXT_KB__ KB) to read in any text
+          editor, such as Notepad or TextEdit. The pictures are left out, but their captions are kept.
+        </p>
+      </section>
       <!-- Accessibility features, listed here as the Game Accessibility Guidelines recommend
            ("Provide details of accessibility features on packaging and/or website"). -->
       <h2>Accessibility</h2>
