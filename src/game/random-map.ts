@@ -100,6 +100,7 @@ const SEA_WORDS = ["glassy calm", "calm", "smooth", "slight", "moderate", "rough
 export function describeMap(map: GeneratedMap): { label: string; text: string }[] {
   const { region, conditions, scenario } = map;
   const survey = scenario.survey!;
+  const islands = scenario.islands?.length ?? 0;
   const hour = Math.floor(conditions.startHour);
   const minutes = Math.floor((conditions.startHour - hour) * 60);
   const time = `${String(hour).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
@@ -117,6 +118,16 @@ export function describeMap(map: GeneratedMap): { label: string; text: string }[
   return [
     ...size,
     { label: "Seafloor", text: `${region.name}. ${region.description}` },
+    ...(islands > 0
+      ? [
+          {
+            label: islands === 1 ? "Island" : "Islands",
+            text:
+              `The chart shows ${islands === 1 ? "an island" : `${islands} islands`}. Keep well clear of the shallows ` +
+              `round ${islands === 1 ? "it" : "them"}, and remember that land blocks sound.`,
+          },
+        ]
+      : []),
     { label: "Water", text: `${capital(conditions.climateName)}, about ${Math.round(conditions.latitudeDeg)}° north.` },
     {
       label: "Weather",

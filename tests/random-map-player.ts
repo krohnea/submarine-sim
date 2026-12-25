@@ -72,8 +72,81 @@ export function playRandomMap(map: GeneratedMap, seed: number): PlayResult {
   };
 }
 
-/** Drive at 8 knots to a chart position, keeping 50 m off the bottom under the keel and on the chart ahead. */
+/** Water the script won't cross on the chart, metres: the same as the fairness checks ask for. */
+const SAFE_DEPTH = 80;
+
+/**
+ * Turning points that take the sub from one chart position to another without
+ * crossing shallows, by the shortest way over 500 m squares of the chart. With
+ * nothing in the way it is just the goal itself. A goal on land or in the
+ * shallows is swapped for the nearest square that can be reached.
+ */
+function chartRoute(game: Game, from: Point, goal: Point): Point[] {
+  const chart = game.world.chartTerrain;
+  /** Is the straight way between two places deep enough all along? */
+  const clear = (a: Point, b: Point) => {
+    const steps = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 100);
+    for (let i = 0; i <= steps; i++) {
+      const t = i / Math.max(1, steps);
+      if (chart.depthAt(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t) < SAFE_DEPTH) return false;
+    }
+    return true;
+  };
+  if (chart.islands.length === 0 || clear(from, goal)) return [goal];
+  const size = 500;
+  const n = Math.round(chart.sizeMetres / size);
+  const middle = (cell: number): Point => ({
+    x: ((cell % n) + 0.5) * size,
+    y: (Math.floor(cell / n) + 0.5) * size,
+  });
+  const cellOf = (p: Point) =>
+    Math.min(n - 1, Math.floor(p.y / size)) * n + Math.min(n - 1, Math.max(0, Math.floor(p.x / size)));
+  const came = new Map<number, number>([[cellOf(from), -1]]);
+  // Spread out from the start one ring of squares at a time. Good enough for a script: corners are cut afterwards.
+  const queue = [cellOf(from)];
+  for (const cell of queue) {
+    for (const [dx, dy] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ]) {
+      const [col, row] = [(cell % n) + dx, Math.floor(cell / n) + dy];
+      const next = row * n + col;
+      if (col < 0 || row < 0 || col >= n || row >= n || came.has(next)) continue;
+      const m = middle(next);
+      if (chart.depthAt(m.x, m.y) < SAFE_DEPTH + 10) continue;
+      came.set(next, cell);
+      queue.push(next);
+    }
+  }
+  const off = (cell: number) => Math.hypot(middle(cell).x - goal.x, middle(cell).y - goal.y);
+  const last = queue.reduce((best, cell) => (off(cell) < off(best) ? cell : best));
+  const squares: Point[] = [];
+  for (let cell = last; cell !== -1; cell = came.get(cell)!) squares.unshift(middle(cell));
+  // Cut the corners: from each place, go straight to the furthest square that can be reached safely.
+  const route: Point[] = [];
+  let at = from;
+  for (let i = 0; i < squares.length; ) {
+    let far = i;
+    for (let j = squares.length - 1; j > i; j--)
+      if (clear(at, squares[j])) {
+        far = j;
+        break;
+      }
+    route.push((at = squares[far]));
+    i = far + 1;
+  }
+  return route;
+}
+
+/** Drive to a chart position, round any island on the way. */
 function driveTo(game: Game, to: Point, wantedDepth: () => number): void {
+  for (const turn of chartRoute(game, game.navigation, to)) driveStraight(game, turn, wantedDepth);
+}
+
+/** Drive at 8 knots to a chart position, keeping 50 m off the bottom under the keel and on the chart ahead. */
+function driveStraight(game: Game, to: Point, wantedDepth: () => number): void {
   const { world, own } = game;
   own.orders.speedKnots = 8;
   for (let i = 0; i < 700; i++) {

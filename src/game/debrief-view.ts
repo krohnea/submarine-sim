@@ -146,6 +146,8 @@ export class DebriefView {
       resolution: MAP_RESOLUTION,
       brightness: ui.chartBrightness,
       depthStops: ui.depthStops,
+      land: ui.land,
+      coast: ui.coast,
     });
   }
 
@@ -238,6 +240,8 @@ export class DebriefView {
       resolution: MAP_RESOLUTION,
       showBottomType: this.showBottomType,
       depthStops: ui.depthStops,
+      land: ui.land,
+      coast: ui.coast,
     });
   }
 
@@ -300,8 +304,10 @@ export class DebriefView {
     const chart = w.chartTerrain.depthAt(x, y);
     el(IDS.hover).textContent =
       this.mode === "chart"
-        ? `${where} · chart depth ${chart.toFixed(0)} m`
-        : `${where} · real seafloor ${(w.terrain.depthAt(x, y) - w.terrain.tideMetres).toFixed(0)} m at low water, chart says ${chart.toFixed(0)} m · ${BOTTOM_TYPES[w.terrain.bottomTypeAt(x, y)].name}`;
+        ? `${where} · ${chart > 0 ? `chart depth ${chart.toFixed(0)} m` : "land"}`
+        : chart <= 0
+          ? `${where} · land, ${(-chart).toFixed(0)} m above the sea`
+          : `${where} · real seafloor ${(w.terrain.depthAt(x, y) - w.terrain.tideMetres).toFixed(0)} m at low water, chart says ${chart.toFixed(0)} m · ${BOTTOM_TYPES[w.terrain.bottomTypeAt(x, y)].name}`;
   }
 
   /** Draw the map at the replay moment. */

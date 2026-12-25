@@ -56,8 +56,10 @@ export class DeadReckoning {
   /** Add `dt` seconds of travel using only what the ship's own instruments know. */
   update(dt: number, own: Vessel): void {
     const heading = degToRad(own.headingDeg);
-    this.x += Math.sin(heading) * own.speedMps * dt;
-    this.y += Math.cos(heading) * own.speedMps * dt;
+    // Backing off a shore counts too: the log sees the water going the other way.
+    const ahead = own.speedMps - own.asternMps;
+    this.x += Math.sin(heading) * ahead * dt;
+    this.y += Math.cos(heading) * ahead * dt;
     this.x = clamp(this.x, 0, this.mapSizeMetres);
     this.y = clamp(this.y, 0, this.mapSizeMetres);
     this.sinceTrackPoint += dt;

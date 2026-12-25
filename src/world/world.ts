@@ -126,7 +126,7 @@ function makeController(c: VesselSpec["controller"]): Controller {
     case "circle":
       return new CircleController(c.centerX, c.centerY, c.radius, c.clockwise);
     case "transit":
-      return new TransitController(c.from, c.to, c.speedKnots);
+      return new TransitController(c.from, c.to, c.speedKnots, c.via, c.startLeg);
     case "wander":
       return new WanderController(c);
     case "hold":

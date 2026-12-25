@@ -53,6 +53,7 @@ export type Seafloor = Pick<
   | "depthProfile"
   | "valleys"
   | "shallowRockDepth"
+  | "islands"
 >;
 
 /** One rolled seafloor, with the words the briefing uses for it. */

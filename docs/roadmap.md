@@ -174,8 +174,8 @@ Inside every milestone, items are sorted into three groups (decided 2026-12-15):
 **Larger maps with islands (plan approved 2026-12-25)**
 
 1. **Large maps, no islands yet (built, v0.5.7).** The Random Map screen has a size choice: Standard (24 km) or Large (48 km). The code shows the size, for example SUB-L-482913, and Standard codes keep making the same maps as before. A Large map has room for more kinds of seafloor in one sea, and more ships. The training missions stay at 24 km.
-2. **Islands on Large maps.** Some Large maps get one or more islands, with sizes and slopes taken from published surveys. Islands block sound and pings, so a ship can be hidden behind one. The chart shows the coastline, and running into the shallows puts you aground. Ships steer around them.
-3. **Check and tune.** The scripted player plays hundreds of Large maps, to show they can be won and never start you, the target or a ship on land. Missions 1 to 3 must come out identical to before. The Manual gets an Islands topic, and the proofs and other docs are updated.
+2. **Islands on Large maps (built, v0.5.10).** About half of Large maps get one to three islands, with sizes and slopes taken from published surveys. Islands block sound and pings, so a ship can be hidden behind one. The chart shows the coastline, and running into the shallows puts you aground. Ships steer around them.
+3. **Check and tune (done with step 2, proof 57).** The scripted player plays hundreds of Large maps, to show they can be won and never start you, the target or a ship on land. Missions 1 to 3 must come out identical to before. The Manual gets an Islands topic, and the proofs and other docs are updated.
 
 | Choice | Decided | Why |
 | --- | --- | --- |

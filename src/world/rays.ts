@@ -332,6 +332,7 @@ export function traceFan(env: SliceEnvironment, sourceDepth: number, options: Tr
       }
       // ---- bounce off the seafloor (tilted by its local slope) ----
       bottom.at(r);
+      if (bottom.depth <= 0) break; // the path has reached a coast: land lets no sound through
       if (z > bottom.depth) {
         // The seafloor's "normal": the direction straight out of the bottom, tilted by its slope. A bounce reverses
         // the part of the path's direction that points into the bottom and keeps the rest, like a ball off a ramp.

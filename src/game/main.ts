@@ -1563,7 +1563,7 @@ function updateInstruments(): void {
   const trend = tideTrend(world.scenario.tide, world.timeSeconds);
   setText("keel-depth", `${keelDepth.toFixed(0)} m`);
   setText("keel-offset", `hull centre ${hullDepth.toFixed(0)} m + ${keelOffset} m to the keel`);
-  setText("chart-depth", `${chartDepth.toFixed(0)} m`);
+  setText("chart-depth", chartDepth > 0 ? `${chartDepth.toFixed(0)} m` : "land");
   setText("tide", trend === "none" ? "none" : `+${tide.toFixed(1)} m`);
   setText(
     "tide-trend",
@@ -1612,6 +1612,13 @@ function updateInstruments(): void {
   byId("cav-light").classList.toggle("on", noise.cavitating);
   byId("deaf-meter").style.width = `${clamp(budget.selfDeafeningDb * 4, 0, 100)}%`;
   byId("aground").hidden = !own.grounded;
+  // Deeper down, rising frees the sub. On a shore the crew backs off without being told.
+  setText(
+    "aground",
+    own.asternMps > 0
+      ? "AGROUND on a shore. Too shallow to rise clear, so the crew is backing off."
+      : "AGROUND. Order a shallower depth to float free.",
+  );
   // The warnings: running aground, and getting close to the edge of the map.
   const edge = edgeWarning(navigation.x, navigation.y, world.terrain.sizeMetres, own.atMapEdge);
   const edgeAlert = byId("edge-alert");

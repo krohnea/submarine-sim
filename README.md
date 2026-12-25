@@ -5,15 +5,15 @@ is a real, simulated 3D ocean. Players never see it; sensors read from it.
 
 **Play it in your browser:** https://krohnea.github.io/submarine-sim/ (the
 front page always has the current version, a Play button and both
-downloads). Version 0.5.9, released 2026-12-25. Two builds of the same
+downloads). Version 0.5.10, released 2026-12-25. Two builds of the same
 game, both a single file that never connects to the internet:
 
 - **Standard font** (recommended; IBM Plex Sans built in, looks the same
   everywhere, and its code is fully explained inside the file; the front
   page's Play Now button opens it):
-  https://krohnea.github.io/submarine-sim/submarine-sonar-missions-v0.5.9-offline-standard-font.html
+  https://krohnea.github.io/submarine-sim/submarine-sonar-missions-v0.5.10-offline-standard-font.html
 - **Lite** (smallest, uses your computer's own fonts, no notes in the code):
-  https://krohnea.github.io/submarine-sim/submarine-sonar-missions-v0.5.9-offline-lite.html
+  https://krohnea.github.io/submarine-sim/submarine-sonar-missions-v0.5.10-offline-lite.html
 
 The front page offers each build two ways: **Download .html** (ready to play)
 and **Download as Text** (the same file with a `.txt` ending, to keep or send
@@ -66,7 +66,8 @@ This repository holds:
     every contact, or freeplay with no goal), press New Map until you like
     one, or type a code to play a map again. Maps come in two sizes: Standard
     (24 km across) and Large (48 km), whose codes have an L, such as
-    SUB-L-482913. The same code gives the same map in the same version of the
+    SUB-L-482913. About half of Large maps have islands, which block sound.
+    The same code gives the same map in the same version of the
     game. Nothing is saved.
 
   Layout: a ship's-condition strip across the top (heading, rudder, speed,
@@ -253,11 +254,13 @@ Everything about a random map is rolled from its code. Files in `src/generator/`
 | `dice.ts` | The seeded random numbers, one separate stream for each part of the map, so a change to one part doesn't reshuffle the others. |
 | `region.ts` | The seafloor: shelf edge, deep shelf, seamounts, ridge or abyssal hills, with the published sizes and slopes; and the survey the chart is drawn from. |
 | `large-region.ts` | The seafloor of Large (48 km) maps: two of those kinds joined, inside the same limits. |
+| `islands.ts` | The islands on about half of Large maps: how many, where, how big and how steep, inside published limits. |
 | `climate.ts` | Season and water layers, weather, rain and currents. |
 | `traffic.ts` | Ships, fishing boats and sea life. |
 | `fairness.ts` | Whether the map can be won. |
 | `generate.ts` | Puts it together: code in, finished map out. |
 
+`src/world/islands.ts` turns an island's few numbers into land, coast and slopes.
 `src/world/survey.ts` runs a pretend survey ship over the true seafloor and
 draws the chart from its soundings. `src/game/random-map.ts` writes the
 briefing, and `src/game/new-map-view.ts` is the New Map screen. The map comes
@@ -449,7 +452,7 @@ says what it does and why, and explain the steps inside longer ones.
 ## How the website updates (publishing)
 
 The game is published free with GitHub Pages at
-https://krohnea.github.io/submarine-sim/submarine-sonar-missions-v0.5.9-offline-standard-font.html
+https://krohnea.github.io/submarine-sim/submarine-sonar-missions-v0.5.10-offline-standard-font.html
 and ...-offline-lite.html (the file name carries the version, so those addresses change with each
 release). The front page, https://krohnea.github.io/submarine-sim/, is
 built from `src/site/index.html` and always points to the current files,

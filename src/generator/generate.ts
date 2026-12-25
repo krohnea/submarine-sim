@@ -10,7 +10,8 @@
  *   downloaded: the code IS the map.
  *
  *   How one map is made:
- *     1. Roll the seafloor (region.ts), the water and weather (climate.ts),
+ *     1. Roll the seafloor (region.ts), on some Large maps an island or two
+ *        (islands.ts), the water and weather (climate.ts),
  *        the survey the chart is drawn from, and the ships (traffic.ts).
  *     2. Put in the goal: a wreck among uncharted rocks, a submarine on patrol,
  *        or a busy sea whose every ship and animal must be told apart. Freeplay
@@ -40,9 +41,10 @@ import {
 import { rollConditions, type Conditions } from "./climate.ts";
 import { Dice, mixSeed } from "./dice.ts";
 import { audibleSources, checkSubmarine, checkWreck, Routes } from "./fairness.ts";
+import { rollIslands } from "./islands.ts";
 import { rollLargeRegion, type LargeRegionKind } from "./large-region.ts";
 import { MAP_METRES, rollRegion, rollSurvey, type MapSize, type Region, type RegionKind } from "./region.ts";
-import { rollSeaLife, rollTraffic } from "./traffic.ts";
+import { distanceToStretch, rollSeaLife, rollTraffic } from "./traffic.ts";
 
 /** What the player has to do on a random map. */
 export type Goal = "wreck" | "sub" | "contacts" | "free";
@@ -117,6 +119,9 @@ const LARGE_REGIONS_FOR: Record<Goal, readonly LargeRegionKind[]> = {
   free: ["shelf-to-deep", "banks-and-drop", "seamount-chain", "ridge-and-seamounts"],
 };
 
+/** How many Large maps have islands: about half. Standard maps have none: at 24 km across there is too little room. */
+const ISLAND_SHARE = 0.5;
+
 /** "Identify every contact" maps have at least this many ships and animals to tell apart, and at most this many. */
 export const CONTACTS_LIMITS = { fewest: 3, most: 7 } as const;
 
@@ -146,6 +151,10 @@ function rollMap(code: MapCode, attempt: number): RolledMap | string {
     code.size === "large"
       ? rollLargeRegion(place.pick(LARGE_REGIONS_FOR[code.goal]), dice("seafloor"))
       : rollRegion(place.pick(REGIONS_FOR[code.goal]), dice("seafloor"));
+  // Whether a code has islands is settled once, not anew on every attempt. Otherwise the maps with islands, which are
+  // rejected more often, would end up rarer than intended.
+  if (code.size === "large" && new Dice(mixSeed(code.seed, `${family}/islands or not`, 0)).chance(ISLAND_SHARE))
+    region.seafloor.islands = rollIslands(dice("islands"), region);
   const conditions = rollConditions(dice("water"), mapMetres, code.goal === "wreck");
   const bare: Scenario = {
     name: `Random map ${formatCode(code)}`,
@@ -492,6 +501,14 @@ function checkTraffic(
 ): string | null {
   for (const { controller: c } of ships) {
     if (c.kind === "transit") {
+      if (c.via) {
+        // A lane that bends round an island: measure to each of its stretches.
+        const lane = [c.from, ...c.via, c.to];
+        const gap = (p: { x: number; y: number }) =>
+          Math.min(...lane.slice(1).map((end, i) => distanceToStretch(p, lane[i], end)));
+        if (gap(aim) < 3_000 || gap(player) < 1_500) return "a shipping lane runs right over the target or the start";
+        continue;
+      }
       const length = Math.hypot(c.to.x - c.from.x, c.to.y - c.from.y);
       // How far a point lies to the side of the lane.
       const off = (p: { x: number; y: number }) =>
