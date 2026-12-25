@@ -46,13 +46,19 @@
  *                                 which lists every topic that has one.
  *                                 Allowed in any section.
  *     a line "[[sources]]"     -> the whole source list, one topic per
- *                                 source: full citation, address, what the
- *                                 game uses it for, any change made for
- *                                 gameplay, a one-line status (the verdict
- *                                 only; the detailed checking notes live in
- *                                 docs/sources-and-proofs.md), and buttons
+ *                                 source: a table with one labelled row
+ *                                 per detail (title, authors, year, type,
+ *                                 where published, address, what the game
+ *                                 uses it for, any change made for gameplay,
+ *                                 and a one-line status: the verdict only;
+ *                                 the detailed checking notes live in
+ *                                 docs/sources-and-proofs.md), the full
+ *                                 reference to cite it by, and buttons
  *                                 back to every topic that cites it; then
- *                                 "Not Sourced Yet".
+ *                                 "Not Sourced Yet". The tables are drawn
+ *                                 in the browser from one compact list,
+ *                                 to keep the file small (see
+ *                                 src/manual/source-details.ts).
  *   A Real Science topic that other topics point to gets a line of buttons
  *   back to them. All jumps are <button>s handled by
  *   src/game/manual-view.ts, never web links. An unknown source id or
@@ -60,6 +66,10 @@
  */
 
 import { SOURCES, type Source } from "../sources/sources.ts";
+import { shortCitation, sourceDataScript } from "./source-details.ts";
+
+// Kept here too so older imports (and the tests) still find them.
+export { fullCitation, shortCitation } from "./source-details.ts";
 
 /** Make text safe to put inside HTML. */
 function escapeHtml(text: string): string {
@@ -236,67 +246,23 @@ export interface ManualSection {
 /** The section that holds the science topics that "[[science: ...]]" points to. */
 const SCIENCE_SECTION = "The Real Science";
 
-/** "Surname, I." -> "Surname"; an organization's name stays whole. */
-const surname = (author: string): string => author.split(",")[0];
-
-/** Short form for a source's clickable title, e.g. "Chapman and Harris (1962)". */
-export function shortCitation(s: Source): string {
-  const a = s.authors;
-  const who =
-    a.length === 0
-      ? ""
-      : a.length === 1
-        ? surname(a[0])
-        : a.length === 2
-          ? `${surname(a[0])} and ${surname(a[1])}`
-          : `${surname(a[0])} et al.`;
-  const year = s.year === undefined ? "" : ` (${s.year})`;
-  return who ? `${who}${year}: ${s.title}` : `${s.title}${year}`;
-}
-
-/** Full citation, e.g. "Chapman, R. P. and Harris, J. H. (1962). <i>Title</i>. Journal, vol. 34. Paper." */
-export function fullCitation(s: Source): string {
-  const a = s.authors;
-  const who = a.length <= 1 ? (a[0] ?? "") : `${a.slice(0, -1).join("; ")} and ${a.at(-1)}`;
-  const parts = [
-    `${escapeHtml(who)}${s.year === undefined ? "" : ` (${s.year})`}`,
-    `<i>${escapeHtml(s.title)}</i>`,
-    s.publishedIn ? escapeHtml(s.publishedIn) : "",
-    escapeHtml(s.type.charAt(0).toUpperCase() + s.type.slice(1)),
-  ].filter(Boolean);
-  // Join with ". ", but don't double a stop when a part already ends with one
-  // (initials like "Collins, A. R.", or a title ending in "?").
-  const endsWithStop = (text: string) => /[.?!](<\/i>)?$/.test(text);
-  return parts.reduce((text, part) => (text ? `${text}${endsWithStop(text) ? " " : ". "}${part}` : part), "") + ".";
-}
-
-/** What each verdict means, in the player's words. */
-const VERDICT_TEXT: Record<Source["verdict"], string> = {
-  verified: "Checked: the source says what the game uses.",
-  weak: "A weaker source (second-hand or unattributed), to be replaced with a stronger one.",
-  fix: "Checked: the game or its citation differs from the source; a fix is planned.",
-  "not-opened": "Not yet checked against the source itself.",
-};
-
 /** A place in the Manual that cites or points to something, for "back" buttons. */
 interface Place {
   id: string;
   title: string;
 }
 
-/** One source as a topic in the Sources tab. */
-function sourceTopic(s: Source, n: number, citedIn: Place[]): string {
-  const rows = [
-    `<p>${fullCitation(s)}</p>`,
-    s.link ? `<p><b>Where to find it:</b> <span class="m-url">${escapeHtml(s.link)}</span></p>` : "",
-    `<p><b>How the game uses it:</b> ${escapeHtml(s.howGameUses)}</p>`,
-    s.changesForGameplay ? `<p><b>Changes made for gameplay:</b> ${escapeHtml(s.changesForGameplay)}</p>` : "",
-    // One plain line: the checking notes (s.checked) are working notes for
-    // the project, kept in docs/sources-and-proofs.md, not shown to players.
-    `<p><b>Status:</b> ${VERDICT_TEXT[s.verdict]}</p>`,
-    backButtons("Cited in", citedIn),
-  ];
-  return `<details class="m-topic m-src" id="m-src-${s.id}" data-n="${n}"><summary>${n}. ${escapeHtml(shortCitation(s))}</summary><div class="m-body">${rows.join("")}</div></details>`;
+/**
+ * One source as a topic in the Sources tab: its clickable title, an empty
+ * box where the details table goes, and buttons back to every topic that
+ * cites it. The table itself (one labelled row per detail, then "Cite as")
+ * is drawn in the browser from the compact source list that
+ * sourceDataScript() adds once (see src/manual/source-details.ts), so the
+ * row labels aren't stored 79 times in the game file.
+ */
+function sourceTopic(s: Source, n: number, index: number, citedIn: Place[]): string {
+  const body = `<div class="m-src-fill" data-i="${index}"></div>` + backButtons("Cited in", citedIn);
+  return `<details class="m-topic m-src" id="m-src-${s.id}" data-n="${n}"><summary>${n}. ${escapeHtml(shortCitation(s))}</summary><div class="m-body">${body}</div></details>`;
 }
 
 /** The "Not Sourced Yet" topic: what a "?" mark means, and buttons back to every topic that has one. */
@@ -397,7 +363,8 @@ export function manualToHtml(
         const lead = s.lead.filter((l) => l.trim() !== "[[sources]]");
         if (lead.some((l) => l.trim())) parts.push(`<div class="m-lead">${blocksToHtml(lead)}</div>`);
         const ordered = [...sources].sort((a, b) => footnote.get(a.id)! - footnote.get(b.id)!);
-        for (const src of ordered) parts.push(sourceTopic(src, footnote.get(src.id)!, citedIn.get(src.id) ?? []));
+        ordered.forEach((src, i) => parts.push(sourceTopic(src, footnote.get(src.id)!, i, citedIn.get(src.id) ?? [])));
+        parts.push(sourceDataScript(ordered));
         topicCount += ordered.length;
         if (unsourcedIn.length) {
           parts.push(unsourcedTopic(unsourcedIn));

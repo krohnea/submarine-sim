@@ -26,6 +26,7 @@
  */
 
 import { renderFigures } from "./manual-figures.ts";
+import { fillSourceDetails } from "../manual/source-details.ts";
 
 /** The Manual window and its controls. */
 export class ManualView {
@@ -62,6 +63,9 @@ export class ManualView {
     this.scroll = byId("manual-scroll");
     this.search = byId("manual-search") as HTMLInputElement;
     this.status = byId("manual-status");
+    // Draw each source's details table from the compact list first, so the
+    // topics (and the search) start out with the finished text.
+    fillSourceDetails(this.scroll);
     this.topics = [...this.scroll.querySelectorAll<HTMLDetailsElement>("details.m-topic")];
     for (const t of this.topics) {
       this.originalHtml.set(t, t.innerHTML);
