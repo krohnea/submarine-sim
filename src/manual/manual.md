@@ -244,7 +244,7 @@ Why it works: [[science: Spreading and Absorption]]
 - Click a line to read its pitch.
 - Lines slide right while a contact closes on you and left as it moves away (Doppler).
 - **New Contact on This Bearing** starts tracking what you're listening to.
-- Compare what you see with the **Database** (or I): its **Ships** page lists the tones and propeller ranges of each class of vessel, and its **Sea Life** page says what each animal looks like.
+- Compare what you see with the **Database** (or I): its **Ships** page lists the tones and propeller ranges of each class of vessel, and its **Sea Life** page says what each animal looks like. A small **?** there marks a value the game assumes.
 
 Why it works: [[science: LOFAR: Reading Machinery Tones]] [[science: DEMON: Reading the Propeller]] [[science: Doppler]]
 
@@ -784,7 +784,7 @@ The game models wind noise from a 2021 model built on 291 long ocean recordings,
 - **Flow noise:** water rushing past the hull. It grows quickly with speed and also deafens your own sonar.[^ross-1976]
 - **Cavitation:** above a certain speed, low pressure behind the propeller blades makes the water boil into tiny bubbles that collapse loudly. It's the loudest normal noise a ship makes. Deeper water pushes harder on the blades, so the deeper you are, the faster you can go before cavitation starts.[^ross-1976]
 - **How loud, and how it grows with speed:** big merchant ships are far louder than fishing boats, and ships of one type vary by a couple of dB.[^nrc-2003][^mckenna-2012] The game raises propeller and flow noise 60 dB for every tenfold rise in speed, the standard model;[^macgillivray-dejong-2021] measured merchant ships grow a little more slowly than that.[^veirs-2016]
-- **Engines and propellers:** each vessel class's shaft speeds, blade counts and engine firing rates come from engine makers' data and published ship studies.[^man-2021-engines][^man-2019-feeder][^korlak-2021] The ferry's two shafts turning 1-2% apart is the game's own guess.[?]
+- **Engines and propellers:** the container ship's and the ferry's shaft speeds, blade counts and engine firing rates come from engine makers' data and published ship studies.[^man-2021-engines][^man-2019-feeder][^korlak-2021] The ferry's two shafts turning 1-2% apart is the game's own guess, and so are most of these numbers for the other classes.[?] The Database puts a ? beside each one.
 - **Going quiet:** a submarine can shut down machinery it doesn't need, which is called silent running.[^vote-1985] In the game a quiet submarine switches off its pump and its machinery drops 6 dB; the 6 dB is the game's own figure.[?]
 
 ### The Sonar Equations

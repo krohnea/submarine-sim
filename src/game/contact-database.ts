@@ -15,6 +15,13 @@
  *     - whether it can run quiet (some lines can disappear)
  *   The player checks which class all their measurements fit.
  *
+ *   Some values are the game's own choice, with no published source yet.
+ *   Those carry a small dashed "?", the same mark the Manual uses. Clicking
+ *   it opens the Manual's Not Sourced Yet topic. Which values get one is
+ *   listed with the class itself (`assumed` in vessel-classes.ts and
+ *   `assumedSigns` in sea-life.ts), never here, so a mark and its number
+ *   stay together. A rate worked out from an assumed value is marked too.
+ *
  *   The window has two pages, picked with the buttons at its top: Ships
  *   (submarines too) and Sea Life, the animals that make sound
  *   (src/world/sea-life.ts). It opens on the page last looked at. Animals have no fixed pitches or blade counts to list, so each card says
@@ -29,7 +36,13 @@
  *   links, so the offline game never connects to the internet.
  */
 
-import { SEA_LIFE_CLASSES, VESSEL_CLASSES, type Range, type SeaLifeClass, type VesselClass } from "../world/index.ts";
+import { SEA_LIFE_CLASSES, VESSEL_CLASSES, type AssumedValue, type Range, type SeaLifeClass, type VesselClass } from "../world/index.ts";
+
+/** Written after an assumed value in a row's text, as in manual.md; shown on the card as a dashed "?" button. */
+export const ASSUMED_MARK = "[?]";
+
+/** Element id of the Manual's "Not Sourced Yet" topic, which a "?" opens (UNSOURCED_ID in src/manual/markdown.ts). */
+const UNSOURCED_TOPIC = "m-src-unsourced";
 
 /** One line of the database card: a label and its value, as text. */
 export interface DatabaseRow {
@@ -61,6 +74,13 @@ function rangeText(r: Range, digits: number, unit: string): string {
   return a === b ? `${a} ${unit}` : `${a}-${b} ${unit}`;
 }
 
+/** Format a range of fractions as a percentage: "1-2%" for 0.01 to 0.02. */
+function percentText(r: Range): string {
+  const a = (r.min * 100).toFixed(0);
+  const b = (r.max * 100).toFixed(0);
+  return a === b ? `${a}%` : `${a}-${b}%`;
+}
+
 /** Shaft turns per second over the class's usual speeds (with the second shaft's offset). */
 export function shaftRateRangeHz(cls: VesselClass): Range {
   const s = cls.shaftSpeed;
@@ -77,14 +97,16 @@ export function shaftRateRangeHz(cls: VesselClass): Range {
 
 /** The database rows for one kind of sea life. */
 export function describeSeaLife(kind: SeaLifeClass): DatabaseRow[] {
-  const s = kind.signs;
+  // One sign's text, with the "?" mark if it rests on the game's own choice.
+  const sign = (key: keyof SeaLifeClass["signs"]) =>
+    kind.signs[key] + (kind.assumedSigns?.includes(key) ? ASSUMED_MARK : "");
   return [
-    { label: "Waterfall", value: s.waterfall },
-    { label: "LOFAR", value: s.lofar },
-    { label: "DEMON", value: s.demon },
-    { label: "By Ear", value: s.listening },
-    { label: "On a Ping", value: s.ping },
-    { label: "Where and When", value: s.where },
+    { label: "Waterfall", value: sign("waterfall") },
+    { label: "LOFAR", value: sign("lofar") },
+    { label: "DEMON", value: sign("demon") },
+    { label: "By Ear", value: sign("listening") },
+    { label: "On a Ping", value: sign("ping") },
+    { label: "Where and When", value: sign("where") },
     { label: "Sources", value: kind.sources.join(", "), sourceIds: kind.sources },
   ];
 }
@@ -94,13 +116,15 @@ export function describeClass(cls: VesselClass): DatabaseRow[] {
   // The blade rate is how often a propeller blade sweeps past: the shaft rate times the number of blades.
   const shaft = shaftRateRangeHz(cls);
   const blade = { min: shaft.min * cls.propellerBlades, max: shaft.max * cls.propellerBlades };
+  // The "?" mark if any of these values is the game's own choice, otherwise nothing.
+  const mark = (...values: AssumedValue[]) => (values.some((v) => cls.assumed.includes(v)) ? ASSUMED_MARK : "");
   const rows: DatabaseRow[] = [
-    { label: "Usual Speed", value: rangeText(cls.typicalSpeedKnots, 0, "kn") },
+    { label: "Usual Speed", value: rangeText(cls.typicalSpeedKnots, 0, "kn") + mark("speed") },
     {
       label: "Propellers",
       value:
         (cls.shafts === 2 ? "Two shafts" : "One shaft") +
-        `, ${cls.propellerBlades} blades, ` +
+        `, ${cls.propellerBlades} blades${mark("propellers")}, ` +
         (cls.shaftSpeed.kind === "constant"
           ? "variable pitch at a constant shaft rate (shaft line does not move with speed)"
           : "fixed pitch (shaft line moves with speed)"),
@@ -109,30 +133,33 @@ export function describeClass(cls: VesselClass): DatabaseRow[] {
       label: "DEMON Shaft Rate",
       value:
         rangeText(shaft, 2, "Hz") +
-        (cls.shafts === 2 ? " (two close lines; the gap is easiest to see at twice the blade rate)" : ""),
+        mark("shaftRate") +
+        (cls.shafts === 2 && cls.secondShaftOffset
+          ? ` (two close lines, ${percentText(cls.secondShaftOffset)} apart${mark("secondShaft")}; the gap is easiest to see at twice the blade rate)`
+          : ""),
     },
-    { label: "DEMON Blade Rate", value: rangeText(blade, 1, "Hz") },
+    { label: "DEMON Blade Rate", value: rangeText(blade, 1, "Hz") + mark("shaftRate", "propellers") },
   ];
   // A diesel bolted straight to the shaft fires once per cylinder per turn, which makes its own line.
   if (cls.directDriveCylinders) {
     const n = cls.directDriveCylinders;
     rows.push({
       label: "Engine Firing",
-      value: `${rangeText({ min: shaft.min * n, max: shaft.max * n }, 1, "Hz")} (diesel bolted to the shaft: ${n} x shaft rate)`,
+      value: `${rangeText({ min: shaft.min * n, max: shaft.max * n }, 1, "Hz")}${mark("shaftRate", "cylinders")} (diesel bolted to the shaft: ${n} x shaft rate)`,
     });
   }
   // One row for each machine that hums.
   for (const t of cls.machineryTonals) {
     rows.push({
       label: "LOFAR Line",
-      value: `${rangeText(t.hz, 1, "Hz")}: ${t.label}${t.securable ? " (stops when running quiet)" : ""}`,
+      value: `${rangeText(t.hz, 1, "Hz")}${t.assumed ? ASSUMED_MARK : ""}: ${t.label}${t.securable ? " (stops when running quiet)" : ""}`,
     });
   }
   rows.push({
     label: "Quiet State",
     value:
       cls.quietFloorReductionDb > 0
-        ? `Yes: secures machinery, hiss about ${cls.quietFloorReductionDb} dB lower when slow`
+        ? `Yes: secures machinery, hiss about ${cls.quietFloorReductionDb} dB lower${mark("quietDrop")} when slow`
         : "No",
   });
   rows.push({ label: "Sources", value: cls.sources.join(", "), sourceIds: cls.sources });
@@ -144,9 +171,14 @@ function esc(text: string): string {
   return text.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 }
 
-/** A row's value cell: text, or for Sources one numbered button per source. */
+/** The "?" button beside an assumed value. It opens the Manual the same way a source number does. */
+const ASSUMED_BUTTON =
+  `<button type="button" class="db-src db-assumed" data-source="${UNSOURCED_TOPIC}" ` +
+  `title="The game's own choice, no source yet (opens in the Manual)" aria-label="Assumed: no source yet">?</button>`;
+
+/** A row's value cell: text (with a "?" button after each assumed value), or for Sources one numbered button per source. */
 function cellHtml(r: DatabaseRow, lookup: SourceLookup): string {
-  if (!r.sourceIds) return esc(r.value);
+  if (!r.sourceIds) return esc(r.value).replaceAll(ASSUMED_MARK, ASSUMED_BUTTON);
   const buttons = r.sourceIds.map((id) => {
     const s = lookup(id);
     if (!s) throw new Error(`Database: source "${id}" is not in the Manual's Sources`);
@@ -158,12 +190,17 @@ function cellHtml(r: DatabaseRow, lookup: SourceLookup): string {
 /** The two pages of the database. */
 export type DatabasePage = "ships" | "sea-life";
 
+/** The sentence that explains the "?" mark, at the end of both pages' introductions. */
+const MARK_NOTE = " A ? marks a value the game assumes: it has no source yet.";
+
 /** What the top of the window says on each page. */
 export const PAGE_INTRO: Record<DatabasePage, string> = {
   ships:
-    "Every ship of a class is a little different, so each class lists ranges. A contact belongs to a class when everything you measure fits: LOFAR lines, DEMON shaft and blade rates, blade count and speed.",
+    "Every ship of a class is a little different, so each class lists ranges. A contact belongs to a class when everything you measure fits: LOFAR lines, DEMON shaft and blade rates, blade count and speed." +
+    MARK_NOTE,
   "sea-life":
-    "Animals make sound and can echo a ping, so they can look like a ship at first. None has a propeller, so none ever gives a DEMON line.",
+    "Animals make sound and can echo a ping, so they can look like a ship at first. None has a propeller, so none ever gives a DEMON line." +
+    MARK_NOTE,
 };
 
 /** One page as HTML: a card per vessel class, or a card per kind of sea life. */

@@ -2,14 +2,14 @@
 
 _Snapshot of the project's working document, published with the code. Kept in step by hand, so the working copy may be newer._
 
-The game’s sensors read a simulated ocean built on real physics. This doc holds the measured proofs, the science behind them, every source, and every test, as of v0.5.7.
+The game’s sensors read a simulated ocean built on real physics. This doc holds the measured proofs, the science behind them, every source, and every test, as of v0.5.8.
 
 | Part | What it answers |
 | --- | --- |
-| [Proofs](#proofs) | Does the game really do it? 54 numbered proofs with measured numbers and steps to check them yourself |
+| [Proofs](#proofs) | Does the game really do it? 55 numbered proofs with measured numbers and steps to check them yourself |
 | [Physics](#physics) | What is the real science, how does the game simulate it, and what is simplified? Includes features not built yet |
 | [Sources](#sources) | Where does each number come from, how well was it checked, and what was tuned for gameplay? |
-| [Tests](#tests) | What does each of the 265 automated tests check, in plain words? |
+| [Tests](#tests) | What does each of the 267 automated tests check, in plain words? |
 
 ### Find a topic
 
@@ -27,7 +27,7 @@ Proof numbers never change, so other documents can point to them.
 | Active sonar | 4, 5, 26 | Sonar systems and displays | Urick 1983 |
 | Fathometer | 6, 32 | Sonar systems and displays | Furuno manual, IHO C-13 |
 | Sound you hear | 12 | Listening by ear | Built from the same data as the displays |
-| Ship and sea noise, vessel classes | 13, 27, 28, 36 | Own ship; Vessel classes; Wind and wave noise | NRC 2003, McKenna 2012, MacGillivray & de Jong 2021, Hildebrand 2021 |
+| Ship and sea noise, vessel classes | 13, 27, 28, 36, 55 | Own ship; Vessel classes; Wind and wave noise | NRC 2003, McKenna 2012, MacGillivray & de Jong 2021, Hildebrand 2021 |
 | Navigation, depth gauge, tide, chart | 7, 14, 15, 16 | Navigation | Fofonoff & Millard 1983, NOAA |
 | Contacts and target motion analysis | 29, 30, 31 | Target motion analysis; Contact management | Sönmez & Hocaoğlu 2020 |
 | Layout, keyboard, colours, Settings, Manual pictures and sources | 18, 33, 34, 35, 38, 42, 43, 44, 45, 46, 50, 51, 53 | Not physics | WCAG 2.2, Okabe & Ito 2008, Nuñez et al. 2018 (cividis), Machado et al. 2009 for colours; Humminbird and Raymarine manuals for sonar polarity |
@@ -108,6 +108,8 @@ Yes. Every sensor in the game takes its readings from the hidden simulated ocean
 **Update, 25 Dec 2026 (v0.5.6, the code explained):** all **262 of 262** automated tests pass, 7 of them new (tests 45 and 138 to 143; later tests renumbered). The Standard font download now carries every note in the code, in plain language, with a START HERE guide at the top (proof 53). The game plays exactly as before, apart from one fix: keys no longer reach a paused mission from the Random Map screen.
 
 **Update, 25 Dec 2026 (v0.5.7, Large maps):** all **265 of 265** automated tests pass, 3 of them new (tests 126, 127 and 140; later tests renumbered). Random maps now come in two sizes, Standard (24 km) and Large (48 km). Standard codes make the same maps as before (proof 54).
+
+**Update, 25 Dec 2026 (v0.5.8, Database marks):** all **267 of 267** automated tests pass, 2 of them new (tests 234 and 235; later tests renumbered). The Contact Database puts a **?** beside every value the game assumes (proof 55). No ship sounds or behaves differently.
 
 ### How the game is built
 
@@ -973,7 +975,7 @@ Each source in the Manual's **Sources** tab ends with one plain line: **Status:*
 
 The **Water** tab (key 8) launches two kinds of probe. A float takes the probe up to the surface; then it sinks and draws the water on a graph, about 2 minutes to 760 m. The probe reads the hidden water where and when it was launched and adds its own small error, inside the limits the maker gives: 0.1 °C, 0.25 m/s and 2% of depth. The game never marks the layer; the player reads it off the bend. A solid line was measured; a dashed line was calculated (a temperature probe’s sound speed).
 
-**The probe follows the real water** (measured 23 Dec 2026, tests 235 to 238): over five different probes every temperature reading stays inside those limits at every depth; the layer read off the graph is within 5 m of the true layer in the west, in the east (more than 10 m deeper there) and 4 hours later.
+**The probe follows the real water** (measured 23 Dec 2026, tests 237 to 240): over five different probes every temperature reading stays inside those limits at every depth; the layer read off the graph is within 5 m of the true layer in the west, in the east (more than 10 m deeper there) and 4 hours later.
 
 **Mission 3 teaches what it says.** The submarine's sound compared with what the sonar needs (0 dB is just visible), from the starting place, averaged over 10 minutes:
 
@@ -1260,6 +1262,27 @@ Sizes: lite 571,954 to about 579,200 bytes; standard font 1,368,933 to about 1,3
 
 **Not checked by me:** Firefox (only Chromium is available here).
 
+#### 55. Assumed values marked in the Contact Database (v0.5.8)
+
+Some numbers on the Database cards are the game's own choice, with no published source yet. Each now has a small dashed **?** beside it, the same mark the Manual uses. Pressing it opens **Not Sourced Yet** in the Manual. Every number on every card was compared with the sources that card cites. A number counts as backed when a source gives it, or gives the figure its range is built around.
+
+| Card | Marked **?** | Backed by a source |
+| --- | --- | --- |
+| Type A attack submarine | Usual speed, blades, shaft and blade rates, both LOFAR lines, the 6 dB quiet drop | That machinery is switched off to go quiet |
+| Bulk carrier | Blades, shaft and blade rates, engine firing, 60 Hz generators | Usual speed |
+| Container ship | 60 Hz generators | Usual speed, blades, shaft and blade rates, engine firing |
+| Ro-pax ferry | Usual speed, the 1-2% gap between its shafts | Shafts, blades, shaft and blade rates, engine firing, 50 Hz generators |
+| Fishing boat | Blades, shaft and blade rates, engine firing, 50 Hz generator | Usual speed |
+| Your boat | Usual speed, blades, shaft and blade rates, both LOFAR lines | Nothing: its numbers are all the game's own |
+| Fin whale | Its echo on a ping (borrowed from a humpback's) | Everything else |
+| Humpback, fish chorus, snapping shrimp | Nothing | Everything on the card |
+
+**Two things came out of the check.** The Manual said every class's shaft speeds and blade counts come from published studies. That is true only of the container ship and the ferry, so the Manual now says so. And the ferry study's ship has a service speed of 25 knots, while the game's ferry sails at 16 to 22; that speed is marked, not changed.
+
+**Nothing about the ships changed.** 12,000 ships (6 classes, 2,000 seeds each) were built before and after, and every value came out identical. Eight random maps were compared with v0.5.7's field by field: only the Database's own labels differ (test 126).
+
+**Check it yourself:** press **Database** (or I) and look for the dashed **?** buttons. Press one to read what the mark means.
+
 ## Physics
 
 First written 10 Dec 2026
@@ -1452,6 +1475,8 @@ Built in M4 (src/world/vessel-classes.ts). Each ship’s values are picked from 
 | Ro-pax ferry, about 200 m | 2 shafts, 4 blades, variable pitch | constant 110–120 rpm; second shaft 1–2 % faster (assumed) | geared medium-speed diesel, firing about 38 Hz; 50 Hz | 122–126 dB | [Finnstar propulsion study](https://hrcak.srce.hr/file/381875), [McKenna 2012](https://www.cetus.ucsd.edu/docs/publications/McKennaJASA2012.pdf) |
 | Fishing boat, about 25 m | 1 shaft, 4 blades, geared | 32–38 rpm per knot | diesel firing 70–80 Hz; 50 Hz | 127–131 dB | [NRC 2003](https://nap.nationalacademies.org/catalog/10564/ocean-noise-and-marine-mammals) |
 | Type A attack submarine (older) | 1 shaft, 5 blades | 8.6–9.4 rpm per knot | 60 Hz generator; 204–216 Hz coolant pump (securable) | 134–136 dB | [Silent running](<https://en.wikipedia.org/wiki/Silent_running_(submarine)>) |
+
+**Assumed values.** Not every number above has a source. The in-game Database puts a **?** beside each one that is the game's own choice; proof 55 lists them.
 
 **Quiet state.** Real submarines cut noise by shutting down nonessential machinery ([silent running](<https://en.wikipedia.org/wiki/Silent_running_(submarine)>)). A class marks which machinery lines are securable. In the quiet state those lines stop and the machinery floor drops; for the Type A submarine the drop is 6 dB, assumed for gameplay balance. The broadband hiss only falls when the boat is slow enough for machinery, not flow, to set it.
 
@@ -1657,7 +1682,7 @@ The game's Manual shows only a one-line status for each source. The full note on
 | jensen-2011 | Verified | Book not opened (no open copy). The ray and beam equations it holds are confirmed in Porter 2019 and the BELLHOP manual (porter-2019, bellhop-manual-2019). |
 | kibblewhite-hampton-1980 | Verified | 2026-12-22: read; the attribution and units are legible, the printed equation only in part |
 | kizu-2011 | Verified | 2026-12-23: opened; fall coefficients 6.691 and 0.00225 and the error figures read in the paper |
-| korlak-2021 | Verified | 2026-12-22: re-read: four Wärtsilä 8L46F (600 rpm max, 576 rpm normal), two 4-bladed controllable-pitch propellers at 115 rpm |
+| korlak-2021 | Verified | 2026-12-22: re-read: four Wärtsilä 8L46F (600 rpm max, 576 rpm normal), two 4-bladed controllable-pitch propellers at 115 rpm. 2026-12-25: re-read: service speed 25 knots, generator sets at 750 rpm, electrical frequency not stated |
 | lampert-2010 | Verified | 2026-12-22: thesis read: TPSW takes a local mean over 2W+1 bins, clips peaks and repeats; machinery and propeller sources make the tracks |
 | lockheed-ssxbt-2013 | Verified | 2026-12-23: opened; depths and launch sequence read in the sheet |
 | lockheed-xbt-xsv-2013 | Verified | 2026-12-23: opened; the three accuracy figures read in the sheet |
@@ -2481,9 +2506,9 @@ The before-and-after table of these measurements is in proof 36, in the Proofs p
 | Type | Paper |
 | Published in | PLoS ONE 11(7): e0158248 |
 | DOI / link | https://doi.org/10.1371/journal.pone.0158248 |
-| How the game uses it | Random maps: fishing boats work at different speeds (trawlers tow at 2.5-5.5 knots) and some stop for long spells while working their gear. |
+| How the game uses it | Random maps: fishing boats work at different speeds (trawlers tow at 2.5-5.5 knots) and some stop for long spells while working their gear. The slow end of the fishing boat's usual speeds in the Contact Database. |
 | Changes made for gameplay | Every fishing boat is one class. Its seed picks 2.5-4 knots at the slow end, 5-9 at the fast end, and how often it stops (up to half its legs). Real hauls last hours; a leg here is 3 to 10 minutes. |
-| Where in the code | src/generator/traffic.ts, src/world/controllers.ts |
+| Where in the code | src/generator/traffic.ts, src/world/controllers.ts, src/world/vessel-classes.ts |
 | Checked | 2026-12-25: opened; towing speeds, set lengths and the near-stationary phases read in the paper |
 | Verdict | Verified |
 
@@ -2670,7 +2695,7 @@ The before-and-after table of these measurements is in proof 36, in the Proofs p
 | Type | Manufacturer’s technical catalogue |
 | DOI / link | [man-es.com PDF](https://man-es.com/docs/default-source/document-sync-archive/marine-engine-programme-eng.pdf) |
 | How the game uses it | Two-stroke ship engines turn 56-195 rpm with 5-12 cylinders, which sets shaft and engine-firing tones. |
-| Changes made for gameplay | None. |
+| Changes made for gameplay | None to the limits. Picking 80-100 rpm and 6 cylinders for the bulk carrier, inside them, is the game's own choice. |
 | Where in the code | src/world/vessel-classes.ts |
 | Checked | 2026-12-18: 56-195 rpm, 5-12 cylinders confirmed |
 | Verdict | Verified |
@@ -2701,9 +2726,9 @@ The before-and-after table of these measurements is in proof 36, in the Proofs p
 | Published in | Naše more, vol. 68, no. 3, pp. 199-210 |
 | DOI / link | [hrcak.srce.hr PDF](https://hrcak.srce.hr/file/381875) |
 | How the game uses it | Ferry class: two shafts, 4-bladed controllable-pitch propellers at about 115 rpm, Wärtsilä 8L46F engines at 576-600 rpm (firing near 38 Hz). |
-| Changes made for gameplay | The 1-2% speed difference between the two shafts is an assumption (no published figure found). |
+| Changes made for gameplay | The 1-2% speed difference between the two shafts is an assumption (no published figure found). The study's ship has a service speed of 25 knots; the game's ferry sails at 16-22, its own choice. |
 | Where in the code | src/world/vessel-classes.ts |
-| Checked | 2026-12-18 |
+| Checked | 2026-12-18; 2026-12-25: service speed 25 knots, generator sets at 750 rpm, electrical frequency not stated |
 | Verdict | Verified; fix the title in the code (finding 3) |
 
 #### Hashmi & Raza (2023): DEMON analysis
@@ -2978,6 +3003,7 @@ About 25 groups of values were chosen for gameplay or assumed. The physics formu
 | Civilian machinery hums | e.g. 60 Hz generators 140 dB, fishing engine 128 dB | Frequencies follow real engine and grid speeds; levels unsourced | Levels unknown | hulls.ts, vessel-classes.ts |
 | Quiet state | Machinery floor drops 6 dB; pump tone stops | Assumed for gameplay balance | Unknown | vessel-classes.ts |
 | Twin-shaft speed difference | 1-2% | No published figure found | Unknown | vessel-classes.ts |
+| Contact Database values without a source | Speeds, blades, shaft rates and hums of several classes (listed in proof 55) | The game's own choice; each has a **?** on its card | Unknown | vessel-classes.ts (`assumed`), sea-life.ts (`assumedSigns`) |
 | Per-ship spread within a class | ±1-2 dB, a few % in pitch | ±2 dB matches McKenna 2012’s spread for merchants | Close for merchants | vessel-classes.ts |
 | Mission 2 water | 16 °C surface, 60 m mixed layer, thermocline to 180 m (8 °C), 3.5 °C deep, salinity 35.2 to 34.95 | Typical mid-latitude summer values; could be checked against NOAA’s World Ocean Atlas | Plausible, not checked | src/world/scenario.ts |
 | Mission 2 weather and sea | Sea state 3, 2 m tide, 0.3 kn current, 0.8 °C afternoon warming | Scenario choices | n/a | scenario.ts |
@@ -3055,7 +3081,7 @@ Every link in the source tables was opened on 18 Dec 2026 unless its row says �
 
 ### Automated tests: what each one checks
 
-The game has **265 automated tests in 34 files**, and on 25 Dec 2026 (version 0.5.7) all 265 passed. They run with `npm test`, and the website only updates when every one passes. Numbers match the suite’s Tests tab; test names are as written in the code.
+The game has **267 automated tests in 34 files**, and on 25 Dec 2026 (version 0.5.8) all 267 passed. They run with `npm test`, and the website only updates when every one passes. Numbers match the suite’s Tests tab; test names are as written in the code.
 
 #### active-sonar (Mission 1 map)
 
@@ -3276,7 +3302,7 @@ The game has **265 automated tests in 34 files**, and on 25 Dec 2026 (version 0.
 | # | Test | What it checks, in plain words |
 | --- | --- | --- |
 | 125 | the same code always makes the same map, and other codes make others | A map code is all you need to share a map: it gives exactly the same sea every time. |
-| 126 | Standard codes make exactly the maps they made in v0.5.5 | Adding Large maps changed nothing for the codes players already have. |
+| 126 | Standard codes make exactly the maps they made in v0.5.5 | Adding Large maps changed nothing for the codes players already have. Since v0.5.8 it leaves out the Database's labels, which are not part of the map. |
 | 127 | a Large map is 48 km across: a longer approach to a search box of the same size | Large maps are twice as wide, start 10 to 20 km from the middle of the box, and keep the box the size it was. |
 | 128 | map codes are read however people type them, and nonsense is refused | Capitals, spaces and a missing dash don’t matter; a wrong code is refused instead of guessed. |
 | 129 | every random map keeps its own rules | Over many codes of every goal: depths, water, weather, ships and the start stay inside the generator’s limits, and the start is in safe water. |
@@ -3444,50 +3470,52 @@ The game has **265 automated tests in 34 files**, and on 25 Dec 2026 (version 0.
 | 231 | the quiet state silences the enemy’s pump and lowers its machinery floor | Going quiet switches off the pump hum and lowers the machinery noise by 6 dB, leaving the generator (proof 28). |
 | 232 | every class cites at least one source from the shared list | Every vessel class names its sources from the shared source list, which the Database shows as numbers. |
 | 233 | the contact database lists every class with its LOFAR lines | The in-game Database lists every class, what to expect on LOFAR and DEMON, and has no clickable links. |
+| 234 | the contact database marks every assumed value, and no sourced one | Each number with no source has a ? beside it, and no sourced number does (proof 55). |
+| 235 | a ? on a card opens the Manual's Not Sourced Yet topic, and both pages explain it | Every ? is a button that leads to the explanation, and both Database pages say what it means. |
 
 #### water-probe (water probes and Mission 3's layer report, v0.5.0)
 
 | # | Test | What it checks, in plain words |
 | --- | --- | --- |
-| 234 | a probe falls by the published formula: 760 m in about two minutes | A probe sinks as fast as real ones do (proof 47). |
-| 235 | the temperature probe reports the true water, within the errors real probes have | Five different probes: every reading is the hidden water, wrong by no more than a real probe is. |
-| 236 | the sound-speed probe measures sound speed directly and gives no temperature | The second kind of probe reads the speed of sound itself. |
-| 237 | a probe stops at the seafloor, or at the end of its wire in deep water | It can’t measure below the bottom, or deeper than 760 m or 850 m. |
-| 238 | the layer read off a probe follows the real layer from place to place and hour to hour | Measure somewhere else, or later, and the graph changes with the real water. |
-| 239 | one probe in the water at a time, and the stock comes from the map and runs out | Probes are limited, and each map decides how many you carry. |
-| 240 | a probe's chart mark is where you thought you were, not where you were | The chart doesn’t give away your true position. |
-| 241 | Mission 3 ends only when both the layer and the submarine are found, in either order | Both jobs must be done; the order is up to you. |
-| 242 | the graph's scales use round steps | The graph’s numbers are easy to read. |
-| 243 | the graph says which lines were measured and which were calculated | A temperature probe’s sound speed is worked out, not measured, and the graph shows that with a dashed line. |
+| 236 | a probe falls by the published formula: 760 m in about two minutes | A probe sinks as fast as real ones do (proof 47). |
+| 237 | the temperature probe reports the true water, within the errors real probes have | Five different probes: every reading is the hidden water, wrong by no more than a real probe is. |
+| 238 | the sound-speed probe measures sound speed directly and gives no temperature | The second kind of probe reads the speed of sound itself. |
+| 239 | a probe stops at the seafloor, or at the end of its wire in deep water | It can’t measure below the bottom, or deeper than 760 m or 850 m. |
+| 240 | the layer read off a probe follows the real layer from place to place and hour to hour | Measure somewhere else, or later, and the graph changes with the real water. |
+| 241 | one probe in the water at a time, and the stock comes from the map and runs out | Probes are limited, and each map decides how many you carry. |
+| 242 | a probe's chart mark is where you thought you were, not where you were | The chart doesn’t give away your true position. |
+| 243 | Mission 3 ends only when both the layer and the submarine are found, in either order | Both jobs must be done; the order is up to you. |
+| 244 | the graph's scales use round steps | The graph’s numbers are easy to read. |
+| 245 | the graph says which lines were measured and which were calculated | A temperature probe’s sound speed is worked out, not measured, and the graph shows that with a dashed line. |
 
 #### world (the hidden ocean)
 
 | # | Test | What it checks, in plain words |
 | --- | --- | --- |
-| 244 | sound speed matches Mackenzie’s published check value | Sound speed from temperature, saltiness and depth matches Mackenzie (1981). |
-| 245 | water pressure grows about 1 bar per 10 m of depth | Pressure rises with depth as in real seawater. |
-| 246 | water has a mixed layer, a thermocline, and sound speed peaks at the layer | The water column has the real layered shape. |
-| 247 | the same seed always builds the same seafloor | A map can be rebuilt exactly. |
-| 248 | a different seed changes the small bumps but keeps the big features | Random detail varies; the ridge, seamount and canyon stay put. |
-| 249 | seafloor features are where the scenario puts them | The map matches its description. |
-| 250 | a ridge or seamount blocks a straight line; open water does not | Line-of-sight through the seafloor works. |
-| 251 | the enemy sub keeps driving its circle for two hours | The enemy stays on its circle for a whole mission. |
-| 252 | a sub turns, changes depth and speed toward its orders at realistic rates | Subs can’t turn, dive or speed up instantly. |
-| 253 | a fixed rudder turns the sub at a rate set by rudder angle and speed | More rudder or more speed turns faster. |
-| 254 | left and right rudder turn equally fast | Turning is symmetrical. |
-| 255 | diving planes change depth both ways at a rate set by angle and speed | Planes work like the rudder, up and down. |
-| 256 | the rudder and planes swing to their orders at 2.5° per second, not instantly | The control surfaces take time to move. |
-| 257 | on autopilot the rudder and planes also lag, and a 90° turn still ends without overshoot | The autopilot steers smoothly with real lag. |
-| 258 | holding a steady course, the autopilot leaves the rudder still (no hunting) | No needless rudder swinging on a steady course. |
-| 259 | the current pushes a stopped sub along | Currents move everything in the water. |
-| 260 | driving into the seamount runs aground and logs it | The seafloor is solid. |
-| 261 | going faster is louder, and deep water delays cavitation | Speed makes noise, and depth pressure delays propeller cavitation, as on real subs. |
-| 262 | sound path reports bearing, range, layer and travel time | The sensors get complete sound-path answers. |
-| 263 | simulation runs identically regardless of how time is chopped up | Running at 1× or 300× gives the same result. |
-| 264 | a snapshot is plain data that survives a trip through JSON | The world can be saved and restored exactly (for replays later). |
+| 246 | sound speed matches Mackenzie’s published check value | Sound speed from temperature, saltiness and depth matches Mackenzie (1981). |
+| 247 | water pressure grows about 1 bar per 10 m of depth | Pressure rises with depth as in real seawater. |
+| 248 | water has a mixed layer, a thermocline, and sound speed peaks at the layer | The water column has the real layered shape. |
+| 249 | the same seed always builds the same seafloor | A map can be rebuilt exactly. |
+| 250 | a different seed changes the small bumps but keeps the big features | Random detail varies; the ridge, seamount and canyon stay put. |
+| 251 | seafloor features are where the scenario puts them | The map matches its description. |
+| 252 | a ridge or seamount blocks a straight line; open water does not | Line-of-sight through the seafloor works. |
+| 253 | the enemy sub keeps driving its circle for two hours | The enemy stays on its circle for a whole mission. |
+| 254 | a sub turns, changes depth and speed toward its orders at realistic rates | Subs can’t turn, dive or speed up instantly. |
+| 255 | a fixed rudder turns the sub at a rate set by rudder angle and speed | More rudder or more speed turns faster. |
+| 256 | left and right rudder turn equally fast | Turning is symmetrical. |
+| 257 | diving planes change depth both ways at a rate set by angle and speed | Planes work like the rudder, up and down. |
+| 258 | the rudder and planes swing to their orders at 2.5° per second, not instantly | The control surfaces take time to move. |
+| 259 | on autopilot the rudder and planes also lag, and a 90° turn still ends without overshoot | The autopilot steers smoothly with real lag. |
+| 260 | holding a steady course, the autopilot leaves the rudder still (no hunting) | No needless rudder swinging on a steady course. |
+| 261 | the current pushes a stopped sub along | Currents move everything in the water. |
+| 262 | driving into the seamount runs aground and logs it | The seafloor is solid. |
+| 263 | going faster is louder, and deep water delays cavitation | Speed makes noise, and depth pressure delays propeller cavitation, as on real subs. |
+| 264 | sound path reports bearing, range, layer and travel time | The sensors get complete sound-path answers. |
+| 265 | simulation runs identically regardless of how time is chopped up | Running at 1× or 300× gives the same result. |
+| 266 | a snapshot is plain data that survives a trip through JSON | The world can be saved and restored exactly (for replays later). |
 
 #### writes-nothing (privacy)
 
 | # | Test | What it checks, in plain words |
 | --- | --- | --- |
-| 265 | no page stores or exports anything (no browser storage, cookies, downloads or clipboard) | No page in the game or the suite stores anything on your computer or offers a save or export. |
+| 267 | no page stores or exports anything (no browser storage, cookies, downloads or clipboard) | No page in the game or the suite stores anything on your computer or offers a save or export. |

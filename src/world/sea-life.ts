@@ -84,6 +84,8 @@ export interface SeaLifeClass {
   description: string;
   /** What to look for on each display, for the contact database. */
   signs: { waterfall: string; lofar: string; demon: string; listening: string; ping: string; where: string };
+  /** The signs above that rest on the game's own choice, with no source yet. The contact database marks each one "?". */
+  assumedSigns?: (keyof SeaLifeClass["signs"])[];
   sound: SeaLifeSound;
   /** Its echo on active sonar. Without it (shrimp: far smaller than the bottom they sit on), none. */
   echo?: SeaLifeEcho;
@@ -135,6 +137,8 @@ export const FIN_WHALE: SeaLifeClass = {
   sound: { kind: "pulse", levelDb: 190.5, seconds: 0.88, everySeconds: 14.5, lowHz: 14.7, highHz: 29.2 },
   echo: WHALE_ECHO,
   sources: ["garcia-2018", "dosits-marine-life", "geoffroy-2016"],
+  // Its echo is borrowed from a humpback's: a fin whale's has only been measured at much higher pitches.
+  assumedSigns: ["ping"],
 };
 
 /**

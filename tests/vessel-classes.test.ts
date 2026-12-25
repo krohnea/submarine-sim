@@ -15,20 +15,30 @@
  *     machinery floor; its 60 Hz generator keeps running.
  *   - Every class cites at least one source from the shared list (src/sources/sources.ts).
  *   - The contact database lists every class with its LOFAR lines.
+ *   - It puts a "?" beside every value the game assumes and beside no
+ *     sourced one, and each "?" opens the Manual's Not Sourced Yet topic.
  *   Run with:  npm test
  */
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
-import { manualToHtml } from "../src/manual/markdown.ts";
+import { UNSOURCED_ID, manualToHtml } from "../src/manual/markdown.ts";
 import { sourceById } from "../src/sources/sources.ts";
-import { describeClass, databaseHtml } from "../src/game/contact-database.ts";
+import {
+  ASSUMED_MARK,
+  PAGE_INTRO,
+  databaseHtml,
+  describeClass,
+  describeSeaLife,
+  type DatabaseRow,
+} from "../src/game/contact-database.ts";
 import { Game } from "../src/game/game.ts";
 import { MISSIONS } from "../src/game/missions.ts";
 import { NARROWBAND } from "../src/sensors/narrowband.ts";
 import {
   CIRCLING_SUB_SCENARIO,
+  SEA_LIFE_CLASSES,
   TREASURE_HUNT_SCENARIO,
   VESSEL_CLASSES,
   World,
@@ -148,4 +158,46 @@ test("the contact database lists every class with its LOFAR lines", () => {
   assert.ok(!/https?:/.test(html), "no web addresses in the database");
   const n = numbers.get("mckenna-2012");
   assert.ok(html.includes(`data-source="m-src-mckenna-2012" title="mckenna-2012 (opens in the Manual)">${n}</button>`));
+});
+
+/** The rows of a card that carry a "?" mark, e.g. ["Usual Speed", "LOFAR Line"]. */
+const markedRows = (rows: DatabaseRow[]): string[] =>
+  rows.filter((r) => r.value.includes(ASSUMED_MARK)).map((r) => r.label);
+
+test("the contact database marks every assumed value, and no sourced one", () => {
+  const rates = ["DEMON Shaft Rate", "DEMON Blade Rate"];
+  // Checked by hand against the sources each card cites (see "Assumed values" in docs/sources-and-proofs.md).
+  const expected: Record<string, string[]> = {
+    "enemy-sub-a": ["Usual Speed", "Propellers", ...rates, "LOFAR Line", "LOFAR Line", "Quiet State"],
+    "bulk-carrier": ["Propellers", ...rates, "Engine Firing", "LOFAR Line"],
+    "container-ship": ["LOFAR Line"],
+    "ropax-ferry": ["Usual Speed", "DEMON Shaft Rate"],
+    "fishing-boat": ["Propellers", ...rates, "LOFAR Line", "LOFAR Line"],
+    "own-sub": ["Usual Speed", "Propellers", ...rates, "LOFAR Line", "LOFAR Line"],
+  };
+  assert.deepEqual(Object.keys(expected).sort(), VESSEL_CLASSES.map((c) => c.id).sort(), "every class is checked");
+  for (const cls of VESSEL_CLASSES) assert.deepEqual(markedRows(describeClass(cls)), expected[cls.id], cls.id);
+  // Sea life: only the fin whale's echo, borrowed from a humpback's.
+  for (const kind of SEA_LIFE_CLASSES)
+    assert.deepEqual(markedRows(describeSeaLife(kind)), kind.id === "fin-whale" ? ["On a Ping"] : [], kind.id);
+  // The mark sits right after the assumed number, not after the whole row.
+  const quiet = describeClass(vesselClassById("enemy-sub-a")).find((r) => r.label === "Quiet State")!;
+  assert.equal(quiet.value, "Yes: secures machinery, hiss about 6 dB lower[?] when slow");
+  const shafts = describeClass(vesselClassById("ropax-ferry")).find((r) => r.label === "DEMON Shaft Rate")!;
+  assert.match(shafts.value, /Hz \(two close lines, 1-2% apart\[\?\];/);
+});
+
+test("a ? on a card opens the Manual's Not Sourced Yet topic, and both pages explain it", () => {
+  const manual = manualToHtml(readFileSync("src/manual/manual.md", "utf8")).html;
+  assert.ok(manual.includes(`id="${UNSOURCED_ID}"`), "the Manual has the topic");
+  for (const page of ["ships", "sea-life"] as const) {
+    const html = databaseHtml(page, (id) => ({ n: "1", name: id }));
+    const rows = page === "ships" ? VESSEL_CLASSES.flatMap(describeClass) : SEA_LIFE_CLASSES.flatMap(describeSeaLife);
+    const marks = rows.reduce((n, r) => n + r.value.split(ASSUMED_MARK).length - 1, 0);
+    const buttons = html.match(/<button[^>]*db-assumed[^>]*>\?<\/button>/g) ?? [];
+    assert.equal(buttons.length, marks, `${page}: one button per mark`);
+    for (const b of buttons) assert.ok(b.includes(`data-source="${UNSOURCED_ID}"`), b);
+    assert.ok(!html.includes(ASSUMED_MARK), "no raw [?] left on a card");
+    assert.match(PAGE_INTRO[page], /A \? marks a value the game assumes/);
+  }
 });
