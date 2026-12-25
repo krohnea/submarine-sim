@@ -76,7 +76,7 @@ Then pick a size:
 | Size | What changes |
 | --- | --- |
 | **Standard map** | 24 km across, like the training missions. You start 6 to 11 km from the middle of the search box. |
-| **Large map** | 48 km across, with two kinds of seafloor side by side and more ships. The search box is no bigger, but you start 10 to 20 km from its middle. At 8 knots the longest approach takes about an hour and a half of mission time, or under 6 minutes at 16×. |
+| **Large map** | 48 km across, with two kinds of seafloor side by side and more ships. About half have islands. The search box is no bigger, but you start 10 to 20 km from its middle. At 8 knots the longest approach takes about an hour and a half of mission time, or under 6 minutes at 16×. |
 
 - **New Map** makes another map, as often as you like. The picture is your chart, with your starting place and the box to search.
 - **Play This Map** opens its briefing.
@@ -85,8 +85,9 @@ Then pick a size:
 - **Nothing is saved.** A code brings back the map, not what you did in it.
 - **Every map is checked before you see it.** The game makes sure you can sail there, and that what you are looking for can be heard or seen from more than one place. Maps that fail are thrown away.
 - **The chart has gaps.** It is drawn from depths measured along survey lines, shown as dots on the **Chart** tab. A peak between the lines isn't on it, so keep the fathometer on.
+- **Islands are always on the chart,** with their coastline. Stay out of the shallows round them.
 
-Why it works: [[science: The Shape of the Seafloor]] [[science: How Charts Are Made]]
+Why it works: [[science: The Shape of the Seafloor]] [[science: Islands]] [[science: How Charts Are Made]]
 
 ### The Screen at a Glance
 
@@ -404,7 +405,7 @@ All the key sets work at once, so there's nothing to set up. Keep your left hand
 
 - Each mission takes place in a square area, like the patrol areas real submarines are assigned. It is 24 km across, or 48 km on a Large random map.
 - You're warned 2 km and 1 km before the edge, and you can't cross it. Other ships can.
-- If you run aground, order a shallower depth to float free.
+- If you run aground, order a shallower depth to float free. On an island's shore there is no water to rise into, so the crew stops and backs out by itself, for at least 600 m. Then turn away before you go ahead again.
 
 ## Running a Sub and a Mission
 
@@ -454,9 +455,10 @@ Other ships hear you the same way you hear them.
 - **Avoid cavitation.** Watch the cavitation lamp. Go deeper if you need to go faster quietly.
 - **Avoid sudden noises.** Hard rudder, sudden speed changes and pings are short, loud sounds that are easy to notice.
 - **Use the layer.** Below it you're much harder to hear from above it.
-- **Use terrain.** A ridge between you and a listener blocks your sound, and theirs. Some sound still bends over the crest, so a ridge level with you hides less than one towering above you.
+- **Use terrain.** A ridge between you and a listener blocks your sound, and theirs. Some sound still bends over the crest, so a ridge level with you hides less than one towering above you. An island hides far more than a ridge, because no sound passes over land.
+- **Remember it works both ways.** A quiet bearing with an island on it may only mean that you can't hear past the island. Sail round until you can.
 
-Why it works: [[science: Where Ship Noise Comes From]] [[science: How Sound Bends]]
+Why it works: [[science: Where Ship Noise Comes From]] [[science: How Sound Bends]] [[science: Islands]]
 
 ### Using the Layer
 
@@ -919,6 +921,26 @@ A Standard map has one of these. A Large map joins two that are found side by si
 **The water** follows the season. At mid-latitudes the stirred top layer is about 20 m deep in summer and 150 m in winter.[^deboyer-montegut-2004] The surface is 8 to 15 °C warmer in summer than in winter.[^webb-temperature] How deep the thermocline reaches, and how cold it is there, are the game's own estimates.[?]
 
 **Traffic** differs by type. Cargo ships hold a steady lane. Fishing boats tow slowly, at 2.5 to 5.5 knots for a trawler, and some lie almost still while they work their gear.[^desouza-2016] How many ships and animals a map has is the game's own choice.[?]
+
+### Islands
+
+**An island is a wall to sound. Behind it lies a quiet shadow, with a little sound bending in round the ends.**
+
+About half of Large random maps have islands; how often, and how many, is the game's own choice.[?] There are two sorts:
+
+| Island | Where it stands | In the game |
+| --- | --- | --- |
+| Shelf island | On a shallow shelf, on the land side of its edge | One to three, low, 0.8-5 km across |
+| Volcanic island | A volcano that grew out of deep water | One, higher, 1.4-6 km across |
+
+- **Small ones are common.** Of about 85,000 islands on one list, more than three quarters are smaller than 1 square kilometre.[^weigelt-2013] Here too small ones come up more often.
+- **A shelf rings the coast.** Round Santa Maria in the Azores it is 0.6 to 8.7 km wide, and its edge lies 50 to 170 m deep.[^ricchi-2020] The game's are at most 3.5 km wide.
+- **Then it drops away.** Over 47 volcanic islands the slope under water averages 2.7 to 10.9 degrees, and the land 4.3 to 13.1.[^klein-2023] The game uses 5.7 to 10.9 under water. How low shelf islands lie is its own choice.[?]
+- **Sound can't pass through land.** Ships, pings and echoes all stop at the shore, so a ship behind an island can't be heard straight through it.
+- **Some sound bends round the ends.** This was measured at sea, round a real island.[^lin-2022] Low notes bend further than high ones, and the shadow is weakest near its edges. The game works out how much with the same edge rule as for a ridge, laid on its side.[^itu-r-p526-16]
+- **Ships steer round islands.** A shipping lane bends to pass one in deep water, and whales and fish stay clear of the shallows.
+
+**Left out:** sloping seafloor also turns sound sideways, away from the shore.[^lin-2022] The game's sound bends up and down, and round an island's ends, but not sideways over a slope.
 
 ### How Charts Are Made
 

@@ -30,6 +30,9 @@ export const BOTTOM_COLORS: [number, number, number][] = [
   [128, 116, 110], // rock: warm grey
 ];
 
+/** Default colours for land and the line along its coast: a dim brown and a pale tan. */
+export const LAND_COLORS = { land: [66, 56, 38], coast: [230, 214, 170] } as const;
+
 /** Default seafloor colours by depth (fraction of the deepest point): shallow = pale teal, deep = dark blue. */
 export const DEPTH_STOPS: readonly (readonly [number, readonly [number, number, number]])[] = [
   [0, [168, 222, 214]],

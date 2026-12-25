@@ -10,15 +10,25 @@
  *   of?" and "does the seafloor block a straight line between two points?".
  *
  *   The terrain is built once from the scenario recipe: a gentle slope,
- *   random bumps, plus named features (ridges, seamounts, canyons).
+ *   random bumps, plus named features (ridges, seamounts, canyons, islands).
+ *   Land is stored as a negative depth: -80 is 80 m above the sea.
  *
  *   The player's chart is a second copy. In the hand-built missions it only
  *   leaves out uncharted features; random maps draw it from simulated survey
  *   soundings instead (survey.ts), so it misses whatever lies between them.
  */
 
+import { islandDepth } from "./islands.ts";
 import { ValueNoise } from "./random.ts";
-import type { CanyonSpec, DepthProfileSpec, RidgeSpec, Scenario, SeamountSpec, ValleySpec } from "./scenario.ts";
+import type {
+  CanyonSpec,
+  DepthProfileSpec,
+  IslandSpec,
+  RidgeSpec,
+  Scenario,
+  SeamountSpec,
+  ValleySpec,
+} from "./scenario.ts";
 import { surveySoundings, type ChartSounding } from "./survey.ts";
 import { clamp, degToRad, lerp, type Position } from "./units.ts";
 
@@ -68,6 +78,8 @@ export class Terrain {
   readonly depths: Float32Array;
   /** Bottom material at each grid point (see BOTTOM_TYPES). */
   readonly bottomTypes: Uint8Array;
+  /** The islands standing on it (none on most maps). Sound has to go round them (propagation.ts). */
+  readonly islands: readonly IslandSpec[];
   /** The survey soundings this chart was drawn from (empty for the real seafloor and hand-built charts). */
   readonly soundings: readonly ChartSounding[];
   /**
@@ -92,6 +104,7 @@ export class Terrain {
   constructor(scenario: Scenario, options: { chartedOnly?: boolean } = {}) {
     this.sizeMetres = scenario.sizeMetres;
     this.cellMetres = scenario.terrainCellMetres;
+    this.islands = scenario.islands ?? [];
     this.gridPoints = Math.round(this.sizeMetres / this.cellMetres) + 1;
     const n = this.gridPoints;
     this.depths = new Float32Array(n * n);
@@ -102,8 +115,17 @@ export class Terrain {
     const survey = chartedOnly ? scenario.survey : undefined;
     // A surveyed chart is drawn from soundings of the REAL seafloor, uncharted features included.
     const surveyed =
-      survey && surveySoundings(survey, this.sizeMetres, (x, y) => generateDepth(scenario, noise, x, y, false));
-    this.soundings = surveyed ? surveyed.soundings : [];
+      survey &&
+      surveySoundings(survey, this.sizeMetres, (x, y) =>
+        generateDepth({ ...scenario, islands: [] }, noise, x, y, false),
+      );
+    // Coasts are surveyed far more closely than the open sea, so a chart shows islands as they are. The survey ship's
+    // widely spaced lines draw everything else. No soundings are taken on land.
+    this.soundings = surveyed
+      ? surveyed.soundings
+          .map((s) => ({ ...s, depth: withIslands(s.depth, scenario, s.x, s.y) }))
+          .filter((s) => s.depth > 0)
+      : [];
     // Walk over every grid point, row by row from the south edge, and store its depth.
     let min = Infinity;
     let max = -Infinity;
@@ -111,7 +133,9 @@ export class Terrain {
       for (let col = 0; col < n; col++) {
         const x = col * this.cellMetres;
         const y = row * this.cellMetres;
-        const depth = surveyed ? surveyed.depthAt(x, y) : generateDepth(scenario, noise, x, y, chartedOnly);
+        const depth = surveyed
+          ? withIslands(surveyed.depthAt(x, y), scenario, x, y)
+          : generateDepth(scenario, noise, x, y, chartedOnly);
         this.depths[row * n + col] = depth;
         min = Math.min(min, depth);
         max = Math.max(max, depth);
@@ -141,6 +165,7 @@ export class Terrain {
   /**
    * Seafloor depth below the sea surface (metres) at any map point, blended
    * smoothly between grid points: the depth below chart datum plus the tide.
+   * Zero or less is dry land.
    */
   depthAt(x: number, y: number): number {
     const n = this.gridPoints;
@@ -238,7 +263,13 @@ function generateDepth(scenario: Scenario, noise: ValueNoise, x: number, y: numb
     if (rock.charted || !chartedOnly)
       depth -= rock.height * bell(Math.hypot(x - rock.x, y - rock.y), rock.radius / 1.5);
   }
-  return Math.max(scenario.minimumDepth, depth);
+  return withIslands(Math.max(scenario.minimumDepth, depth), scenario, x, y);
+}
+
+/** Lifts the seafloor where an island stands: the shallower of the two surfaces is the one you would touch. */
+function withIslands(depth: number, scenario: Scenario, x: number, y: number): number {
+  for (const island of scenario.islands ?? []) depth = Math.min(depth, islandDepth(island, x, y));
+  return depth;
 }
 
 /** Smooth bell-shaped bump: 1 at distance 0, fading to ~0 at about 1.7 x halfWidth. */

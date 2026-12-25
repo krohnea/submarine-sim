@@ -80,6 +80,9 @@ export interface UiColors {
   plotPaper: string;
   /** Seafloor depth colours, shallow (0) to deepest (1). */
   depthStops: readonly (readonly [number, Rgb])[];
+  /** Land on the charts, and the line drawn along the coast. */
+  land: Rgb;
+  coast: Rgb;
   /** How bright the player's chart picture is drawn (lower = overlays stand out more). */
   chartBrightness: number;
 }
@@ -293,6 +296,9 @@ const STANDARD_DARK_CHART: UiColors = {
   plotPaper: "#06161b",
   // Shallow = pale teal, deep = dark blue (the same colours as the developer map).
   depthStops: DEPTH_STOPS,
+  // A dim brown, darker than printed charts, so the white and coloured marks still stand out over it.
+  land: [66, 56, 38],
+  coast: [230, 214, 170],
   chartBrightness: 0.78,
 };
 
@@ -328,6 +334,9 @@ const STANDARD_LIGHT_CHART: UiColors = {
     [0.7, [236, 245, 250]],
     [1, [251, 252, 250]],
   ],
+  // Printed charts colour land buff (NOAA, "U.S. Chart No. 1").
+  land: [244, 232, 196],
+  coast: [40, 34, 20],
   chartBrightness: 1,
 };
 
@@ -401,6 +410,8 @@ function greyChart(c: UiColors, ownName: string, goldName: string): UiColors {
     moving: grey(c.moving),
     plotPaper: greyString(c.plotPaper),
     depthStops: c.depthStops.map(([d, rgb]) => [d, grey(rgb)] as const),
+    land: grey(c.land),
+    coast: grey(c.coast),
   };
 }
 
@@ -636,6 +647,8 @@ const CONTRAST: Palette = {
         [0.7, [12, 14, 22]],
         [1, [0, 0, 0]],
       ],
+      land: [46, 42, 34],
+      coast: [240, 236, 222],
       chartBrightness: 1,
     },
   },
@@ -689,6 +702,8 @@ const CONTRAST: Palette = {
         [0.7, [244, 247, 250]],
         [1, [255, 255, 255]],
       ],
+      land: [240, 232, 208],
+      coast: [0, 0, 0],
       chartBrightness: 1,
     },
   },

@@ -119,6 +119,32 @@ export interface OutcropSpec {
   charted: boolean;
 }
 
+/**
+ * An island: land that stands above the sea, with a shallow shelf round its
+ * coast and a steeper flank below that. islands.ts turns these numbers into a
+ * shape.
+ */
+export interface IslandSpec {
+  /** Middle of the island, metres east and north of the map's corner. */
+  x: number;
+  y: number;
+  /** Average distance from the middle to the coast, metres. */
+  coastRadius: number;
+  /**
+   * What makes the coast uneven: each wave pushes it in and out `count` times
+   * on the way round, by `size` of the radius (0.1 = 10%). `phase` turns the
+   * wave round the island, radians.
+   */
+  coastWaves: { count: number; size: number; phase: number }[];
+  /** Height of the highest point above the sea, metres. */
+  heightMetres: number;
+  /** Width of the shallow shelf round the coast, and how deep its outer edge lies, metres. */
+  shelfWidth: number;
+  shelfEdgeDepth: number;
+  /** Steepness of the flank below the shelf: metres of depth per metre across. */
+  flankSlope: number;
+}
+
 /** A sunken ship lying on the seafloor. Charted or not, like outcrops. */
 export interface WreckSpec {
   id: string;
@@ -225,12 +251,21 @@ export interface VesselSpec {
   /**
    * How this vessel is driven (see controllers.ts): "hold" keeps the ordered
    * course; "circle" drives a fixed circle; "transit" sails a shipping lane
-   * back and forth; "wander" fishes around a patch of sea.
+   * back and forth, round any islands; "wander" fishes around a patch of sea.
    */
   controller:
     | { kind: "hold" }
     | { kind: "circle"; centerX: number; centerY: number; radius: number; clockwise: boolean }
-    | { kind: "transit"; from: { x: number; y: number }; to: { x: number; y: number }; speedKnots: number }
+    | {
+        kind: "transit";
+        from: { x: number; y: number };
+        to: { x: number; y: number };
+        speedKnots: number;
+        /** Turning points on the way, for a lane that bends round an island. Left out: straight there. */
+        via?: { x: number; y: number }[];
+        /** Which stretch of a bent lane the ship starts on: 0 is from `from` to the first turning point (the default). */
+        startLeg?: number;
+      }
     | {
         kind: "wander";
         centerX: number;
@@ -264,7 +299,7 @@ export interface Scenario {
   /** Size (metres) and height (metres up/down) of the random bumps. */
   roughnessFeatureSize: number;
   roughnessAmplitude: number;
-  /** The seafloor is never shallower than this. */
+  /** The seafloor is never shallower than this, except round an island. */
   minimumDepth: number;
   ridges: RidgeSpec[];
   seamounts: SeamountSpec[];
@@ -281,6 +316,8 @@ export interface Scenario {
    * without the uncharted features.
    */
   survey?: SurveySpec;
+  /** Optional islands. Always on the chart. Leave out for open sea. */
+  islands?: IslandSpec[];
   /** Optional small rocky outcrops (some may be missing from the chart). */
   outcrops?: OutcropSpec[];
   /** Optional sunken ships. */

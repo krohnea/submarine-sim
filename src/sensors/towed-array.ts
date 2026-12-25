@@ -344,7 +344,7 @@ export class TowedArray implements SonarArray {
     const x = this.own.x + s.x;
     const y = this.own.y + s.y;
     // The name lets the sound-path tracer keep its work from one moment to the next.
-    return { id: "towed-array", x, y, depth: Math.min(s.depth, this.world.terrain.depthAt(x, y) - 2) };
+    return { id: "towed-array", x, y, depth: Math.max(0, Math.min(s.depth, this.world.terrain.depthAt(x, y) - 2)) };
   }
 
   /**

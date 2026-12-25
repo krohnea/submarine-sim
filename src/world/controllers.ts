@@ -13,7 +13,8 @@
  *     - TransitController: a merchant ship on passage. Steers a straight
  *       shipping lane from one end to the other (the ends lie outside the
  *       map, so it sails in, across and out), then sails back the other way,
- *       standing in for the next ship along the lane.
+ *       standing in for the next ship along the lane. On a map with an island
+ *       the lane may have turning points that take it round.
  *     - WanderController: a fishing boat working a patch of sea. Every few
  *       minutes it picks a new course and speed, as boats do when trawling
  *       or searching for fish, and turns back toward the middle of its patch
@@ -89,32 +90,55 @@ export class CircleController implements Controller {
   }
 }
 
-/** Sails a straight lane to its far end, then turns round and comes back. */
+/**
+ * Sails a lane to its far end, then turns round and comes back. A lane is
+ * straight unless it has turning points, which take it round an island.
+ */
 export class TransitController implements Controller {
-  /** The two ends of the lane, metres. They swap over at each turn, so `to` is always where the ship is going. */
+  /** The two ends of the lane, metres. They swap over at each end, so `to` is always where the ship is bound. */
   readonly from: { x: number; y: number };
   readonly to: { x: number; y: number };
   /** The speed it keeps, knots. */
   readonly speedKnots: number;
-  /** Turn around when this close to the end of the lane, metres. */
+  /** The turning points between the ends, in the order the ship meets them on this passage. */
+  private readonly via: { x: number; y: number }[];
+  /** How many of those turning points it has already passed. */
+  private passed: number;
+  /** Turn when this close to a turning point or the end of the lane, metres. */
   private readonly arriveMetres = 500;
 
-  /** Copies the two ends, because `update` swaps them and the scenario's own numbers must not change. */
-  constructor(from: { x: number; y: number }, to: { x: number; y: number }, speedKnots: number) {
+  /**
+   * Copies the two ends, because `update` swaps them and the scenario's own numbers must not change.
+   * `startLeg` is how many turning points lie behind the ship when it starts.
+   */
+  constructor(
+    from: { x: number; y: number },
+    to: { x: number; y: number },
+    speedKnots: number,
+    via: readonly { x: number; y: number }[] = [],
+    startLeg = 0,
+  ) {
     this.from = { ...from };
     this.to = { ...to };
     this.speedKnots = speedKnots;
+    this.via = [...via];
+    this.passed = startLeg;
   }
 
-  /** Point at the far end of the lane, and swap the ends on arrival. */
+  /** Point at the next turning point, or the far end of the lane, and swap the ends on arrival. */
   update(vessel: Vessel): void {
+    const turn = this.via[this.passed];
+    if (turn && Math.hypot(turn.x - vessel.x, turn.y - vessel.y) < this.arriveMetres) this.passed++;
     // Arrived? Then the two ends change places, and the next leg is the way back.
     if (Math.hypot(this.to.x - vessel.x, this.to.y - vessel.y) < this.arriveMetres) {
       const end = { ...this.to };
       Object.assign(this.to, this.from);
       Object.assign(this.from, end);
+      // The turning points come in the opposite order on the way back.
+      this.via.reverse();
+      this.passed = 0;
     }
-    vessel.orders.headingDeg = bearingTo(vessel, { ...this.to, depth: vessel.depth });
+    vessel.orders.headingDeg = bearingTo(vessel, { ...(this.via[this.passed] ?? this.to), depth: vessel.depth });
     vessel.orders.speedKnots = this.speedKnots;
   }
 

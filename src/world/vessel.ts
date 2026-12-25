@@ -217,6 +217,19 @@ export interface VesselOrders {
 export type VesselSide = "player" | "enemy" | "neutral";
 
 /**
+ * Aground with less water than this above the keel, metres, a vessel is on a shore and backs off instead of rising. It
+ * must stay well above 20 m: that is the shallowest depth the game's controls can order, so from there a player
+ * couldn't rise any further.
+ */
+const SHORE_WATER_METRES = 30;
+/** A vessel backing off a shore stops once it has this much water under the keel, metres. */
+const CLEAR_WATER_METRES = 10;
+/** How fast it backs off, knots. Our own choice: a careful crawl. */
+const BACK_OFF_KNOTS = 3;
+/** How far it backs off at least, metres: room enough to turn round without touching again. */
+const BACK_OFF_METRES = 600;
+
+/**
  * One vessel in the hidden world: your sub, another sub, a merchant ship, a ferry or a fishing boat. It holds
  * the truth about where it is, moves itself a little each tick, and works out the noise it makes.
  */
@@ -267,6 +280,10 @@ export class Vessel implements SoundSource {
   orderedPlanesDeg = 0;
   /** True while it is stuck on the seafloor. */
   grounded = false;
+  /** Speed backwards while getting off a shore, metres per second. Zero at all other times. */
+  asternMps = 0;
+  /** How far it has backed so far, metres. */
+  private backedMetres = 0;
   /** True while the world is holding this vessel on the edge of the map (player only). */
   atMapEdge = false;
 
@@ -317,6 +334,10 @@ export class Vessel implements SoundSource {
    */
   step(dt: number, terrain: Terrain, current: { east: number; north: number }): void {
     const p = this.performance;
+    if (this.asternMps > 0) {
+      this.backOff(dt, terrain, current);
+      return;
+    }
     if (this.grounded) {
       this.speedMps = 0;
       this.turnRateDeg = 0;
@@ -393,7 +414,36 @@ export class Vessel implements SoundSource {
       this.depth = Math.max(0, floor - p.keelOffsetMetres);
       this.grounded = true;
       this.speedMps = 0;
+      // Too shallow to rise clear: this is a shore, so back off the way it came.
+      if (floor - p.keelOffsetMetres < SHORE_WATER_METRES) {
+        this.asternMps = knotsToMps(BACK_OFF_KNOTS);
+        this.backedMetres = 0;
+      }
     }
+  }
+
+  /**
+   * Getting off a shore. In deeper water a grounded sub frees itself by
+   * rising, but beside an island there is no water to rise into. The crew
+   * stops the engines, backs straight out the way they came, and stops again
+   * once there is room under the keel.
+   */
+  private backOff(dt: number, terrain: Terrain, current: { east: number; north: number }): void {
+    this.speedMps = 0;
+    this.turnRateDeg = 0;
+    this.verticalSpeedMps = 0;
+    this.orders.speedKnots = 0;
+    const heading = degToRad(this.headingDeg);
+    this.x += (-Math.sin(heading) * this.asternMps + current.east) * dt;
+    this.y += (-Math.cos(heading) * this.asternMps + current.north) * dt;
+    const room = terrain.depthAt(this.x, this.y) - this.performance.keelOffsetMetres;
+    this.depth = clamp(this.depth, 0, Math.max(0, room));
+    this.backedMetres += this.asternMps * dt;
+    if (this.backedMetres < BACK_OFF_METRES || room < CLEAR_WATER_METRES + this.depth) return;
+    this.asternMps = 0;
+    this.grounded = false;
+    this.orders.depth = this.depth;
+    this.orders.planesDeg = null;
   }
 
   /** Speed at which this sub's propeller starts to cavitate at its current depth. */
@@ -422,8 +472,7 @@ export class Vessel implements SoundSource {
     const knots = this.speedKnots;
     // Flow and propeller noise rise 60 dB for every tenfold speed increase
     // (sound power grows with the sixth power of speed); see SPEED_NOISE_DB_PER_DECADE.
-    const flowDb =
-      knots > 0.1 ? n.broadbandAt5KnotsDb + SPEED_NOISE_DB_PER_DECADE * Math.log10(knots / 5) : -Infinity;
+    const flowDb = knots > 0.1 ? n.broadbandAt5KnotsDb + SPEED_NOISE_DB_PER_DECADE * Math.log10(knots / 5) : -Infinity;
     // Past the onset speed, bubbles form and collapse at the propeller and add their own noise.
     const onset = this.cavitationOnsetKnots(water);
     const cavitating = knots > onset;

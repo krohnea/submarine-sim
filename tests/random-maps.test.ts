@@ -169,7 +169,9 @@ test("seamounts and ridges are no steeper than measured ones", () => {
     const smooth = new Terrain({ ...map.scenario, roughnessAmplitude: 0, outcrops: [] });
     let steepest = 0;
     for (let x = 200; x < smooth.sizeMetres; x += 200)
-      for (let y = 200; y < smooth.sizeMetres; y += 200) steepest = Math.max(steepest, smooth.slopeAt(x, y));
+      for (let y = 200; y < smooth.sizeMetres; y += 200)
+        // Only seafloor: the ground of an island is checked in islands.test.ts.
+        if (smooth.depthAt(x, y) > 5) steepest = Math.max(steepest, smooth.slopeAt(x, y));
     // Two seamounts side by side may add up to a little more than one alone.
     assert.ok(steepest < REGION_LIMITS.mountainSlope.max * 1.3, `${formatCode(map)}: slope ${steepest.toFixed(2)}`);
     mountains++;

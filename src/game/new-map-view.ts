@@ -140,6 +140,8 @@ export class NewMapView {
       resolution: PREVIEW_PIXELS,
       brightness: ui.chartBrightness,
       depthStops: ui.depthStops,
+      land: ui.land,
+      coast: ui.coast,
     });
     const ctx = canvas.getContext("2d")!;
     const scale = PREVIEW_PIXELS / this.map.scenario.sizeMetres;

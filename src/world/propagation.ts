@@ -12,7 +12,8 @@
  *
  *   It also says which kind of path carried most of the sound, the words
  *   sonar crews use: direct, surface duct, surface bounce, bottom bounce,
- *   convergence zone, or diffracted (bent round the top of a ridge).
+ *   convergence zone, or diffracted (bent over the top of a ridge, or round the end of an
+ *   island).
  *
  *   Diffraction: when the seafloor blocks the straight line, a little sound
  *   still bends over the crest. That is worked out with the standard
@@ -20,13 +21,21 @@
  *   result, which applies to any wave), and added to whatever the bent paths
  *   deliver.
  *
+ *   Islands: land stops sound altogether, and the shallows round it wear it
+ *   out. So when an island is in the way, more fans are sent round its easier
+ *   end, close in and further out, and what arrives that way is made fainter
+ *   by the same formula for the bend back in behind the island. The
+ *   strongest way counts.
+ *
  *   Speed: tracing a fan takes a few milliseconds, so results are kept and
  *   only re-traced when either end has moved noticeably or some time has
  *   passed (see PROPAGATION). Between re-traces the last answer is reused.
  */
 
+import { islandDepth, islandReach } from "./islands.ts";
 import { BOTTOM_TYPES, type Terrain } from "./terrain.ts";
 import { beamEnergy, copyCrossing, surfaceLossAt, traceFan, type RayCrossing, type SliceEnvironment } from "./rays.ts";
+import type { IslandSpec } from "./scenario.ts";
 import type { WaterField } from "./water.ts";
 import { horizontalDistance, slantDistance, type Position } from "./units.ts";
 
@@ -49,6 +58,15 @@ export const PROPAGATION = {
   retraceDepthMetres: 5,
   /** ...or after this many simulated seconds anyway (the water changes slowly). */
   retraceSeconds: 30,
+  /** An island counts as in the way of sound where its slope is shallower than this (m). */
+  islandClearDepth: 300,
+  /**
+   * Ways round an island are tried where its slope reaches each of these depths (m). Close in, the bend is gentle but
+   * bouncing along the slope costs sound; further out it is the other way round. The best one counts.
+   */
+  detourDepths: [300, 550, 900],
+  /** Paths in the fan for each way round: fewer, because what comes out is faint anyway. */
+  detourRayCount: 121,
   /** Nothing quieter than this is worth reporting: "no sound arrives" (dB). */
   maxLossDb: 250,
   /** Convergence zones need at least this range (m) to count as one. */
@@ -91,6 +109,8 @@ export class Propagation {
   readonly sourceSpeed: number;
   /** Diffraction "edge factor" (see knifeEdgeLossDb); 0 if the straight line is clear. */
   readonly edgeFactor: number;
+  /** Ways round an island that is in the way; empty when none is. The strongest at each pitch counts. */
+  readonly detours: readonly Detour[];
   /** Sonic layer depth at the source (m), used to name surface duct paths. */
   readonly layerDepth: number;
   /** Simulated time and end positions this was traced for. */
@@ -111,6 +131,7 @@ export class Propagation {
     launchSpacing: number;
     sourceSpeed: number;
     edgeFactor: number;
+    detours: readonly Detour[];
     layerDepth: number;
     tracedAt: number;
     sourceAt: Position;
@@ -123,6 +144,7 @@ export class Propagation {
     this.launchSpacing = init.launchSpacing;
     this.sourceSpeed = init.sourceSpeed;
     this.edgeFactor = init.edgeFactor;
+    this.detours = init.detours;
     this.layerDepth = init.layerDepth;
     this.tracedAt = init.tracedAt;
     this.sourceAt = init.sourceAt;
@@ -142,6 +164,20 @@ export class Propagation {
     return 10 ** (-lossDb / 10) / (this.slantRange * this.slantRange);
   }
 
+  /** The way round an island that delivers most at a pitch: its energy, less the loss of bending in behind. */
+  private bestDetour(frequencyHz: number, absorption: number): { energy: number; travelTime: number } {
+    let best = { energy: 0, travelTime: 0 };
+    const spacing = (this.launchSpacing * (PROPAGATION.rayCount - 1)) / (PROPAGATION.detourRayCount - 1);
+    for (const { range, edgeFactor, crossings } of this.detours) {
+      const bend = 10 ** (-knifeEdgeLossDb(edgeFactor / Math.sqrt(this.sourceSpeed / frequencyHz)) / 10);
+      let energy = 0;
+      for (const c of crossings)
+        energy += bend * beamEnergy(c, this.listenerDepth, range, spacing, this.sourceSpeed, frequencyHz, absorption);
+      if (energy > best.energy) best = { energy, travelTime: crossings[0].travelTime };
+    }
+    return best;
+  }
+
   /** Transmission loss (dB) at a pitch: spreading, bending, bounces and absorption together. */
   lossDb(frequencyHz: number): number {
     const key = Math.round(frequencyHz);
@@ -157,6 +193,7 @@ export class Propagation {
     } else {
       energy = this.diffractedEnergy(frequencyHz, absorption);
       for (const c of this.crossings) energy += this.pathEnergy(c, frequencyHz, absorption);
+      energy += this.bestDetour(frequencyHz, absorption).energy;
     }
     const loss = energy > 0 ? Math.min(PROPAGATION.maxLossDb, -10 * Math.log10(energy)) : PROPAGATION.maxLossDb;
     this.cache.set(key, loss);
@@ -175,7 +212,7 @@ export class Propagation {
         best = c;
       }
     }
-    const diffracted = this.diffractedEnergy(1_000, absorption);
+    const diffracted = Math.max(this.diffractedEnergy(1_000, absorption), this.bestDetour(1_000, absorption).energy);
     // Whichever route delivers the most energy gives the path its name.
     if (diffracted > bestEnergy) return "diffracted";
     if (!best) return this.range < PROPAGATION.straightLineRangeMetres ? "direct" : "none";
@@ -194,8 +231,18 @@ export class Propagation {
         best = c.travelTime;
       }
     }
-    return best;
+    const detour = this.bestDetour(1_000, absorption);
+    return detour.energy > bestEnergy ? detour.travelTime : best;
   }
+}
+
+/** Sound that reaches the listener by passing an island's end: its paths there, and how hard the last bend is. */
+export interface Detour {
+  /** Length of the way round, metres. */
+  range: number;
+  crossings: RayCrossing[];
+  /** The island's "edge factor" (see knifeEdgeLossDb). */
+  edgeFactor: number;
 }
 
 /** Name a single traced path the way a sonar crew would. */
@@ -217,7 +264,8 @@ export function knifeEdgeLossDb(v: number): number {
 
 /**
  * Cut the slice of the world from `source` toward `listener`: seafloor
- * depths and materials along the line, and the water at several points.
+ * depths and materials along the line, and the water at several points. With
+ * a `corner` the line goes there first, and turns toward the listener.
  */
 export function buildSlice(
   terrain: Terrain,
@@ -227,19 +275,28 @@ export function buildSlice(
   source: Position,
   listener: Position,
   length = horizontalDistance(source, listener),
+  corner?: { x: number; y: number },
 ): SliceEnvironment {
   const range = horizontalDistance(source, listener);
   // (ux, uy) is a step of one metre from the source toward the listener.
   const ux = range > 0 ? (listener.x - source.x) / range : 1;
   const uy = range > 0 ? (listener.y - source.y) / range : 0;
+  const firstLeg = corner ? Math.hypot(corner.x - source.x, corner.y - source.y) : Infinity;
+  const secondLeg = corner ? Math.max(1, Math.hypot(listener.x - corner.x, listener.y - corner.y)) : 0;
+  /** The map point `r` metres along the line. */
+  const along = (r: number): { x: number; y: number } => {
+    if (!corner) return { x: source.x + ux * r, y: source.y + uy * r };
+    const [from, to, t] =
+      r < firstLeg ? [source, corner, r / firstLeg] : [corner, listener, (r - firstLeg) / secondLeg];
+    return { x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t };
+  };
   // Read the seafloor's depth and material at even steps along the line.
   const step = PROPAGATION.bottomStepMetres;
   const n = Math.ceil(length / step) + 2;
   const bottomDepths = new Float32Array(n);
   const bottomTypes = new Uint8Array(n);
   for (let i = 0; i < n; i++) {
-    const x = source.x + ux * i * step;
-    const y = source.y + uy * i * step;
+    const { x, y } = along(i * step);
     bottomDepths[i] = terrain.depthAt(x, y);
     bottomTypes[i] = terrain.bottomTypeAt(x, y);
   }
@@ -248,12 +305,113 @@ export function buildSlice(
   const profiles = [];
   for (let i = 0; i < profileCount; i++) {
     const r = (length * i) / (profileCount - 1);
-    profiles.push({
-      range: r,
-      speeds: water.columnAt(source.x + ux * r, source.y + uy * r, timeSeconds).speedTable,
-    });
+    const { x, y } = along(r);
+    profiles.push({ range: r, speeds: water.columnAt(x, y, timeSeconds).speedTable });
   }
   return { length: length + step, bottomStep: step, bottomDepths, bottomTypes, profiles, waveHeightM };
+}
+
+/** A way for sound to pass beside an island instead of through it. */
+interface WayRound {
+  /** Where the sound turns the corner: just clear of the island, beside the place that sticks out furthest. */
+  corner: { x: number; y: number };
+  /** Diffraction "edge factor" of the island laid on its side (see knifeEdgeLossDb). */
+  edgeFactor: number;
+}
+
+/**
+ * How far sideways a place on an island lies from open water, metres, going to
+ * one side at right angles to the line of sound. Open water is where the
+ * island's own seafloor is deep, or has met the seafloor around it.
+ */
+function sidestep(
+  terrain: Terrain,
+  island: IslandSpec,
+  clearDepth: number,
+  x: number,
+  y: number,
+  right: { x: number; y: number },
+): number {
+  let side = 0;
+  while (isIslandWater(terrain, island, clearDepth, x + right.x * side, y + right.y * side)) side += 50;
+  return side;
+}
+
+/** Is this place on the island, or over the part of its slopes that is shallower than `clearDepth`? */
+function isIslandWater(terrain: Terrain, island: IslandSpec, clearDepth: number, x: number, y: number): boolean {
+  const depth = islandDepth(island, x, y);
+  return depth < clearDepth && depth <= terrain.depthAt(x, y) - terrain.tideMetres + 1;
+}
+
+/**
+ * Does the way from source to corner to listener keep off the island's
+ * shallows? Only the part near the corner is asked about (the middle 60% of
+ * each half): the ends themselves may lie close to the island.
+ */
+function wayIsClear(
+  terrain: Terrain,
+  island: IslandSpec,
+  clearDepth: number,
+  source: Position,
+  corner: { x: number; y: number },
+  listener: Position,
+): boolean {
+  for (const end of [source, listener])
+    for (let t = 0; t <= 0.6; t += 0.05)
+      if (
+        isIslandWater(terrain, island, clearDepth, corner.x + (end.x - corner.x) * t, corner.y + (end.y - corner.y) * t)
+      )
+        return false;
+  return true;
+}
+
+/**
+ * If an island is in the way, find how sound gets round it. Nothing passes
+ * through land, but some sound bends round an island's two ends into the
+ * quiet water behind, as measured round a real island (Lin et al. 2022). It
+ * is the same knife-edge rule as for a ridge, laid on its side: what counts
+ * is how far the island, down to `clearDepth`, sticks out past the straight
+ * line. Of the two ends, the one that is easier to pass is used. Null when no
+ * island is in the way.
+ */
+function wayRoundIslands(
+  terrain: Terrain,
+  clearDepth: number,
+  source: Position,
+  listener: Position,
+  range: number,
+): WayRound | null {
+  const [ux, uy] = [(listener.x - source.x) / range, (listener.y - source.y) / range];
+  let hardest: WayRound | null = null;
+  for (const island of terrain.islands) {
+    const reach = islandReach(island, clearDepth);
+    // Where along the line the island's middle lies, and how far to the side. Most islands are nowhere near.
+    const abreast = (island.x - source.x) * ux + (island.y - source.y) * uy;
+    const aside = Math.abs((island.x - source.x) * uy - (island.y - source.y) * ux);
+    if (aside > reach || abreast < -reach || abreast > range + reach) continue;
+    // The worst place on each side: to the right of the line, then to the left.
+    const worst = [1, -1].map((sign) => {
+      const right = { x: uy * sign, y: -ux * sign };
+      let way: WayRound | null = null;
+      for (let d1 = 100; d1 < range - 50; d1 += 100) {
+        const [x, y] = [source.x + ux * d1, source.y + uy * d1];
+        const side = sidestep(terrain, island, clearDepth, x, y, right);
+        if (side === 0) continue;
+        const edgeFactor = side * Math.sqrt((2 * range) / (d1 * (range - d1)));
+        if (!way || edgeFactor > way.edgeFactor)
+          way = { edgeFactor, corner: { x: x + right.x * side, y: y + right.y * side } };
+      }
+      // Move the corner outward until the whole way there and on to the listener keeps off the shallows.
+      const step = { x: right.x * 200, y: right.y * 200 };
+      for (let i = 0; way && i < 100 && !wayIsClear(terrain, island, clearDepth, source, way.corner, listener); i++)
+        way.corner = { x: way.corner.x + step.x, y: way.corner.y + step.y };
+      return way;
+    });
+    if (!worst[0] || !worst[1]) continue;
+    const easier = worst[0].edgeFactor < worst[1].edgeFactor ? worst[0] : worst[1];
+    if (!hardest || easier.edgeFactor > hardest.edgeFactor) hardest = easier;
+  }
+  return hardest;
 }
 
 /** The strongest knife edge on the straight line through the slice (0 = line is clear). */
@@ -295,24 +453,44 @@ export function tracePropagation(
   };
   // Very close, paths can't tell the difference from a straight line, so the tracing is skipped.
   if (range < PROPAGATION.straightLineRangeMetres) {
-    return new Propagation({ ...base, crossings: [], launchSpacing: 0, edgeFactor: 0 });
+    return new Propagation({ ...base, crossings: [], launchSpacing: 0, edgeFactor: 0, detours: [] });
   }
   // Otherwise send a fan of paths through the slice and note where each one passes the listener's range.
+  /** Send a fan along one slice and keep each path where it passes the listener. */
+  const fan = (env: SliceEnvironment, length: number, rayCount: number): RayCrossing[] => {
+    const found: RayCrossing[] = [];
+    traceFan(env, source.depth, {
+      maxAngleDeg: PROPAGATION.maxAngleDeg,
+      rayCount,
+      stepMetres: PROPAGATION.stepMetres,
+      recordRanges: [length],
+      onCrossing: (_i, c) => found.push(copyCrossing(c)),
+    });
+    return found;
+  };
   const env = buildSlice(terrain, water, waveHeightM, timeSeconds, source, listener);
-  const crossings: RayCrossing[] = [];
+  const crossings = fan(env, range, PROPAGATION.rayCount);
   const maxAngle = (PROPAGATION.maxAngleDeg * Math.PI) / 180;
-  traceFan(env, source.depth, {
-    maxAngleDeg: PROPAGATION.maxAngleDeg,
-    rayCount: PROPAGATION.rayCount,
-    stepMetres: PROPAGATION.stepMetres,
-    recordRanges: [range],
-    onCrossing: (_i, c) => crossings.push(copyCrossing(c)),
-  });
+  // With an island in the way, send more fans round its easier end: close in, and further out.
+  const detours: Detour[] = [];
+  if (wayRoundIslands(terrain, PROPAGATION.islandClearDepth, source, listener, range)) {
+    for (const clearDepth of PROPAGATION.detourDepths) {
+      const { corner, edgeFactor } = wayRoundIslands(terrain, clearDepth, source, listener, range)!;
+      const length =
+        Math.hypot(corner.x - source.x, corner.y - source.y) + Math.hypot(listener.x - corner.x, listener.y - corner.y);
+      // Beyond the foot of the island's slope the way no longer changes, so there is nothing new to try.
+      if (detours.at(-1)?.edgeFactor === edgeFactor) break;
+      const round = buildSlice(terrain, water, waveHeightM, timeSeconds, source, listener, length, corner);
+      detours.push({ range: length, crossings: fan(round, length, PROPAGATION.detourRayCount), edgeFactor });
+    }
+  }
   return new Propagation({
     ...base,
     crossings,
     launchSpacing: (2 * maxAngle) / (PROPAGATION.rayCount - 1),
-    edgeFactor: edgeFactorOf(env, source.depth, listener.depth, range),
+    // Over an island the knife-edge rule for ridges doesn't hold: it is far too broad, and may be dry land.
+    edgeFactor: detours.length > 0 ? 0 : edgeFactorOf(env, source.depth, listener.depth, range),
+    detours,
   });
 }
 

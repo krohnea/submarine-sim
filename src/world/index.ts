@@ -8,6 +8,7 @@
 
 export * from "./units.ts";
 export * from "./scenario.ts";
+export * from "./islands.ts";
 export * from "./terrain.ts";
 export * from "./survey.ts";
 export * from "./water.ts";

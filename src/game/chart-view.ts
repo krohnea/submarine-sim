@@ -162,6 +162,8 @@ export class ChartView {
       resolution: this.detailed ? 960 : 480,
       brightness: ui.chartBrightness,
       depthStops: ui.depthStops,
+      land: ui.land,
+      coast: ui.coast,
     });
   }
 

@@ -8,5 +8,6 @@ export * from "./dice.ts";
 export * from "./fairness.ts";
 export * from "./generate.ts";
 export * from "./large-region.ts";
+export * from "./islands.ts";
 export * from "./region.ts";
 export * from "./traffic.ts";
