@@ -857,6 +857,14 @@
         color: var(--muted);
         font-weight: 500;
       }
+      /* A source's details in the Manual's Sources tab: labels in a narrow
+         left column, the details beside them. Long web addresses wrap. */
+      .m-src-details th {
+        width: min(11em, 32%);
+      }
+      .m-src-details td {
+        overflow-wrap: anywhere;
+      }
       .m-body code {
         font-size: 13px;
       }

@@ -1,7 +1,7 @@
 {
   "name": "submarine-sim",
-  "version": "0.5.2",
-  "releaseDate": "2026-12-24",
+  "version": "0.5.3",
+  "releaseDate": "2026-12-25",
   "feedbackFormUrl": "https://docs.google.com/forms/d/e/1FAIpQLSdY94mgTexFGaXVQXt6ld-0q3DwJZCkTU2Anlc3iQTQvKhGPQ/viewform",
   "description": "Browser submarine simulator: a hidden, truly simulated ocean read only through instruments.",
   "scripts": {

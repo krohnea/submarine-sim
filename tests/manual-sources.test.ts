@@ -18,10 +18,14 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fullCitation, manualToHtml, shortCitation } from "../src/manual/markdown.ts";
+import { expandSourceDetails } from "../src/manual/source-details.ts";
 import { SOURCES, type Source } from "../src/sources/sources.ts";
 
 const text = readFileSync("src/manual/manual.md", "utf8");
-const { html, sourceNumbers } = manualToHtml(text);
+const built = manualToHtml(text);
+// The Manual as the player sees it: source tables drawn from the compact list.
+const html = expandSourceDetails(built.html);
+const { sourceNumbers } = built;
 
 /** The markdown of one "## " section, comments removed. */
 function sectionText(title: string): string {
@@ -154,7 +158,37 @@ test("the Sources tab shows a one-line status, never the working notes", () => {
     id: "a-1", title: "T", authors: [], type: "paper", howGameUses: "u", verdict: "weak",
     checked: "2026-12-22: working note for the project",
   };
-  const { html } = manualToHtml(md, [one]);
-  assert.match(html, /<p><b>Status:<\/b> A weaker source \(second-hand or unattributed\), to be replaced with a stronger one\.<\/p>/);
+  const html = expandSourceDetails(manualToHtml(md, [one]).html);
+  assert.match(html, /<tr><th scope="row">Status<\/th><td>A weaker source \(second-hand or unattributed\), to be replaced with a stronger one\.<\/td><\/tr>/);
   assert.doesNotMatch(html, /working note/);
+});
+
+test("each source's details sit in a table, one labelled row each, empty ones left out", () => {
+  const md = ["## The Real Science", "### Sound", "**Sound.**", "- Fast.[^a-1] Slow.[^b-2]", "## Sources", "[[sources]]"].join("\n");
+  const full: Source = {
+    id: "a-1", title: "Surface backscattering", authors: ["Chapman, R. P.", "Harris, J. H."], year: 1962,
+    type: "paper", publishedIn: "JASA 34(10)", link: "https://doi.org/10.1121/1.1909094",
+    howGameUses: "u", changesForGameplay: "c", verdict: "verified",
+  };
+  const bare: Source = { id: "b-2", title: "Sea sounds", authors: ["NOAA"], type: "web page", howGameUses: "v", verdict: "not-opened" };
+  const stored = manualToHtml(md, [full, bare]).html;
+  // The file stores no ready-made tables (they're drawn from the compact list)...
+  assert.doesNotMatch(stored, /<th/);
+  const html = expandSourceDetails(stored);
+  assert.doesNotMatch(html, /m-src-fill|m-src-data/);
+  const tableOf = (id: string) => html.match(new RegExp(`id="m-src-${id}"[\\s\\S]*?<table class="m-src-details"><tbody>([\\s\\S]*?)</tbody>`))![1];
+  const labels = (rows: string) => [...rows.matchAll(/<th scope="row">([^<]+)<\/th>/g)].map((m) => m[1]);
+  assert.deepEqual(labels(tableOf("a-1")), [
+    "Title", "Authors", "Year", "Type", "Published in", "Where to find it",
+    "How the game uses it", "Changes made for gameplay", "Status",
+  ]);
+  assert.match(tableOf("a-1"), /<th scope="row">Authors<\/th><td>Chapman, R\. P\.; Harris, J\. H\.<\/td>/);
+  assert.match(tableOf("a-1"), /<th scope="row">Type<\/th><td>Paper<\/td>/);
+  // No year, place, link or gameplay change: those rows are left out, and one author says "Author".
+  assert.deepEqual(labels(tableOf("b-2")), ["Title", "Author", "Type", "How the game uses it", "Status"]);
+  // A "<" in a source can't end the compact list early, and shows as text.
+  const odd: Source = { ...bare, id: "b-2", title: "a </script> b" };
+  assert.match(expandSourceDetails(manualToHtml(md, [full, odd]).html), /<td>a &lt;\/script&gt; b<\/td>/);
+  // The written-out reference stays under the table.
+  assert.match(html, /<p class="m-cite"><b>Cite as:<\/b> Chapman, R\. P\. and Harris, J\. H\. \(1962\)\. <i>Surface backscattering<\/i>/);
 });
