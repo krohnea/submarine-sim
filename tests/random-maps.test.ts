@@ -58,9 +58,10 @@ test("the same code always makes the same map, and other codes make others", () 
 test("Standard codes make exactly the maps they made in v0.5.5", () => {
   // A fingerprint of eight whole maps, taken from v0.5.5's own maps. Adding Large maps must not disturb them. If a later
   // version changes Standard maps on purpose, update the fingerprint and say so in the release notes.
-  // The Database's own labels (which sources a card cites, which values get a "?") travel inside a map but change nothing
-  // in it, so they are left out. This value was worked out from v0.5.7's maps, which still had the v0.5.5 fingerprint.
-  const labels = new Set(["assumed", "assumedSigns", "sources"]);
+  // Each ship carries its whole vessel class. What only the Database shows (descriptions, which sources a card cites,
+  // which values get a "?") and the class's range of engine cylinders change nothing on the map, so they are left out.
+  // This value was worked out from v0.5.8's own maps, which still had the fingerprint before it.
+  const labels = new Set(["assumed", "assumedSigns", "sources", "description", "directDriveCylinders"]);
   const print = createHash("sha256");
   for (const goal of GOALS) {
     for (const seed of [1, 2]) {
@@ -72,7 +73,7 @@ test("Standard codes make exactly the maps they made in v0.5.5", () => {
       );
     }
   }
-  assert.equal(print.digest("hex").slice(0, 16), "b36d62964bb94362");
+  assert.equal(print.digest("hex").slice(0, 16), "5ebc61f76420b639");
 });
 
 test("a Large map is 48 km across: a longer approach to a search box of the same size", () => {

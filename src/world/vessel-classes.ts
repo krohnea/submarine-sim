@@ -127,8 +127,11 @@ export interface VesselClass {
    * difference (1-2 %) is our assumption: no published figure was found.
    */
   secondShaftOffset?: Range;
-  /** Diesel bolted straight to the shaft (two-stroke): its cylinder count, if any. */
-  directDriveCylinders?: number;
+  /**
+   * Diesel bolted straight to the shaft (two-stroke): the fewest and most
+   * cylinders it can have, if there is one. Each ship gets a whole number.
+   */
+  directDriveCylinders?: Range;
   broadbandAt5KnotsDb: Range;
   /** Machinery floor, dB below `broadbandAt5KnotsDb` of the same ship. */
   machineryFloorBelowBroadbandDb: number;
@@ -214,19 +217,21 @@ export const ENEMY_SUB_CLASS: VesselClass = {
  * Bulk carrier (the existing "merchant ship"): slow, single shaft, low-speed
  * two-stroke diesel bolted to the propeller. MAN two-stroke engines run
  * about 56-195 rpm with 5-12 cylinders; bulk carriers use the slow end.
+ * Each ship has 5 or 6 cylinders, always fewer than a container ship's 7 or 8,
+ * so engine firing rate / shaft rate still tells the two classes apart.
  */
 export const BULK_CARRIER_CLASS: VesselClass = {
   id: "bulk-carrier",
   name: "Bulk carrier (about 190 m)",
   category: "merchant",
   description:
-    "Slow cargo ship. One shaft, driven directly by a 6-cylinder two-stroke diesel, so the engine firing line moves with the shaft rate. 60 Hz generators.",
+    "Slow cargo ship. One shaft, driven directly by a 5- or 6-cylinder two-stroke diesel, so the engine firing line moves with the shaft rate. With 5 cylinders it falls right on the blade rate. 60 Hz generators.",
   typicalSpeedKnots: { min: 11, max: 14 },
   shafts: 1,
   propellerBlades: MERCHANT_NOISE.propellerBlades,
   // 12 kn at 80-100 rpm.
   shaftSpeed: { kind: "per-knot", rpmPerKnot: { min: 6.7, max: 8.3 } },
-  directDriveCylinders: MERCHANT_NOISE.directDriveCylinders,
+  directDriveCylinders: { min: 5, max: 6 },
   broadbandAt5KnotsDb: around(MERCHANT_NOISE.broadbandAt5KnotsDb, 2),
   machineryFloorBelowBroadbandDb: MERCHANT_NOISE.broadbandAt5KnotsDb - MERCHANT_NOISE.machineryFloorDb,
   cavitationOnsetSurfaceKnots: fixed(MERCHANT_NOISE.cavitationOnsetSurfaceKnots),
@@ -236,7 +241,7 @@ export const BULK_CARRIER_CLASS: VesselClass = {
   performance: MERCHANT_PERFORMANCE,
   sources: ["nrc-2003", "mckenna-2012", "man-2021-engines"],
   // The engine maker's list covers every two-stroke ship engine (56-195 rpm, 5-12 cylinders); picking
-  // 80-100 rpm and 6 cylinders for this ship, and 5 blades, is the game's own choice.
+  // 80-100 rpm and 5 or 6 cylinders for this ship, and 5 blades, is the game's own choice.
   assumed: ["propellers", "shaftRate", "cylinders"],
 };
 
@@ -259,7 +264,7 @@ export const CONTAINER_SHIP_CLASS: VesselClass = {
   propellerBlades: 5,
   // 21 kn at 85-108 rpm.
   shaftSpeed: { kind: "per-knot", rpmPerKnot: { min: 4.0, max: 5.1 } },
-  directDriveCylinders: 7,
+  directDriveCylinders: { min: 7, max: 8 },
   broadbandAt5KnotsDb: around(123.6, 2),
   machineryFloorBelowBroadbandDb: 0.6,
   cavitationOnsetSurfaceKnots: fixed(8),
@@ -382,6 +387,9 @@ export function buildShip(cls: VesselClass, seed: number): { performance: HullPe
   }));
   const shaftRatios = [1];
   if (cls.shafts === 2) shaftRatios.push(1 + pick(cls.secondShaftOffset ?? fixed(0)));
+  // Drawn last, so it doesn't shift any pick above. Every whole number in the range is equally likely.
+  const c = cls.directDriveCylinders;
+  const cylinders = c ? c.min + Math.floor((c.max - c.min + 1) * random()) : undefined;
 
   // Put the picks together as a noise profile, the same shape a hand-written one has.
   const noise: NoiseProfile = {
@@ -396,7 +404,7 @@ export function buildShip(cls: VesselClass, seed: number): { performance: HullPe
     quietFloorReductionDb: cls.quietFloorReductionDb,
   };
   if (cls.shaftSpeed.kind === "constant") noise.constantShaftRpm = round(shaftValue, 0.1);
-  if (cls.directDriveCylinders) noise.directDriveCylinders = cls.directDriveCylinders;
+  if (cylinders) noise.directDriveCylinders = cylinders;
   return { performance: cls.performance, noise };
 }
 

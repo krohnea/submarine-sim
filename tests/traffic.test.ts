@@ -71,7 +71,7 @@ test("ship noise matches the published levels used in hulls.ts", () => {
   boat.speedMps = (8 * 1852) / 3600;
   const fishing = boat.noiseSignature(game.world.water);
   assert.ok(Math.abs(fishing.broadbandDb - 141) < 2.5, `fishing ${fishing.broadbandDb.toFixed(1)} dB`);
-  // The merchant's engine hum is locked to its shaft: shaft turns per second x 6 cylinders.
+  // The merchant's engine hum is locked to its shaft: shaft turns per second x 6 cylinders (this ship's own; the class has 5 or 6).
   const shaftHz = game.world.getVessel("merchant").shaftRatesHz()[0];
   const firing = merchant.tonals.find((t) => t.label.startsWith("engine firing"));
   assert.ok(firing && Math.abs(firing.hz - shaftHz * 6) < 0.01, `firing ${firing?.hz}`);

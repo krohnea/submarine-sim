@@ -5,6 +5,8 @@
  * Plain-language summary:
  *   - Every ship in both missions, with several seeds, picks every value
  *     from inside its class's ranges.
+ *   - Container ships have 7 or 8 engine cylinders and bulk carriers 5 or 6,
+ *     about half each, and the engine's hum follows the ship's own count.
  *   - The same seed always gives the same ships; another seed gives
  *     different ones (variation is real but repeatable).
  *   - A twin-shaft ferry turns its two shafts at slightly different rates,
@@ -42,6 +44,7 @@ import {
   TREASURE_HUNT_SCENARIO,
   VESSEL_CLASSES,
   World,
+  buildShip,
   vesselClassById,
   type Range,
 } from "../src/world/index.ts";
@@ -98,6 +101,32 @@ test("the twin-shaft ferry turns two shafts at slightly different, constant rate
   // Each shaft makes its own blade-rate line.
   const blades = ferry.noiseSignature(world.water).tonals.filter((t) => t.label.startsWith("blade rate"));
   assert.equal(blades.length, 2);
+});
+
+test("engine cylinders vary from ship to ship, and never overlap between the two cargo classes", () => {
+  for (const [id, counts] of [["container-ship", [7, 8]], ["bulk-carrier", [5, 6]]] as const) {
+    const cls = vesselClassById(id);
+    const seen = new Map<number, number>();
+    for (let seed = 0; seed < 1000; seed++) {
+      const n = buildShip(cls, seed).noise.directDriveCylinders!;
+      seen.set(n, (seen.get(n) ?? 0) + 1);
+    }
+    assert.deepEqual([...seen.keys()].sort(), [...counts], id);
+    for (const n of counts) assert.ok(seen.get(n)! > 400, `${id}: only ${seen.get(n)} of 1000 have ${n}`);
+  }
+  // Ships with other engines have no cylinder count.
+  assert.equal(buildShip(vesselClassById("ropax-ferry"), 1).noise.directDriveCylinders, undefined);
+  // The hand-built missions keep the engines they always had, and the hum follows each ship's own count.
+  const world = new World(TREASURE_HUNT_SCENARIO);
+  for (const [id, cylinders] of [["merchant", 6], ["container", 7]] as const) {
+    const ship = world.getVessel(id);
+    assert.equal(ship.noise.directDriveCylinders, cylinders, id);
+    const firing = ship.noiseSignature(world.water).tonals.find((t) => t.label.startsWith("engine firing"))!;
+    assert.ok(Math.abs(firing.hz - ship.shaftRatesHz()[0] * cylinders) < 1e-9, id);
+  }
+  // The card gives both counts and a range that covers them.
+  const row = describeClass(vesselClassById("container-ship")).find((r) => r.label === "Engine Firing")!;
+  assert.equal(row.value, "8.4-15.0 Hz (diesel bolted to the shaft: 7 or 8 x shaft rate)");
 });
 
 test("DEMON shows the ferry's two shaft lines a little apart", () => {
