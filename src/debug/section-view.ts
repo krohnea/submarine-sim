@@ -18,18 +18,23 @@ import { BOTTOM_TYPES, type World } from "../world/index.ts";
 import { trackCanvasSize, type SizedCanvas } from "../ui/canvas.ts";
 import { BOTTOM_COLORS, COLORS, sideColor, temperatureColor } from "../ui/palette.ts";
 
+/** Empty space round the drawing for the labels, in pixels. */
 const MARGIN = { left: 44, right: 12, top: 14, bottom: 24 };
 
+/** The slice through the sea between your sub and the enemy. */
 export class SectionView {
   /** The world being shown. main.ts swaps in a fresh one on restart. */
   world: World;
+  /** The canvas it draws on, with its present size and drawing tools. */
   private readonly surface: SizedCanvas;
 
+  /** Connect it to its canvas. It redraws itself whenever the canvas changes size. */
   constructor(canvas: HTMLCanvasElement, world: World) {
     this.world = world;
     this.surface = trackCanvasSize(canvas, () => this.draw());
   }
 
+  /** Redraw the slice, from the back (water) to the front (subs and labels). */
   draw(): void {
     const { ctx, width, height } = this.surface;
     const world = this.world;
@@ -51,6 +56,7 @@ export class SectionView {
     const end = { x: enemy.x + dx * pad, y: enemy.y + dy * pad };
     const lengthM = Math.hypot(end.x - start.x, end.y - start.y);
 
+    // Look up the seafloor once for each pixel across.
     const samples = Math.max(2, Math.floor(width - MARGIN.left - MARGIN.right));
     const floor: number[] = [];
     const bottom: number[] = [];
@@ -63,6 +69,7 @@ export class SectionView {
     }
     const maxDepth = Math.ceil((Math.max(...floor, enemy.depth, player.depth) + 40) / 100) * 100;
 
+    // sx and sy turn "how far along the slice" and "how deep" into pixels.
     const plotW = width - MARGIN.left - MARGIN.right;
     const plotH = height - MARGIN.top - MARGIN.bottom;
     const sx = (t: number) => MARGIN.left + t * plotW;

@@ -50,7 +50,12 @@ import { thorpAbsorptionDbPerKm } from "../sensors/acoustics.ts";
 import { trackCanvasSize } from "../ui/canvas.ts";
 import { drawSoundField, rampColor, type FieldMark } from "../ui/sound-field.ts";
 
+/** Find a part of the page by its id. */
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+/**
+ * The page's controls: map, line to look along, bearing, length, source depth, pitch, time, sea state and
+ * path lines.
+ */
 const mapSelect = $<HTMLSelectElement>("map");
 const lineSelect = $<HTMLSelectElement>("line");
 const bearingInput = $<HTMLInputElement>("bearing");
@@ -61,7 +66,9 @@ const timeInput = $<HTMLInputElement>("time");
 const seaInput = $<HTMLInputElement>("sea");
 const showRays = $<HTMLInputElement>("show-rays");
 
+/** One world per map, kept, because building the seafloor takes a moment. */
 const worlds = new Map<string, World>();
+/** The world for a map, built the first time it is asked for. */
 function worldFor(map: string): World {
   let w = worlds.get(map);
   if (!w) {
@@ -90,7 +97,9 @@ interface Scene {
   lossRange: [number, number];
 }
 
+/** The traced picture on show, or null before the first one. */
 let scene: Scene | null = null;
+/** Where you clicked to listen, or null. */
 let listener: { range: number; depth: number } | null = null;
 
 /** Build the slice and trace it, from the current control settings. */
@@ -102,9 +111,11 @@ function buildScene(): Scene {
   const sourceDepthWanted = Number(depthInput.value);
 
   if (map === "deep") {
+    // The deep test: 100 km of made-up deep ocean, not one of the mission maps.
     const length = 100_000;
     const env = deepOceanSlice(length, wave);
     const fan = { rayCount: 241, maxAngleDeg: 30, stepMetres: 50 };
+    // Trace the fan, collecting the loudness of every cell and the shape of every path.
     const paths: { r: number; z: number }[][] = [];
     const grid = traceEnergyGrid(
       env,
@@ -130,6 +141,7 @@ function buildScene(): Scene {
     };
   }
 
+  // A mission map: look along the line from the enemy to you, or from your sub on a chosen bearing.
   const world = worldFor(map);
   const player = world.getVessel("player");
   let source: Position;
@@ -151,6 +163,7 @@ function buildScene(): Scene {
     far = { x: source.x + Math.sin(b) * length, y: source.y + Math.cos(b) * length, depth: 0 };
   }
   const length = horizontalDistance(source, far);
+  // Cut the slice, then make the picture just deeper than its deepest seafloor.
   const env = buildSlice(world.terrain, world.waterField, wave, timeSeconds, source, far);
   let maxDepth = 0;
   for (const d of env.bottomDepths) maxDepth = Math.max(maxDepth, d);
@@ -170,6 +183,7 @@ function buildScene(): Scene {
     fan,
     paths,
   );
+  // The layer's depth at 25 places along the slice, for the dashed line.
   const layer: [number, number][] = [];
   for (let i = 0; i <= 24; i++) {
     const r = (length * i) / 24;
@@ -208,12 +222,14 @@ function listenAt(s: Scene, range: number, depth: number) {
     recordRanges: [range],
     onCrossing: (_i, c) => crossings.push(copyCrossing(c)),
   });
+  // What beamEnergy() needs to know: the angle between paths, the sound speed at the source, and the absorption.
   const spacing = (2 * s.fan.maxAngleDeg * Math.PI) / 180 / (s.fan.rayCount - 1);
   const c0 = s.env.profiles[0].speeds[Math.round(s.sourceDepth)];
   const absorption = thorpAbsorptionDbPerKm(s.frequency / 1000);
   let total = 0;
   let best: RayCrossing | null = null;
   let bestEnergy = 0;
+  // Add up what every path brings, and remember the strongest one.
   for (const c of crossings) {
     const e = beamEnergy(c, depth, range, spacing, c0, s.frequency, absorption);
     total += e;
@@ -232,9 +248,12 @@ function listenAt(s: Scene, range: number, depth: number) {
 
 // ---- drawing ---------------------------------------------------------------------
 
+/** The big picture of sound across range and depth. */
 const field = trackCanvasSize($<HTMLCanvasElement>("field"), () => draw());
+/** The small graph of sound speed against depth. */
 const profiles = trackCanvasSize($<HTMLCanvasElement>("profiles"), () => draw());
 
+/** The colour strip that says which colour means how much loss. */
 function drawScale(s: Scene) {
   const c = $<HTMLCanvasElement>("scale");
   const ctx = c.getContext("2d")!;
@@ -246,6 +265,7 @@ function drawScale(s: Scene) {
   $("scale-range").textContent = `${s.lossRange[0]} to ${s.lossRange[1]} dB lost`;
 }
 
+/** Draw the whole picture again from the last tracing (nothing is traced here). */
 function draw() {
   const s = scene;
   if (!s) return;
@@ -258,6 +278,7 @@ function draw() {
   drawProfiles(s);
 }
 
+/** Sound speed against depth, at the source and at the far end. Sound bends toward the slower water. */
 function drawProfiles(s: Scene) {
   const { ctx, width: W, height: H } = profiles;
   ctx.clearRect(0, 0, W, H);
@@ -273,6 +294,7 @@ function drawProfiles(s: Scene) {
   const pad = 30;
   const x = (c: number) => pad + ((c - cMin) / Math.max(1, cMax - cMin)) * (W - 2 * pad);
   const y = (z: number) => 14 + (z / maxZ) * (H - 24);
+  // x() turns a speed into a place across, y() a depth into a place down. line() draws one profile with them.
   const line = (t: Float32Array, color: string, dash: number[]) => {
     ctx.strokeStyle = color;
     ctx.setLineDash(dash);
@@ -296,6 +318,7 @@ function drawProfiles(s: Scene) {
 
 // ---- controls ---------------------------------------------------------------------
 
+/** Write each control's value beside it, and switch off controls that don't apply to this map. */
 function showValues() {
   $("bearing-value").textContent = `${bearingInput.value.padStart(3, "0")}°`;
   $("length-value").textContent = `${lengthInput.value} km`;
@@ -311,6 +334,7 @@ function showValues() {
   lengthInput.disabled = deep || !custom;
 }
 
+/** The numbers for the point you clicked. */
 function updateReadout() {
   const s = scene;
   if (!s || !listener) {
@@ -327,7 +351,9 @@ function updateReadout() {
   $("r-time").textContent = Number.isFinite(heard.time) ? `${heard.time.toFixed(2)} s` : "–";
 }
 
+/** The tracing waiting to start, so a newer change can cancel it. */
 let pending = 0;
+/** Trace again with the present settings, then redraw. Tracing takes a moment, so the page says so first. */
 function recompute() {
   showValues();
   $("status").textContent = "Tracing…";

@@ -35,10 +35,14 @@ export interface KeyboardSwitches {
   ignoreRepeats: boolean;
 }
 
+/** Find a part of the page by its id. */
 const byId = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
+/** The Settings window. It keeps no settings itself: it shows and changes the ones held elsewhere. */
 export class SettingsView {
+  /** The window. */
   private readonly root = byId("settings");
+  /** The keyboard switches it shows. */
   private readonly keyboard: KeyboardSwitches;
 
   /**
@@ -51,6 +55,7 @@ export class SettingsView {
     this.root.addEventListener("click", (e) => {
       if (e.target === this.root) this.close(); // a click on the dark background
     });
+    // Dark or light, palette, and which way round the sonar screens are shaded.
     for (const b of this.root.querySelectorAll<HTMLButtonElement>("[data-set-mode]")) {
       b.addEventListener("click", () => setLook(b.dataset.setMode as ThemeName, currentPaletteName()));
     }
@@ -60,6 +65,7 @@ export class SettingsView {
     for (const b of this.root.querySelectorAll<HTMLButtonElement>("[data-set-polarity]")) {
       b.addEventListener("click", () => setPolarity(b.dataset.setPolarity as Polarity));
     }
+    // The two keyboard switches.
     byId("set-shortcuts").addEventListener("click", () => {
       keyboard.shortcutsOn = !keyboard.shortcutsOn;
       this.refresh();
@@ -87,16 +93,19 @@ export class SettingsView {
     onThemeChange(() => this.refresh());
   }
 
+  /** True while Settings is showing. */
   isOpen(): boolean {
     return !this.root.hidden;
   }
 
+  /** Show Settings with every control up to date. */
   open(): void {
     this.refresh();
     this.root.hidden = false;
     byId("settings-done").focus();
   }
 
+  /** Hide Settings. */
   close(): void {
     this.root.hidden = true;
   }
@@ -111,6 +120,7 @@ export class SettingsView {
     for (const b of this.root.querySelectorAll<HTMLButtonElement>("[data-set-polarity]")) {
       pressed(b, b.dataset.setPolarity === currentPolarity());
     }
+    // A switch says its own state in words, not only by how it looks.
     const sw = (id: string, on: boolean, name: string) => {
       pressed(byId(id), on);
       byId(id).textContent = `${name}: ${on ? "On" : "Off"}`;

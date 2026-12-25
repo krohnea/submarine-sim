@@ -82,10 +82,18 @@ export const SEABED_MATERIALS: readonly SeabedMaterial[] = [
 ];
 
 // ---- tiny complex-number helpers (the reflection formula needs them) ----------
+/**
+ * A "complex number": a pair [a, b] meaning a + b x i, where i x i = -1. In wave formulas one pair carries
+ * both the size of a wave and how far it is shifted, which is why the reflection formula uses them.
+ */
 type Complex = [number, number];
+/** Add two complex numbers. */
 const cAdd = (a: Complex, b: Complex): Complex => [a[0] + b[0], a[1] + b[1]];
+/** Subtract one complex number from another. */
 const cSub = (a: Complex, b: Complex): Complex => [a[0] - b[0], a[1] - b[1]];
+/** Multiply two complex numbers. */
 const cMul = (a: Complex, b: Complex): Complex => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]];
+/** Divide one complex number by another. */
 const cDiv = (a: Complex, b: Complex): Complex => {
   const d = b[0] * b[0] + b[1] * b[1];
   return [(a[0] * b[0] + a[1] * b[1]) / d, (a[1] * b[0] - a[0] * b[1]) / d];
@@ -102,6 +110,7 @@ const cSqrt = (a: Complex): Complex => {
   }
   return [re, im];
 };
+/** Size of a complex number, ignoring its shift: the length of the arrow from [0, 0] to it. */
 const cAbs = (a: Complex): number => Math.hypot(a[0], a[1]);
 
 /**
@@ -121,9 +130,11 @@ function complexSpeed(speed: number, dbPerWavelength: number): Complex {
  * compression and shear waves; a fluid bottom just has no shear part.
  */
 export function bottomReflectionCoefficient(material: SeabedMaterial, grazingRad: number): number {
+  // Hold the angle between just above flat and straight down, to avoid dividing by zero.
   const g = Math.max(1e-4, Math.min(Math.PI / 2, grazingRad));
   const cosInc = Math.cos(g); // = sine of the angle from the vertical
   const sinInc = Math.sin(g);
+  // "Impedance" measures how hard a material is to push. Sound bounces where the impedance changes suddenly.
   const zWater: Complex = [(WATER_DENSITY * WATER_SOUND_SPEED) / sinInc, 0];
 
   const cp = complexSpeed(material.soundSpeed, material.attenuationDbPerWavelength);
@@ -132,6 +143,7 @@ export function bottomReflectionCoefficient(material: SeabedMaterial, grazingRad
   const cosP = cSqrt(cSub([1, 0], cMul(sinP, sinP)));
   const zP = cDiv(cMul([material.density, 0], cp), cosP);
 
+  // Rock also carries shear waves, so its impedance is a mix of both kinds, depending on the angle.
   let zBottom = zP;
   if (material.shearSpeed > 0) {
     const cs = complexSpeed(material.shearSpeed, material.shearAttenuationDbPerWavelength);
@@ -143,6 +155,7 @@ export function bottomReflectionCoefficient(material: SeabedMaterial, grazingRad
     const sin2 = cMul([2, 0], cMul(sinS, cosS));
     zBottom = cAdd(cMul(zP, cMul(cos2, cos2)), cMul(zS, cMul(sin2, sin2)));
   }
+  // The more the two impedances differ, the more bounces. 1 = everything, 0 = nothing.
   return Math.min(1, cAbs(cDiv(cSub(zBottom, zWater), cAdd(zBottom, zWater))));
 }
 

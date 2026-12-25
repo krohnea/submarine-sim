@@ -47,19 +47,25 @@ import { BENCH_COMMANDS, runCommand, type BenchContext } from "./commands.ts";
 import { LISTENING_TESTS, type ListenAim, type TestResult, type TestStep } from "./listening-tests.ts";
 import { GAME_DEFAULTS, TUNING_KNOBS, applyLive, changedKnobs, type TuningSet } from "./tuning.ts";
 
+/** Find a part of the page by its id, with a clear error if it is missing. */
 const byId = <T extends HTMLElement>(id: string) => {
   const el = document.getElementById(id);
   if (!el) throw new Error(`Page is missing element #${id}`);
   return el as T;
 };
+/** A bearing as three digits, such as 007. */
 const pad3 = (deg: number) => String(Math.round(normalizeHeading(deg)) % 360).padStart(3, "0");
 
 // ---- the world and the displays ----------------------------------------------------
 
+/** The starting picture now in use. */
 let setup: BenchSetup = copySetup(DEFAULT_SETUP);
+/** The game session the bench is running. */
 let game = new Game(benchMission(setup));
+/** The one contact in it. */
 let contact: Vessel = game.world.getVessel(CONTACT_ID);
 
+/** The displays: the map, then the game's own waterfall, LOFAR and DEMON. */
 const mapView = new MapView(byId<HTMLCanvasElement>("map"), game.world);
 const waterfall = new WaterfallView(byId<HTMLCanvasElement>("waterfall"), game);
 const lofar = new NarrowbandView(byId<HTMLCanvasElement>("lofar"), game, {
@@ -94,6 +100,7 @@ function startFrom(next: BenchSetup): void {
   game = new Game(benchMission(setup));
   contact = game.world.getVessel(CONTACT_ID);
   game.timeScale = timeScale;
+  // Point every display at the new session, and wipe the old pictures.
   game.onSweep = (sweep) => waterfall.addSweep(sweep);
   game.onNarrowband = (line) => {
     lofar.addLine(line);
@@ -115,16 +122,21 @@ function startFrom(next: BenchSetup): void {
 
 // ---- time controls -----------------------------------------------------------------
 
+/** How many times faster than real time the bench's clock runs. */
 let timeScale = 1;
+/** True while the clock is stopped. */
 let paused = false;
+/** The time speed buttons. */
 const speedButtons = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-speed]"));
 
+/** Run the clock at a new speed. */
 function setTimeScale(scale: number): void {
   timeScale = scale;
   game.timeScale = scale;
   paused = false;
   refreshTimeButtons();
 }
+/** Show which speed is picked, and whether the clock is paused. */
 function refreshTimeButtons(): void {
   for (const b of speedButtons)
     b.setAttribute("aria-pressed", String(!paused && Number(b.dataset.speed) === timeScale));
@@ -139,10 +151,14 @@ byId("pause").addEventListener("click", () => {
 
 // ---- sound ---------------------------------------------------------------------------
 
+/** The game's own sound engine. */
 const audio = new SonarAudio();
+/** When the last ping already played was sent, so each ping is played once. */
 let lastPingHeard = -Infinity;
+/** True while the contact is silenced, to hear the background alone. */
 let contactMuted = false;
 
+/** Show the state of the two sound buttons. */
 function refreshSoundButton(): void {
   byId("sound-lamp").classList.toggle("on", audio.enabled);
   byId("sound-label").textContent = audio.enabled ? "Turn sound off" : "Turn sound on";
@@ -166,6 +182,7 @@ window.addEventListener("message", async (e) => {
 byId<HTMLInputElement>("volume").addEventListener("input", (e) =>
   audio.setVolume(Number((e.target as HTMLInputElement).value) / 100),
 );
+/** Silence the contact, or let it be heard again. */
 function setMuted(muted: boolean): void {
   contactMuted = muted;
   refreshSoundButton();
@@ -174,7 +191,9 @@ byId("mute").addEventListener("click", () => setMuted(!contactMuted));
 
 // ---- listening beam ------------------------------------------------------------------
 
+/** Where the listening beam is told to point. */
 let listenAim: ListenAim = "contact";
+/** The box for typing a fixed bearing. */
 const fixedBearingInput = byId<HTMLInputElement>("listen-bearing");
 
 /** True bearing the listening beam points at now, or null for all round. */
@@ -185,6 +204,7 @@ function listenBearing(): number | null {
   if (typeof listenAim === "object") return normalizeHeading(toContact + listenAim.offset);
   return normalizeHeading(listenAim);
 }
+/** Point the listening beam somewhere else and show it on the buttons. */
 function setListenAim(aim: ListenAim): void {
   listenAim = aim;
   if (typeof aim === "number") fixedBearingInput.value = String(Math.round(aim));
@@ -209,7 +229,9 @@ function scene(): AudioScene {
 
 // ---- the map: click to place ---------------------------------------------------------
 
+/** What a click on the map moves. */
 let placing: "own" | "contact" | "none" = "contact";
+/** Choose what a click on the map moves. */
 function setPlacing(mode: typeof placing): void {
   placing = mode;
   for (const b of document.querySelectorAll<HTMLButtonElement>("[data-place]"))
@@ -233,10 +255,13 @@ mapView.onHover = (text) => {
 
 // ---- Set-up tab ----------------------------------------------------------------------
 
+/** The list of contact kinds on the Set-up tab. */
 const contactTypeSelect = byId<HTMLSelectElement>("contact-type");
 for (const type of Object.values(CONTACT_TYPES)) contactTypeSelect.add(new Option(type.label, type.id));
+/** One of the Set-up tab's number boxes, by its id. */
 const field = (id: string) => byId<HTMLInputElement>(id);
 
+/** Fill the Set-up tab's boxes from a set-up. */
 function showSetup(s: BenchSetup): void {
   for (const who of ["own", "contact"] as const) {
     const v = s[who];
@@ -249,6 +274,7 @@ function showSetup(s: BenchSetup): void {
   contactTypeSelect.value = s.contactType;
   refreshContactDepthField();
 }
+/** Read the Set-up tab's boxes. An empty or bad box keeps the value it had; positions stay on the map. */
 function readSetup(): BenchSetup {
   const num = (id: string, fallback: number) => {
     const n = Number(field(id).value);
@@ -283,6 +309,7 @@ byId("setup-default").addEventListener("click", () => showSetup(DEFAULT_SETUP));
 
 // ---- Changes tab ---------------------------------------------------------------------
 
+/** Every change button, with the test for whether it applies now. */
 const commandRows: { button: HTMLButtonElement; available?: (ctx: BenchContext) => boolean }[] = [];
 for (const command of BENCH_COMMANDS) {
   const row = document.createElement("div");
@@ -320,7 +347,9 @@ function refreshCommands(): void {
   for (const r of commandRows) r.button.disabled = r.available ? !r.available(context()) : false;
 }
 
+/** The list of things that have happened. */
 const logList = byId("log");
+/** Add a line to the top of that list, with the clock time. Only the newest 40 are kept. */
 function logLine(text: string): void {
   const li = document.createElement("li");
   li.textContent = `${formatClock(game.world.timeSeconds)}  ${text}`;
@@ -331,11 +360,13 @@ function logLine(text: string): void {
 // ---- Tuning tab: knobs, A/B, save ------------------------------------------------------
 
 // Both sets start at the game's values every time the page opens (kept in memory only).
+/** The two sets of knob values, and which one is live. */
 const tuning: { A: TuningSet; B: TuningSet; active: "A" | "B" } = {
   A: { ...GAME_DEFAULTS },
   B: { ...GAME_DEFAULTS },
   active: "A",
 };
+/** Each knob's slider, number and name on the page. */
 const knobInputs = new Map<string, { input: HTMLInputElement; output: HTMLElement; name: HTMLElement }>();
 for (const knob of TUNING_KNOBS) {
   const box = document.createElement("div");
@@ -369,6 +400,7 @@ function useTuning(): void {
   const set = tuning[tuning.active];
   applyLive(set);
   for (const knob of TUNING_KNOBS) {
+    // Show each value, marked if it differs from the game's own.
     const k = knobInputs.get(knob.id)!;
     k.input.value = String(set[knob.id]);
     k.output.textContent = `${Number(set[knob.id].toFixed(4))}${knob.unit && knob.unit !== "×" ? " " + knob.unit : knob.unit}`;
@@ -384,6 +416,7 @@ function useTuning(): void {
   byId("editing-set").textContent = tuning.active;
   byId("copy-set").textContent = `Copy to ${tuning.active === "A" ? "B" : "A"}`;
 }
+/** Switch to the other set (or a named one). */
 function flipTuning(to?: "A" | "B"): void {
   tuning.active = to ?? (tuning.active === "A" ? "B" : "A");
   useTuning();
@@ -404,7 +437,9 @@ byId("reset-set").addEventListener("click", () => {
 
 /** Pass/Fail marks and comments, in memory only (gone when the page closes). */
 const results: Record<string, TestResult> = {};
+/** The test now running, or null. */
 let runningTest: string | null = null;
+/** The running test's changes that have not happened yet, soonest first. */
 let pendingSteps: TestStep[] = [];
 /** Each test's box and buttons on the page. */
 interface TestBox {
@@ -414,6 +449,7 @@ interface TestBox {
   fail: HTMLButtonElement;
   mark: HTMLElement;
 }
+/** Each test's box, by its id. */
 const testBoxes = new Map<string, TestBox>();
 
 for (const test of LISTENING_TESTS) {
@@ -467,6 +503,7 @@ for (const test of LISTENING_TESTS) {
   });
 }
 
+/** Run a guided test from its beginning. */
 function runTest(id: string): void {
   const test = LISTENING_TESTS.find((t) => t.id === id)!;
   startFrom(test.setup);
@@ -487,6 +524,7 @@ function runDueSteps(): void {
     else logLine(runCommand(context(), step.command, step.value));
   }
 }
+/** Show each test's mark, and which one is running. */
 function refreshTests(): void {
   for (const test of LISTENING_TESTS) {
     const t = testBoxes.get(test.id)!;
@@ -500,6 +538,7 @@ function refreshTests(): void {
   }
 }
 // Clearing needs a second press within 5 seconds, so marks are never lost to a slip.
+/** When "Clear all marks" was first pressed, in milliseconds, or 0 if it wasn't. */
 let clearArmed = 0;
 byId("clear-tests").addEventListener("click", () => {
   const button = byId("clear-tests");
@@ -519,6 +558,7 @@ byId("clear-tests").addEventListener("click", () => {
 
 // ---- tabs ------------------------------------------------------------------------------
 
+/** The tabs beside the displays. */
 const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
 for (const tab of tabs) {
   tab.addEventListener("click", () => {
@@ -540,14 +580,17 @@ document.addEventListener("keydown", (e) => {
 
 // ---- numbers panel ---------------------------------------------------------------------
 
+/** The numbers panel: everything the sound depends on right now, with anything unusual picked out. */
 function showNumbers(s: AudioScene): void {
   const own = game.own;
+  // Ask the same functions the game's sonar asks.
   const path = game.world.soundPath(own, contact);
   const sig = contact.noiseSignature(game.world.water);
   const relative = headingDifference(own.headingDeg, path.bearingDeg);
   const inBaffles = game.sonar.baffleLossDb(path.bearingDeg) > 0;
   const heard = listenScene(game.world, own, game.sonar, listenBearing()).contacts[0];
   const cap = SOUND_ENGINE.selfDeafeningCapDb;
+  // Each row is a label, its value, and whether to pick it out as a warning.
   const rows: [string, string, boolean?][] = [
     ["Listening on", listenAim === "all" ? "all round" : `${pad3(listenBearing()!)} true`],
     [
@@ -577,6 +620,7 @@ function showNumbers(s: AudioScene): void {
       s.selfDeafeningDb > 6,
     ],
   ];
+  // What reaches your ears from the contact.
   if (heard) {
     const silent = heard.aboveNoiseDb <= SONAR_AUDIO.silentBelowDb;
     rows.push(
@@ -609,6 +653,7 @@ function showNumbers(s: AudioScene): void {
         `${heard.doppler >= 1 ? "+" : ""}${((heard.doppler - 1) * 100).toFixed(2)}% (${heard.doppler > 1.0001 ? "closing" : heard.doppler < 0.9999 ? "opening" : "steady"})`,
       ],
     );
+    // One row for each hum, with the higher pitch it is played at.
     for (const tone of heard.tones) {
       const played = tone.hz >= 20 && !silent;
       rows.push([
@@ -617,6 +662,7 @@ function showNumbers(s: AudioScene): void {
       ]);
     }
   }
+  // Put the rows on the page.
   const dl = byId("numbers");
   dl.replaceChildren(
     ...rows.flatMap(([label, value, warn]) => {
@@ -632,9 +678,15 @@ function showNumbers(s: AudioScene): void {
 
 // ---- main loop ---------------------------------------------------------------------------
 
+/** Real time of the last screen refresh, milliseconds. */
 let lastFrame = performance.now();
+/** Real time the slower displays were last refreshed, milliseconds. */
 let lastSlow = 0;
 
+/**
+ * Run on every screen refresh: move the world on, play any new ping, and about 10 times a second update the
+ * sound, numbers and displays.
+ */
 function frame(now: number): void {
   // Cap the step so returning to a background tab doesn't jump far ahead.
   const realDt = clamp((now - lastFrame) / 1000, 0, 0.25);
@@ -654,6 +706,7 @@ function frame(now: number): void {
     lastPingHeard = ping.timeSeconds;
     audio.playPing(ping.settings.band, echoTrace(ping, listenBearing()), timeScale);
   }
+  // The slower work, ten times a second.
   if (now - lastSlow > 100) {
     lastSlow = now;
     const s = scene();

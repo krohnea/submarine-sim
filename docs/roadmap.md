@@ -168,6 +168,8 @@ Inside every milestone, items are sorted into three groups (decided 2026-12-15):
 - LOFAR fix: released early. The display evens out the background noise so a loud ship’s tones stand out (v0.4.6), and the gain follows its published source (v0.4.8).
 - The Debrief no longer stops working after missions longer than two hours (v0.5.5).
 - Briefings open at the top on phones and short windows, not scrolled to the bottom (v0.5.5).
+- The Standard font download explains all of its code in plain language, with a guide at the top. Lite stays compact (v0.5.6).
+- Keys pressed on the Random Map screen no longer reach the paused mission behind it (v0.5.6).
 
 **Next step: larger maps with islands (decided 2026-12-25)**
 

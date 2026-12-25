@@ -26,6 +26,7 @@ import { con, rgba } from "../ui/theme.ts";
 
 /** Under-keel depths (m) where the bar turns amber and then coral. */
 export const UNDER_KEEL_CAUTION_M = 50;
+/** Below this the bar turns coral. */
 export const UNDER_KEEL_DANGER_M = 20;
 /**
  * The bars and the mini-dial are instrument faces: they keep a dark face in
@@ -39,7 +40,9 @@ export const UNDER_KEEL_DANGER_M = 20;
  */
 export const NOISE_SCALE = { quietDb: 95, loudDb: 170, cautionDb: 115, dangerDb: 135 };
 
+/** Hold a value between 0 and 1. */
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+/** A fraction as a page width, such as "42.0%". */
 const percent = (fraction: number) => `${(clamp01(fraction) * 100).toFixed(1)}%`;
 
 /** A horizontal bar filled from the left: `fraction` 0-1, optional ordered tick at `order` 0-1. */
@@ -71,6 +74,7 @@ export function setCentredBar(bar: HTMLElement, value: number, order: number | n
   setTick(bar, order === null ? null : 0.5 + Math.max(-1, Math.min(1, order)) / 2);
 }
 
+/** Put the ordered-value tick at a place along a bar, or hide it. */
 function setTick(bar: HTMLElement, at: number | null): void {
   const tick = bar.querySelector<HTMLElement>(".order");
   if (!tick) return;
@@ -97,6 +101,7 @@ export function setWaterColumnBar(
     water.style.width = "0";
     return;
   }
+  // The whole bar stands for the water from the surface to the seafloor.
   const bottom = Math.max(1, keelDepth + underKeel);
   fill.style.left = "0";
   fill.style.width = percent(hullDepth / bottom);
@@ -139,6 +144,7 @@ export function drawMiniCompass(canvas: HTMLCanvasElement, headingDeg: number, o
     const a = ((normalizeHeading(deg) - 90) * Math.PI) / 180;
     return [c + Math.cos(a) * radius, c + Math.sin(a) * radius] as const;
   };
+  // The ordered course is a short tick on the rim.
   if (orderedDeg !== null) {
     const [x1, y1] = at(orderedDeg, r - 5);
     const [x2, y2] = at(orderedDeg, r + 1);
@@ -149,6 +155,7 @@ export function drawMiniCompass(canvas: HTMLCanvasElement, headingDeg: number, o
     ctx.lineTo(x2, y2);
     ctx.stroke();
   }
+  // The needle runs from the middle to the present heading.
   const [hx, hy] = at(headingDeg, r - 3);
   ctx.strokeStyle = rgba(con.player);
   ctx.lineWidth = 2;

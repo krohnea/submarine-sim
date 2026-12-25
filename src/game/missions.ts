@@ -31,6 +31,7 @@ export type MissionTarget =
   | { kind: "contacts"; ids: string[] }
   | { kind: "none" };
 
+/** Everything that makes one mission: its map, its goal, how it is scored and how it is presented. */
 export interface MissionDefinition {
   /** A menu mission's id, "random" for a generated map, or "bench" for the developer audio test bench (src/bench/). */
   id: MissionId | "random" | "bench";
@@ -58,6 +59,7 @@ export interface MissionDefinition {
   randomMap?: { code: string; orders: string; facts: { label: string; text: string }[] };
 }
 
+/** The three hand-built missions. The menu's buttons, and each mission's briefing text, are in index.html. */
 export const MISSIONS: Record<MissionId, MissionDefinition> = {
   treasure: {
     id: "treasure",

@@ -18,6 +18,7 @@ import { headingDifference, SeaLife, type Position, type SoundSource } from "../
 /** The arrays the player can listen with. */
 export type ArrayName = "hull" | "towed";
 
+/** The sonar divides the compass into this many slices: one per degree. */
 export const BEARING_BINS = 360;
 
 /** One line of the waterfall: what an array heard in every direction at one moment. */
@@ -43,11 +44,13 @@ export interface NoiseBudget {
   rainDb: number;
 }
 
+/** The questions either array must answer. Anything written for one array then works with the other. */
 export interface SonarArray {
   /** The point the array listens from (its middle). */
   readonly listener: Position;
   /** How much the array favours the direction it listens in, dB. */
   readonly arrayGainDb: number;
+  /** How much noise the array has to hear through right now. */
   noiseBudget(): NoiseBudget;
   /** Your own noise at the array in a 1 Hz slice at this pitch, dB re 1 µPa²/Hz. */
   ownNoisePerHzDb(hz: number): number;
@@ -100,6 +103,7 @@ export function spreadLossDb(halfAngleDeg: number, beamWidthDeg: number): number
 /** The bearing inside a wide source that lies nearest to where the beam points (its middle, for a ship). */
 export function nearestBearing(beamDeg: number | null, middleDeg: number, halfAngleDeg: number): number {
   if (beamDeg === null || halfAngleDeg === 0) return middleDeg;
+  // How far the beam points from the middle, held to the edges of the source.
   const off = headingDifference(middleDeg, beamDeg);
   return middleDeg + Math.max(-halfAngleDeg, Math.min(halfAngleDeg, off));
 }

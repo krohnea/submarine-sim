@@ -31,17 +31,26 @@ function shade(levelDb: number): readonly [number, number, number] {
   return sonar.scope(Math.min(1, Math.max(0, (levelDb - 3) / 42)) ** 0.75);
 }
 
+/** The active sonar's round scope. You are in the middle, north is up, and distance from the middle is range. */
 export class ScopeView {
+  /** The session it reads. Swapped when a new mission starts. */
   game: Game;
   /** Cursor position as true bearing and range (metres), or null. */
   cursor: { bearingDeg: number; rangeMetres: number } | null = null;
+  /** Called when a click moves the cursor. */
   onCursor: (cursor: { bearingDeg: number; rangeMetres: number }) => void = () => {};
+  /** The canvas it draws on, with its present size and drawing tools. */
   private readonly surface: SizedCanvas;
+  /** Off-screen picture of the echoes. It has a fixed size and is stretched to fit the scope. */
   private readonly image = document.createElement("canvas");
+  /** The drawing tools for that picture. */
   private readonly imageCtx: CanvasRenderingContext2D;
+  /** The picture's raw pixels, filled in one at a time. */
   private readonly pixels: ImageData;
+  /** Simulated time the picture was last rebuilt, or -1 for never. */
   private lastPaint = -1;
 
+  /** Attach the scope to its canvas and listen for clicks on it. */
   constructor(canvas: HTMLCanvasElement, game: Game) {
     this.game = game;
     this.image.width = IMAGE_SIZE;
@@ -69,10 +78,12 @@ export class ScopeView {
     this.lastPaint = -1;
   }
 
+  /** Range from the middle to the edge, metres: the last ping's setting, or the chosen one before any ping. */
   private displayRange(): number {
     return this.game.pings[0]?.settings.rangeMetres ?? this.game.pingSettings.rangeMetres;
   }
 
+  /** The scope's middle and radius on the canvas, pixels, with room left round it for bearing numbers. */
   private geometry() {
     const { width, height } = this.surface;
     const size = Math.min(width, height);
@@ -96,12 +107,17 @@ export class ScopeView {
     pings.forEach((ping, index) => {
       const age = pings.length - 1 - index;
       const fade = AGE_FADE ** age;
+      // An echo from range r has travelled 2r, so only the picture out to (time x speed / 2) is known yet.
       const revealed = ((now - ping.timeSeconds) * ACTIVE_SONAR.soundSpeed) / 2;
       this.paintPing(ping, data, half, range, Math.min(revealed, range), fade);
     });
     this.imageCtx.putImageData(this.pixels, 0, 0);
   }
 
+  /**
+   * Paint one ping into the picture. For each pixel: find its bearing and range, look up the echo there, and
+   * colour it. Pixels the echoes have not reached are left as they were.
+   */
   private paintPing(
     ping: PingResult,
     data: Uint8ClampedArray,
@@ -110,6 +126,8 @@ export class ScopeView {
     revealed: number,
     fade: number,
   ): void {
+    // Work from the pixels back to the echoes, so no pixel is left empty: how far away is this pixel, and on what
+    // bearing?
     const metresPerPixel = range / half;
     for (let py = 0; py < IMAGE_SIZE; py++) {
       const dy = half - py - 0.5;
@@ -122,6 +140,7 @@ export class ScopeView {
         const cell = Math.floor(r / ping.cellMetres);
         if (cell >= ping.rangeBins) continue;
         const level = ping.levels[bin * ping.rangeBins + cell];
+        // "Not a number" marks bearings the ping didn't look at.
         if (Number.isNaN(level)) continue;
         const [red, green, blue] = shade(level);
         const i = (py * IMAGE_SIZE + px) * 4;
@@ -133,6 +152,7 @@ export class ScopeView {
     }
   }
 
+  /** Draw the scope: echoes first, then rings, bearing marks, heading, beam, echo front and cursor on top. */
   draw(): void {
     const { ctx, width, height } = this.surface;
     const { cx, cy, radius } = this.geometry();

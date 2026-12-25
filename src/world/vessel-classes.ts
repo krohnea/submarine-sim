@@ -68,6 +68,7 @@ export interface TonalRange {
   securable?: boolean;
 }
 
+/** The broad type of ship, as the contact database groups them. */
 export type VesselCategory = "submarine" | "merchant" | "ferry" | "fishing";
 
 /** How the propeller shaft speed is set. */
@@ -317,6 +318,7 @@ export function vesselClassById(id: string): VesselClass {
  */
 export function shipSeed(missionSeed: number, vesselId: string): number {
   let h = missionSeed >>> 0;
+  // Mix each letter of the id into the number (a well-known recipe called FNV-1a).
   for (let i = 0; i < vesselId.length; i++) h = Math.imul(h ^ vesselId.charCodeAt(i), 0x01000193) >>> 0;
   return h;
 }
@@ -327,6 +329,7 @@ export function shipSeed(missionSeed: number, vesselId: string): number {
  */
 export function buildShip(cls: VesselClass, seed: number): { performance: HullPerformance; noise: NoiseProfile } {
   const random = createRandom(seed);
+  // Pick one value from a range: 0 gives the lowest, almost 1 gives the highest.
   const pick = (r: Range): number => r.min + (r.max - r.min) * random();
   // Always draw in the same order so adding a class never shifts another's picks.
   const broadband = pick(cls.broadbandAt5KnotsDb);
@@ -341,6 +344,7 @@ export function buildShip(cls: VesselClass, seed: number): { performance: HullPe
   const shaftRatios = [1];
   if (cls.shafts === 2) shaftRatios.push(1 + pick(cls.secondShaftOffset ?? fixed(0)));
 
+  // Put the picks together as a noise profile, the same shape a hand-written one has.
   const noise: NoiseProfile = {
     broadbandAt5KnotsDb: round(broadband, 0.1),
     machineryFloorDb: round(broadband - cls.machineryFloorBelowBroadbandDb, 0.1),

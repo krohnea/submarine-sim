@@ -80,6 +80,7 @@ import { gaussian, halfAngleOf, nearestBearing, pointingLossDb, type SonarArray 
 import { dopplerFactor } from "./sonar-audio-model.ts";
 import type { SoundSource, Vessel, World } from "../world/index.ts";
 
+/** Fixed facts about the two narrowband displays. */
 export const NARROWBAND = {
   /** LOFAR covers 0 to this many hertz, in bins this wide. */
   lofarMaxHz: 250,
@@ -120,7 +121,9 @@ export function demonLineDb(pulseDepth: number, share: number): number {
   return 20 * Math.log10(pulseDepth) + 20 * Math.log10(share) + DEMON_SLICE_GAIN_DB;
 }
 
+/** How many pitch slices LOFAR has. */
 export const LOFAR_BINS = Math.round(NARROWBAND.lofarMaxHz / NARROWBAND.lofarBinHz);
+/** How many beat-rate slices DEMON has. */
 export const DEMON_BINS = Math.round(NARROWBAND.demonMaxHz / NARROWBAND.demonBinHz);
 
 /** One line of the narrowband displays. Levels are dB above the background. */
@@ -137,6 +140,7 @@ export interface NarrowbandLine {
 
 /** Put a line of `db` at `hz` into `levels` (power), shared with the neighbouring bin. */
 function addLine(power: Float64Array, binHz: number, hz: number, db: number): void {
+  // A line rarely falls exactly on a slice, so its power is split between the two nearest.
   const exact = hz / binHz;
   const bin = Math.floor(exact);
   const share = exact - bin;
@@ -145,13 +149,21 @@ function addLine(power: Float64Array, binHz: number, hz: number, db: number): vo
   if (bin + 1 >= 0 && bin + 1 < power.length) power[bin + 1] += p * share;
 }
 
+/**
+ * Listens closely on one bearing and splits the sound up by pitch (LOFAR) and by how fast it pulses (DEMON).
+ * These are the player's best tools for telling what a contact is.
+ */
 export class NarrowbandSonar {
+  /** The hidden world it listens to. */
   private readonly world: World;
+  /** Your own sub. */
   private readonly own: Vessel;
   /** The array it listens through: hull or towed. */
   private readonly sonar: SonarArray;
+  /** Where random numbers come from (for the flicker of the background). Tests use a fixed sequence. */
   private readonly random: () => number;
 
+  /** Connect the processor to one array. */
   constructor(world: World, own: Vessel, sonar: SonarArray, random: () => number = Math.random) {
     this.world = world;
     this.own = own;
@@ -287,6 +299,7 @@ export class NarrowbandSonar {
         }
       }
     }
+    // Turn a line of added-up power into what the display shows: decibels, over a flickering background.
     const finish = (power: Float64Array, hiss: number) => {
       const out = new Float32Array(power.length);
       for (let i = 0; i < power.length; i++) {

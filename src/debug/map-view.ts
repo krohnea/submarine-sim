@@ -35,12 +35,17 @@ import {
 /** Pixel resolution of the cached seafloor image (independent of screen size). */
 const CHART_RESOLUTION = 600;
 
+/** The map from above, showing the truth. */
 export class MapView {
   /** The world being shown. main.ts swaps in a fresh one on restart. */
   world: World;
+  /** The canvas it draws on, with its present size and drawing tools. */
   private readonly surface: SizedCanvas;
+  /** The seafloor picture, painted once out of sight. */
   private readonly chart = document.createElement("canvas");
+  /** The map point under the mouse, or null when the mouse is elsewhere. */
   private hover: { x: number; y: number } | null = null;
+  /** True: colour the seafloor by material. False: by depth. */
   showBottomType = false;
   /** Called with a map point when the user clicks the map. */
   onPick: (point: { x: number; y: number }) => void = () => {};
@@ -53,6 +58,7 @@ export class MapView {
    */
   cursorLabel: (bearingDeg: number) => string = (b) => `click: steer ${b.toFixed(0).padStart(3, "0")}°`;
 
+  /** Paint the seafloor and start listening to the mouse. */
   constructor(canvas: HTMLCanvasElement, world: World) {
     this.world = world;
     this.renderChart();
@@ -90,6 +96,7 @@ export class MapView {
     ctx.clearRect(0, 0, width, height);
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(this.chart, 0, 0, width, height);
+    // From the bottom layer to the top: later things are drawn over earlier ones.
     this.drawGrid(size);
     this.drawEnemyPlan();
     const toScreen = (p: { x: number; y: number }) => this.toScreen(p);
@@ -108,16 +115,19 @@ export class MapView {
 
   // ---- coordinate conversion ------------------------------------------------
 
+  /** Turn a map position (metres) into a place on the canvas (pixels). North is up, but pixels count downward. */
   private toScreen(p: { x: number; y: number }): [number, number] {
     const size = this.world.terrain.sizeMetres;
     return [(p.x / size) * this.surface.width, (1 - p.y / size) * this.surface.height];
   }
 
+  /** The other way round: which map position lies under a pixel. */
   private screenToWorld(sx: number, sy: number): { x: number; y: number } {
     const size = this.world.terrain.sizeMetres;
     return { x: (sx / this.surface.width) * size, y: (1 - sy / this.surface.height) * size };
   }
 
+  /** The words shown for the point under the mouse. Empty when it is off the map. */
   private describePoint(p: { x: number; y: number }): string {
     const t = this.world.terrain;
     if (!t.contains(p.x, p.y)) return "";
@@ -132,6 +142,7 @@ export class MapView {
 
   // ---- overlay layers -------------------------------------------------------
 
+  /** Lines every 2 km (4 km on a narrow screen), labelled in kilometres. */
   private drawGrid(size: number): void {
     const { ctx, width } = this.surface;
     ctx.strokeStyle = COLORS.gridLine;
@@ -153,6 +164,7 @@ export class MapView {
     }
   }
 
+  /** The dashed circle a patrolling sub is trying to follow. */
   private drawEnemyPlan(): void {
     const { ctx } = this.surface;
     for (const vessel of this.world.vessels) {
@@ -170,6 +182,7 @@ export class MapView {
     }
   }
 
+  /** Where a vessel has been, as a line behind it. */
   private drawTrail(vessel: Vessel): void {
     const track = this.world.history.get(vessel.id);
     if (!track || track.length < 2) return;
@@ -187,6 +200,7 @@ export class MapView {
     ctx.stroke();
   }
 
+  /** The straight line between the two subs, with a dot where the seafloor first blocks it. */
   private drawSoundLine(): void {
     const player = this.world.vessels.find((v) => v.side === "player");
     const enemy = this.world.vessels.find((v) => v.side === "enemy");
@@ -196,6 +210,7 @@ export class MapView {
     const [ax, ay] = this.toScreen(player);
     const [bx, by] = this.toScreen(enemy);
     ctx.lineWidth = 1.5;
+    // Coral and dashed when the seafloor is in the way, solid when it is clear.
     ctx.strokeStyle = path.terrain.blocked ? COLORS.soundBlocked : COLORS.soundClear;
     ctx.setLineDash(path.terrain.blocked ? [6, 5] : []);
     ctx.beginPath();
@@ -212,12 +227,14 @@ export class MapView {
     }
   }
 
+  /** One vessel: an arrow pointing where it is heading, with its name and depth. */
   private drawVessel(vessel: Vessel): void {
     const [x, y] = this.toScreen(vessel);
     const label = `${vessel.name} · ${vessel.depth.toFixed(0)} m${vessel.grounded ? " · AGROUND" : ""}`;
     drawVesselMarker(this.surface.ctx, x, y, vessel.headingDeg, sideColor(vessel.side), label, this.surface.width);
   }
 
+  /** A small ring under the mouse, with the bearing to it from your sub. */
   private drawCursor(p: { x: number; y: number }): void {
     const player = this.world.vessels.find((v) => v.side === "player");
     if (!player) return;

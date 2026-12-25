@@ -161,6 +161,7 @@ export function dopplerFactor(
   const d = Math.hypot(dx, dy) || 1;
   const ux = dx / d;
   const uy = dy / d;
+  // Only movement along the line between the two matters. A contact passing side-on has no shift.
   const vl = velocity(listener);
   const vs = velocity(source);
   const listenerToward = vl.east * ux + vl.north * uy;
@@ -244,6 +245,7 @@ export function listenScene(
       ),
       label: t.label,
     }));
+    // Left or right in your headphones: dead ahead and dead astern are both in the middle.
     const relative = headingDifference(own.headingDeg, path.bearingDeg);
     contacts.push({
       key: source.id,

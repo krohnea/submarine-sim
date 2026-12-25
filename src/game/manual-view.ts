@@ -30,12 +30,19 @@ import { fillSourceDetails } from "../manual/source-details.ts";
 
 /** The Manual window and its controls. */
 export class ManualView {
+  /** The Manual window. */
   private readonly overlay: HTMLElement;
+  /** The part of it that scrolls, holding all the topics. */
   private readonly scroll: HTMLElement;
+  /** The search box. */
   private readonly search: HTMLInputElement;
+  /** The line under it that says how many topics match. */
   private readonly status: HTMLElement;
+  /** Every topic, from every section. */
   private readonly topics: HTMLDetailsElement[];
+  /** The sections (How to Play and so on). */
   private readonly sections: HTMLElement[];
+  /** The buttons that pick a section. */
   private readonly tabs: HTMLButtonElement[];
   /** The section tab picked (its element id, e.g. "m-how-to-play"). */
   private currentSection = "";
@@ -118,10 +125,12 @@ export class ManualView {
     this.setStatus();
   }
 
+  /** True while the Manual is showing. */
   isOpen(): boolean {
     return !this.overlay.hidden;
   }
 
+  /** Show the Manual, ready to type a search. */
   open(): void {
     if (this.isOpen()) return;
     this.returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -131,6 +140,7 @@ export class ManualView {
     this.search.focus();
   }
 
+  /** Hide the Manual, forget the jumps made, and return to where the player was. */
   close(): void {
     if (!this.isOpen()) return;
     this.overlay.hidden = true;
@@ -189,6 +199,7 @@ export class ManualView {
     setTimeout(() => topic.classList.remove("m-flash"), 1500);
   }
 
+  /** Open it if closed, close it if open. */
   toggle(): void {
     if (this.isOpen()) this.close();
     else this.open();
@@ -243,6 +254,7 @@ export class ManualView {
     this.setStatus(words.length ? shown : undefined);
   }
 
+  /** Say how many topics there are, or how many match the search. */
   private setStatus(shown?: number): void {
     this.status.textContent =
       shown === undefined
@@ -255,14 +267,17 @@ export class ManualView {
 
 /** Wrap each occurrence of the words in the topic's text with <mark>. */
 function highlight(topic: HTMLElement, words: string[]): void {
+  // Collect the pieces of plain text first, because marking a match changes the page while we walk through it.
   const walker = document.createTreeWalker(topic, NodeFilter.SHOW_TEXT);
   const textNodes: Text[] = [];
   while (walker.nextNode()) textNodes.push(walker.currentNode as Text);
+  // One search pattern for all the words. Characters with a special meaning in patterns are made ordinary.
   const pattern = new RegExp(`(${words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "gi");
   for (const node of textNodes) {
     const text = node.data;
     if (!pattern.test(text)) continue;
     pattern.lastIndex = 0;
+    // Rebuild the text piece by piece: the part before each match, then the match with its mark.
     const frag = document.createDocumentFragment();
     let last = 0;
     for (const m of text.matchAll(pattern)) {

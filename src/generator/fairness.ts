@@ -86,7 +86,9 @@ export type Verdict = string | null;
  * always carrying on from the square with the shortest trip so far.
  */
 export class Routes {
+  /** How many squares there are along each side of the map. */
   private readonly cells: number;
+  /** Shortest safe trip from the start to each square, metres. Infinity = can't be reached. */
   private readonly distance: Float64Array;
 
   /** Works out the shortest safe trip from `start` to every square of the map, once, so that `to` can answer at once. */
@@ -156,6 +158,8 @@ export function listeningPlaces(world: World, routes: Routes, targetId: string):
   const found: ListeningPlace[] = [];
   for (const range of FAIRNESS.listenRanges) {
     for (let i = 0; i < 8; i++) {
+      // 8 directions round the target. The farther ring is turned half a step, so its places fall between the nearer
+      // ones.
       const direction = i * 45 + (range === FAIRNESS.listenRanges[0] ? 0 : 22.5);
       const x = target.x + Math.sin(degToRad(direction)) * range;
       const y = target.y + Math.cos(degToRad(direction)) * range;
@@ -209,6 +213,7 @@ export function audibleSources(world: World, routes: Routes, start: Point): stri
     const a = degToRad(i * 45);
     places.push({ x: start.x + Math.sin(a) * 5_000, y: start.y + Math.cos(a) * 5_000 });
   }
+  // Leave out places off the map or too far to sail to.
   const reachable = places.filter((p) => world.terrain.contains(p.x, p.y) && routes.to(p) <= FAIRNESS.longestRoute);
   const heard = (source: SoundSource) =>
     reachable.some(({ x, y }) => {
@@ -229,6 +234,7 @@ export function checkWreck(scenario: Scenario, terrain: Terrain, routes: Routes,
   const wreck = scenario.wrecks!.find((w) => w.id === wreckId)!;
   if (routes.to(wreck) > FAIRNESS.longestRoute) return "the wreck is too far away or walled in by shallows";
   if (terrain.bottomTypeAt(wreck.x, wreck.y) === BOTTOM_ROCK) return "the wreck lies on bare rock";
+  // Look at the wreck's highest point from 8 sides and count the clear views.
   const top = terrain.depthAt(wreck.x, wreck.y) - wreck.heightMetres;
   let clear = 0;
   for (let i = 0; i < 8; i++) {

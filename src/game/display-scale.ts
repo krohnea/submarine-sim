@@ -18,6 +18,7 @@
  *   The steps and limits here are our own choice.
  */
 
+/** One display's Gain and Contrast. */
 export interface DisplayScale {
   /** Added to every level before colouring, dB. */
   gainDb: number;
@@ -25,6 +26,7 @@ export interface DisplayScale {
   contrast: number;
 }
 
+/** The settings every mission starts with. */
 export const NORMAL_SCALE: Readonly<DisplayScale> = { gainDb: 0, contrast: 1 };
 
 /** One press of − or + changes gain by this much, between these limits (dB). */

@@ -34,6 +34,7 @@ export type WaterLayerName = "mixed layer" | "thermocline" | "deep water";
 
 /** Atmospheric pressure at the sea surface, in kilopascals. */
 const SURFACE_PRESSURE_KPA = 101.325;
+/** Pull of gravity, metres per second squared. Used to turn the weight of the water above into pressure. */
 const GRAVITY = 9.81;
 
 /**
@@ -64,12 +65,19 @@ export function seawaterDensity(t: number, s: number): number {
   return 1027 * (1 - 1.7e-4 * (t - 10) + 7.6e-4 * (s - 35));
 }
 
+/**
+ * The water at one place and time, from the surface to the bottom. Think of it as one straight-down core
+ * through the sea: it answers "how warm, how salty, how much pressure, how fast does sound travel, at this
+ * depth?"
+ */
 export class WaterColumn {
+  /** The numbers this column was made from (layer depths, temperatures, salinities), from the map's recipe. */
   readonly spec: WaterSpec;
   /** Deepest depth covered by the lookup tables (deeper uses the last value). */
   readonly tableDepth: number;
   /** Lookup tables indexed by whole metres of depth. */
   readonly speedTable: Float32Array;
+  /** Pressure at each whole metre of depth, kPa. */
   private readonly pressureTable: Float32Array;
   /**
    * "Sonic layer depth": the depth near the top where sound speed peaks.
@@ -83,6 +91,11 @@ export class WaterColumn {
   /** Afternoon warming of the top layer: extra deg C at the surface, fading to 0 at `depth`. */
   readonly warming: { celsius: number; depth: number };
 
+  /**
+   * Work out the whole column once, one metre at a time, so that later questions are a quick look-up.
+   * `maxDepth` is the deepest seafloor on the map; the tables go 50 m past it so a point near the bottom
+   * never runs off the end.
+   */
   constructor(
     spec: WaterSpec,
     maxDepth: number,
@@ -113,6 +126,7 @@ export class WaterColumn {
     }
     this.sonicLayerDepth = sonicLayer;
 
+    // The current's speed and direction, split into an eastward part and a northward part.
     const speed = knotsToMps(spec.currentKnots);
     const toward = degToRad(spec.currentTowardDeg);
     this.currentVelocity = { east: Math.sin(toward) * speed, north: Math.cos(toward) * speed };
@@ -120,6 +134,7 @@ export class WaterColumn {
 
   /** Water temperature (deg C) at a depth. */
   temperatureAt(depth: number): number {
+    // The sun's extra warmth is greatest at the surface and fades in a straight line to nothing.
     const warm = depth < this.warming.depth ? this.warming.celsius * (1 - depth / this.warming.depth) : 0;
     return this.baseTemperatureAt(depth) + warm;
   }
@@ -134,6 +149,7 @@ export class WaterColumn {
       return lerp(w.surfaceTemperature, w.thermoclineBottomTemperature, t * t * (3 - 2 * t));
     }
     // Below the thermocline: slow approach to the deep temperature.
+    // Every 600 m further down, the remaining difference shrinks to about a third (37%).
     const below = depth - w.thermoclineBottomDepth;
     return w.deepTemperature + (w.thermoclineBottomTemperature - w.deepTemperature) * Math.exp(-below / 600);
   }
@@ -178,6 +194,10 @@ export class WaterColumn {
     return top <= this.sonicLayerDepth && bottom >= this.spec.thermoclineBottomDepth;
   }
 
+  /**
+   * Read a table at any depth, blending between the two whole metres either side. Depths outside the table
+   * use its first or last value.
+   */
   private lookup(table: Float32Array, depth: number): number {
     const d = clamp(depth, 0, this.tableDepth);
     const i = Math.min(Math.floor(d), this.tableDepth - 1);
@@ -191,11 +211,16 @@ export class WaterColumn {
  * mixed-layer depth and warming, so asking again is cheap.
  */
 export class WaterField {
+  /** The map's average water, before it varies with place and time. */
   readonly base: WaterSpec;
+  /** Width of the square map, metres. */
   private readonly sizeMetres: number;
+  /** Deepest seafloor on the map, metres. */
   private readonly maxDepth: number;
+  /** Columns already worked out, so each is only built once. */
   private readonly cache = new Map<string, WaterColumn>();
 
+  /** Remember the average water and the map's size. Columns are built later, when somebody asks for one. */
   constructor(base: WaterSpec, sizeMetres: number, maxDepth: number) {
     this.base = base;
     this.sizeMetres = sizeMetres;
@@ -206,6 +231,8 @@ export class WaterField {
   mixedLayerDepthAt(x: number, y: number, timeSeconds: number): number {
     const v = this.base.variation;
     if (!v) return this.base.mixedLayerDepth;
+    // Position across the map from -0.5 (west or south edge) to 0.5 (east or north edge), so the middle keeps
+    // the average.
     const fx = clamp(x / this.sizeMetres, 0, 1) - 0.5;
     const fy = clamp(y / this.sizeMetres, 0, 1) - 0.5;
     const depth =
@@ -236,6 +263,7 @@ export class WaterField {
 
   /** The water column at a map point and mission time. */
   columnAt(x: number, y: number, timeSeconds: number): WaterColumn {
+    // Rounding to a whole metre and a tenth of a degree means thousands of nearby places share one column.
     const mixed = Math.round(this.mixedLayerDepthAt(x, y, timeSeconds));
     const warmth = Math.round(this.warmingAt(timeSeconds) * 10) / 10;
     const key = `${mixed}|${warmth}`;

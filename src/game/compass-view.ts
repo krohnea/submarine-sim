@@ -12,15 +12,20 @@ import { trackCanvasSize, type SizedCanvas } from "../ui/canvas.ts";
 import { con, rgba } from "../ui/theme.ts";
 import type { Game } from "./game.ts";
 
+/** The compass on the console. The card turns; the mark at the top stays still. */
 export class CompassView {
+  /** The session it reads. Swapped when a new mission starts. */
   game: Game;
+  /** The canvas it draws on, with its present size and drawing tools. */
   private readonly surface: SizedCanvas;
 
+  /** Attach the compass to its canvas, and redraw it whenever that changes size. */
   constructor(canvas: HTMLCanvasElement, game: Game) {
     this.game = game;
     this.surface = trackCanvasSize(canvas, () => this.draw());
   }
 
+  /** Draw the compass for this moment. Called every frame. */
   draw(): void {
     const { ctx, width, height } = this.surface;
     const own = this.game.own;
@@ -30,6 +35,7 @@ export class CompassView {
     ctx.clearRect(0, 0, width, height);
 
     // Card rotates so the current heading is at the top.
+    // (Turning the drawing by minus the heading is what puts the heading at the top.)
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(-degToRad(own.headingDeg));
@@ -37,6 +43,7 @@ export class CompassView {
     ctx.fillStyle = rgba(con.ink);
     ctx.font = "600 11px 'IBM Plex Sans', system-ui, sans-serif";
     ctx.textAlign = "center";
+    // A mark every 10 degrees round the card; every third one is longer and has a letter or number.
     for (let d = 0; d < 360; d += 10) {
       const major = d % 30 === 0;
       ctx.save();

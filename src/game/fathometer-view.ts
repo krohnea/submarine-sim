@@ -12,15 +12,23 @@ import { trackCanvasSize, type SizedCanvas } from "../ui/canvas.ts";
 import { sonar, rgba } from "../ui/theme.ts";
 import type { Game } from "./game.ts";
 
+/** The little graph of water depth under the keel. */
 export class FathometerView {
+  /** The session it reads. Swapped when a new mission starts. */
   game: Game;
+  /** The canvas it draws on, with its present size and drawing tools. */
   private readonly surface: SizedCanvas;
 
+  /** Attach the graph to its canvas, and redraw it whenever that changes size. */
   constructor(canvas: HTMLCanvasElement, game: Game) {
     this.game = game;
     this.surface = trackCanvasSize(canvas, () => this.draw());
   }
 
+  /**
+   * Draw the graph: seafloor as a filled shape, your keel as a dashed line. The gap between them is your
+   * clearance.
+   */
   draw(): void {
     const { ctx, width, height } = this.surface;
     const history = this.game.fathometer.history;
@@ -34,6 +42,8 @@ export class FathometerView {
       ctx.fillText(this.game.fathometerOn ? "Sounding…" : "Fathometer off", 8, height / 2 + 4);
       return;
     }
+    // The newest 150 soundings (5 minutes at one every 2 seconds).
+    // The scale stretches to fit the seafloor and your keel, with 10 m to spare above and below.
     const recent = history.slice(-150);
     const depths = recent.map((s) => s.bottomDepthMetres);
     const top = Math.min(keel, ...depths) - 10;

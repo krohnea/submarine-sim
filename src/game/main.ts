@@ -114,41 +114,61 @@ import { finishArea, type ChartTool } from "./plot-marks.ts";
 import { ScopeView } from "./scope-view.ts";
 import { MAX_SECTOR_DEG, WaterfallView, sectorCentre, type ListeningSector } from "./waterfall-view.ts";
 
+/**
+ * Find a part of the page by its id. Stops with a clear message if it isn't there, so a typing mistake in the
+ * page
+ * layout shows up at once.
+ */
 const byId = <T extends HTMLElement = HTMLElement>(id: string) => {
   const el = document.getElementById(id);
   if (!el) throw new Error(`Page is missing element #${id}`);
   return el as T;
 };
+/** Put text in a part of the page. Skipped when nothing changed, which saves the browser work. */
 const setText = (id: string, text: string) => {
   const el = byId(id);
   if (el.textContent !== text) el.textContent = text;
 };
+/** A compass direction the way sailors write it, always three digits: 7 becomes "007°". */
 const pad3 = (deg: number) => `${String(Math.round(normalizeHeading(deg)) % 360).padStart(3, "0")}°`;
+/** Seconds as h:mm:ss: 3,725 becomes "1:02:05". */
 const clock = (seconds: number) => {
   const s = Math.floor(seconds);
   return `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 };
+/** A map position in words: "12.3 km E, 4.5 km N", measured from the map's south-west corner. */
 const position = (p: { x: number; y: number }) => `${(p.x / 1000).toFixed(1)} km E, ${(p.y / 1000).toFixed(1)} km N`;
 
 /** Engine telegraph steps (knots). The labels are the traditional orders. */
 const TELEGRAPH = [0, 4, 8, 12, 18, 25];
 
+/**
+ * The mission being played. It starts as Mission 1 behind the menu, so that the displays always have
+ * something to draw.
+ */
 let game = new Game(MISSIONS.treasure);
+/** Broadband passive sonar: bearing across, time down. */
 const waterfall = new WaterfallView(byId<HTMLCanvasElement>("waterfall"), game);
+/** Active sonar: the echoes of your pings. */
 const scope = new ScopeView(byId<HTMLCanvasElement>("scope"), game);
+/** The echo sounder's record of the seafloor under you. */
 const fathometerView = new FathometerView(byId<HTMLCanvasElement>("fathometer"), game);
+/** The small chart that is always in view. */
 const chart = new ChartView(byId<HTMLCanvasElement>("chart"), game);
 // The Chart tab's detailed chart shares the pin and cursor line with the small one.
 const chartBig = new ChartView(byId<HTMLCanvasElement>("chart-big"), game, { detailed: true, marks: chart.marks });
+/** The Helm tab's instruments: compass, rudder dial and diving-plane gauge. */
 const compass = new CompassView(byId<HTMLCanvasElement>("compass"), game);
 const rudderDial = new RudderView(byId<HTMLCanvasElement>("rudder-dial"), game);
 const planesGauge = new PlanesView(byId<HTMLCanvasElement>("planes-gauge"), game);
+/** LOFAR: which steady hums make up the sound on one bearing, one line at a time. */
 const lofar = new NarrowbandView(byId<HTMLCanvasElement>("lofar"), game, {
   kind: "lofar",
   binHz: NARROWBAND.lofarBinHz,
   bins: LOFAR_BINS,
   tickHz: 25,
 });
+/** DEMON: how fast the propeller blades beat, on the same bearing. */
 const demon = new NarrowbandView(byId<HTMLCanvasElement>("demon"), game, {
   kind: "demon",
   binHz: NARROWBAND.demonBinHz,
@@ -157,19 +177,29 @@ const demon = new NarrowbandView(byId<HTMLCanvasElement>("demon"), game, {
 });
 buildNarrowbandControls(byId("lofar-controls"), lofar, "LOFAR");
 buildNarrowbandControls(byId("demon-controls"), demon, "DEMON");
+/** The contact log in the side panel. */
 const contactsView = new ContactsView(byId("contacts-list"), game);
+/** The Plot tab, where a contact's course, speed and distance are worked out. */
 const plotView = new PlotView(byId<HTMLCanvasElement>("plot-canvas"), game);
+/** The Water tab's graph of what a probe measured. */
 const waterView = new WaterView(byId<HTMLCanvasElement>("water-graph"), game);
 /** The Debrief (made the first time a mission ends). */
 let debrief: DebriefView | null = null;
 
 // ---- missions: menu, starting, briefing and debrief -------------------------------
 
-type OverlayId = "menu" | "new-map" | "briefing" | "debrief";
+/**
+ * The full-screen windows, of which one at most is open. Both showOverlay and the keyboard (openDialog, below) read
+ * this one list, so a window added here can't be left out of either.
+ */
+const OVERLAYS = ["menu", "new-map", "briefing", "debrief"] as const;
+/** The name of one of the full-screen windows. */
+type OverlayId = (typeof OVERLAYS)[number];
+/** True while one of them covers the game. The mission is paused then. */
 let overlayOpen = true;
 /** Show one of the full-screen windows and hide the others; null hides them all, so the player is back at the controls. */
 function showOverlay(id: OverlayId | null): void {
-  for (const name of ["menu", "new-map", "briefing", "debrief"]) byId(name).hidden = name !== id;
+  for (const name of OVERLAYS) byId(name).hidden = name !== id;
   overlayOpen = id !== null;
   if (id !== "debrief") debrief?.pause();
   if (!id) return;
@@ -187,11 +217,13 @@ function showOverlay(id: OverlayId | null): void {
 /** Throw away the current game and start a fresh copy of a mission (at the briefing). */
 function startMission(definition: MissionDefinition): void {
   game = new Game(definition);
+  // Each new line of sonar goes straight to the display that shows it.
   game.onSweep = (sweep) => waterfall.addSweep(sweep);
   game.onNarrowband = (line) => {
     lofar.addLine(line);
     demon.addLine(line);
   };
+  // Point every display at the new game, and wipe what the last one left behind.
   lofar.game = game;
   demon.game = game;
   lofar.clear();
@@ -215,6 +247,7 @@ function startMission(definition: MissionDefinition): void {
   game.contacts.onChange = refreshContacts;
   pickContact(null);
   refreshChartTools();
+  // Nothing chosen yet: no cursor, no shaded sector, no pin.
   waterfall.clear();
   waterfall.cursorBearing = null;
   waterfall.sector = null;
@@ -249,6 +282,7 @@ function startMission(definition: MissionDefinition): void {
   for (const el of document.querySelectorAll<HTMLElement>("#briefing [data-mission]")) {
     el.hidden = el.dataset.mission !== definition.id;
   }
+  // Finish on the sonar that suits the mission, with the briefing in front.
   showTab(definition.startSonar);
   refreshPingControls();
   showBriefing();
@@ -339,6 +373,7 @@ for (const b of document.querySelectorAll<HTMLButtonElement>("[data-start]")) {
 
 /** Has Play This Map been pressed once already while another mission is under way? */
 let playArmed = false;
+/** The New Map screen. This tells it what to do when the player picks a map to play. */
 const newMap = new NewMapView((definition) => {
   // As on the menu: a mission under way is only abandoned on the second click.
   if (game.mission.state === "running" && !playArmed) {
@@ -398,9 +433,11 @@ byId("again").addEventListener("click", () => {
   showOverlay(null);
 });
 
+/** Write the Debrief's words (won or given up, and by how much) and open it. */
 function showDebrief(): void {
   const m = game.mission;
   const d = game.definition;
+  // How far your estimated position is from where you really are.
   const navError = Math.hypot(game.own.x - game.navigation.x, game.own.y - game.navigation.y);
   const goal = d.layerGoal;
   const layer = m.layerReports.find((r) => r.confirmed) ?? m.layerReports.at(-1);
@@ -410,7 +447,9 @@ function showDebrief(): void {
       ? `You put the layer at ${layer.depth} m; where ${layer.probe} fell it was really at ${layer.trueDepth} m ` +
         `(within ${goal.toleranceMetres} m counts). `
       : `You never reported the layer; it was at ${game.world.waterAt(game.own.x, game.own.y).sonicLayerDepth} m where you ended. `;
+  // The last sentence is the same however the mission ended.
   const drift = `Your navigation estimate had drifted ${navError.toFixed(0)} m from your true position, because of the current.`;
+  // Ended early: say what was there and how close you came.
   if (m.state === "gaveUp") {
     const target = m.targetPosition();
     const nearest = m.reports.length ? Math.min(...m.reports.map((r) => r.errorMetres)) : null;
@@ -438,6 +477,7 @@ function showDebrief(): void {
     debrief.show(game, chart.marks.plot);
     return;
   }
+  // Won by naming every contact.
   if (d.target.kind === "contacts") {
     const total = m.contactsReports.at(-1)!.total;
     setText("debrief-title", "Every Contact Identified");
@@ -450,6 +490,7 @@ function showDebrief(): void {
     debrief.show(game, chart.marks.plot);
     return;
   }
+  // Won by finding the target.
   setText("debrief-title", "Contact Found");
   const found = m.reports.find((r) => r.found)!;
   const effort =
@@ -471,8 +512,11 @@ function showDebrief(): void {
 
 // ---- tabs: sensors, fathometer, chart, helm ---------------------------------------------
 
+/** The tabs, in the order they appear on screen. */
 const TABS = ["passive", "active", "narrowband", "fathometer", "chart", "plot", "helm", "water"] as const;
+/** The name of one of the tabs. */
 type TabName = (typeof TABS)[number];
+/** Open one tab and close the rest. */
 function showTab(which: TabName): void {
   for (const name of TABS) {
     byId(`tab-${name}`).setAttribute("aria-selected", String(name === which));
@@ -485,11 +529,14 @@ for (const name of TABS) byId(`tab-${name}`).addEventListener("click", () => sho
 const tabOpen = (name: TabName) => !byId(`panel-${name}`).hidden;
 
 // Centre bearing of the true-bearing waterfall (relative mode always centres on the bow).
+/** The box where a centre bearing can be typed. */
 const centreInput = byId<HTMLInputElement>("wf-centre");
+/** Everything that chooses the centre bearing, so it can all be switched off in relative mode. */
 const centreControls = [
   centreInput,
   ...document.querySelectorAll<HTMLButtonElement>("[data-wf-centre], #wf-centre-cursor, #wf-centre-heading"),
 ];
+/** Put a bearing in the middle of the waterfall, and show the rounded value in the box. */
 function centreWaterfall(bearing: number): void {
   waterfall.setCentre(bearing);
   centreInput.value = String(waterfall.centreBearing).padStart(3, "0");
@@ -528,9 +575,13 @@ function refreshWaterfallHelp(): void {
 
 // ---- time compression ---------------------------------------------------------
 
+/** Time compression: how many seconds pass in the game for each real second. */
 let timeScale = 4;
+/** Is time stopped? */
 let paused = false;
+/** The time buttons in the top bar. */
 const timeButtons = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-time]"));
+/** Light up the button that matches the present speed. */
 function refreshTime(): void {
   for (const b of timeButtons) b.setAttribute("aria-pressed", String(!paused && Number(b.dataset.time) === timeScale));
   byId("pause").setAttribute("aria-pressed", String(paused));
@@ -551,7 +602,9 @@ refreshTime();
 
 // ---- helm: speed, depth, steering ---------------------------------------------------
 
+/** The engine telegraph's buttons. */
 const telegraphButtons = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-knots]"));
+/** Order a speed. The boat then takes its time to reach it, as a real one does. */
 function orderSpeed(knots: number): void {
   // The towed array would not stand it: the order is refused, and the panel says why.
   if (game.towed.inWater && knots > TOWED_ARRAY.maxKnots) {
@@ -571,6 +624,7 @@ for (const b of telegraphButtons) b.addEventListener("click", () => orderSpeed(N
  * this, the way a crew holds "depth 250" on their gauge.
  */
 let depthOrderOnGauge: number | null = null;
+/** The ordered depth as the gauge would show it. */
 const orderedGaugeDepth = () => depthOrderOnGauge ?? Math.round(game.depthGauge.readingAt(game.own.orders.depth));
 /** Order a depth (as read on the gauge) for the autopilot to reach and hold (takes the planes off manual). */
 function orderDepth(gaugeDepth: number): void {
@@ -612,9 +666,11 @@ for (const b of document.querySelectorAll<HTMLButtonElement>("[data-rudder]")) {
 }
 /** Step the rudder order 5° from the current order (from the autopilot's order if it was steering). */
 const stepRudder = (step: number) => orderRudder(Math.round((game.own.orderedRudderDeg + step) / 5) * 5);
+/** Order a course for the autopilot to steer. This takes the rudder off manual. */
 function steerCourse(course: number): void {
   const o = game.own.orders;
   o.headingDeg = normalizeHeading(Math.round(course));
+  // null means "nobody is holding the rudder by hand", so the autopilot steers.
   o.rudderDeg = null;
 }
 byId("hold-course").addEventListener("click", () => steerCourse(game.own.headingDeg));
@@ -635,9 +691,11 @@ for (const b of document.querySelectorAll<HTMLButtonElement>("[data-course-step]
 function trainNarrowband(): void {
   const sector = waterfall.sector;
   const cursor = waterfall.cursorBearing;
+  // Remember where it was pointing, to tell whether this changes anything.
   const before = [game.narrowbandBearing, game.narrowbandWidth].join();
   if (sector) game.trainNarrowband(sectorCentre(sector), sector.widthDeg);
   else game.trainNarrowband(cursor === null ? null : cursor + 0.5, ACOUSTICS.beamWidthDeg);
+  // A new direction is a new sound, so the old lines no longer belong with it.
   if ([game.narrowbandBearing, game.narrowbandWidth].join() !== before) {
     lofar.clear();
     demon.clear();
@@ -650,6 +708,7 @@ function trainNarrowband(): void {
 /** "040° to 075° (35° wide)". */
 const sectorText = (s: ListeningSector) =>
   `${pad3(s.fromDeg)} to ${pad3(s.fromDeg + s.widthDeg)} (${s.widthDeg}° wide)`;
+/** The shaded listening sector changed: update its words and button, and point the narrowband displays at it. */
 function refreshSector(): void {
   const s = waterfall.sector;
   setText("sector-text", s ? sectorText(s) : "none (drag across the waterfall)");
@@ -691,6 +750,7 @@ byId("sector-at-cursor").addEventListener("click", () => {
 });
 lofar.onCursor = (hz) => setText("lofar-cursor", `${hz.toFixed(1)} Hz`);
 demon.onCursor = (hz) => setText("demon-cursor", `${hz.toFixed(1)} Hz (${(hz * 60).toFixed(0)} per minute)`);
+/** Mark a bearing: draw a line on the chart along the bearing under the cursor. */
 function markBearing(): void {
   if (waterfall.cursorBearing === null) {
     setText("cursor-bearing", "click the waterfall first");
@@ -711,6 +771,7 @@ byId("mark").addEventListener("click", markBearing);
 
 /** Why the last order was refused, shown until the next one ("" = nothing to say). */
 let arrayNote = "";
+/** The "Listen With" buttons: hull sonar or towed array. */
 const arrayButtons = [...document.querySelectorAll<HTMLButtonElement>("[data-array]")];
 for (const b of arrayButtons) {
   b.addEventListener("click", () => {
@@ -781,6 +842,7 @@ function newContact(bearingDeg: number | null, from: string): void {
     setText("cursor-bearing", `${from} first`);
     return;
   }
+  // The log gives it the next label (S-1, S-2...) and its tracker starts following the sound.
   const c = game.contacts.create(bearingDeg, game.world.timeSeconds, game.arrayPosition(), game.listeningWith);
   pickContact(c.label);
 }
@@ -796,6 +858,7 @@ function retrackAtCursor(label: string): void {
     setText("cursor-bearing", "click the waterfall first");
     return;
   }
+  // The bearing starts from the array that is listening, which may be well astern of the boat.
   const { listeningWith, world } = game;
   game.contacts.retrack(c, waterfall.cursorBearing + 0.5, world.timeSeconds, game.arrayPosition(), listeningWith);
 }
@@ -843,6 +906,7 @@ byId("side-contacts").addEventListener("click", () => showSide("contacts"));
 
 // Chart tools: what a click on either chart does.
 const toolButtons = [...document.querySelectorAll<HTMLButtonElement>("[data-tool]")];
+/** Light up the chosen chart tool. An area needs at least 3 corners before it can be finished. */
 function refreshChartTools(): void {
   const plot = chart.marks.plot;
   for (const b of toolButtons) b.setAttribute("aria-pressed", String(b.dataset.tool === plot.tool));
@@ -883,6 +947,7 @@ chart.onPin = chartBig.onPin = () => {
   const pin = chart.pin!;
   setText("pin-position", position(pin));
 };
+/** Take the report pin off the chart. */
 function clearPin(): void {
   chart.pin = null;
   setText("pin-position", "none");
@@ -923,6 +988,7 @@ function pickProbe(label: string | null): void {
   waterView.selected = label;
   refreshWater();
 }
+/** The two launch buttons, one for each kind of probe. */
 const launchButtons = [...document.querySelectorAll<HTMLButtonElement>("[data-probe]")];
 for (const b of launchButtons) {
   b.addEventListener("click", () => {
@@ -942,6 +1008,7 @@ for (const b of document.querySelectorAll<HTMLButtonElement>("[data-water-depth]
     refreshWater();
   });
 }
+/** The list for choosing which probe's reading to look at. */
 const probePick = byId<HTMLSelectElement>("probe-pick");
 probePick.addEventListener("change", () => pickProbe(probePick.value || null));
 waterView.onMark = refreshWater;
@@ -983,6 +1050,7 @@ function refreshWater(): void {
   }
   probePick.value = waterView.selected ?? "";
   const r = waterView.reading();
+  // One sample per metre, so counting them says how deep the probe has got.
   const reached = r ? r.samples.length - 1 : 0;
   setText(
     "probe-status",
@@ -1029,6 +1097,10 @@ function refreshPingControls(): void {
   showToggle("auto-ping", "auto-ping-state", game.autoPing, "Auto ping", "Start Auto Ping", "Stop Auto Ping");
   byId<HTMLButtonElement>("aim").disabled = s.beam !== "narrow";
 }
+/**
+ * Connect one group of ping-setting buttons: a click stores that button's value, then lights the right
+ * button.
+ */
 const wireSetting = (attr: string, apply: (value: string) => void) => {
   for (const b of document.querySelectorAll<HTMLButtonElement>(`[${attr}]`)) {
     b.addEventListener("click", () => {
@@ -1081,6 +1153,7 @@ byId("fatho-toggle").addEventListener("click", () => {
 
 // ---- sound: listening to the sonar -----------------------------------------------------
 
+/** Turns numbers into sound for your speakers or headphones. Silent until you switch it on. */
 const audio = new SonarAudio();
 /** The Settings window (made once the keyboard controls exist, below). */
 let settingsView: SettingsView | undefined;
@@ -1089,6 +1162,7 @@ let listenMode: "beam" | "all" = "beam";
 /** Time of the newest ping already played, so each ping is played once. */
 let lastPingHeard = -Infinity;
 
+/** Show whether the sound is on, and how it is listening. */
 function refreshSoundControls(): void {
   showToggle("sound-toggle", "sound-state", audio.enabled, "Sound", "Turn Sound On", "Turn Sound Off");
   byId("listen-beam").setAttribute("aria-pressed", String(listenMode === "beam"));
@@ -1150,6 +1224,7 @@ function updateSound(running: boolean, refreshScene: boolean): void {
   audio.setPaused(!running);
   if (!audio.enabled || !running) return;
   if (refreshScene) audio.update(listenScene(game.world, game.own, game.array, bearing, beam.widthDeg));
+  // The newest ping comes first in the list. Play it once, then remember its time.
   const ping = game.pings[0];
   if (ping && ping.timeSeconds > lastPingHeard) {
     lastPingHeard = ping.timeSeconds;
@@ -1162,12 +1237,15 @@ refreshSoundControls();
 
 /** The Esc menu: Manual, Database, Briefing, Missions, Settings, pointer, time, side panel and the Controls card. */
 const gameMenu = byId("game-menu");
+/** Is the Esc menu open? */
 const gameMenuOpen = () => !gameMenu.hidden;
+/** Open the Esc menu, with its switches up to date and the keyboard on its first button. */
 function openGameMenu(): void {
   refreshGameMenu();
   gameMenu.hidden = false;
   byId("gm-carry-on").focus();
 }
+/** Close it. The mission carries on. */
 function closeGameMenu(): void {
   gameMenu.hidden = true;
 }
@@ -1177,6 +1255,11 @@ function announce(text: string): void {
   setText("kb-status", text);
 }
 
+/**
+ * Listens to every key. It is told here what to do for each action, which window is on top, and where the
+ * keyboard
+ * pointer should start.
+ */
 const keyboard = new KeyboardControls({
   run: runKeyAction,
   escape: onEscape,
@@ -1185,7 +1268,7 @@ const keyboard = new KeyboardControls({
     if (database.isOpen()) return byId("database");
     if (settingsView?.isOpen()) return byId("settings");
     if (gameMenuOpen()) return gameMenu;
-    for (const id of ["menu", "briefing", "debrief"]) if (!byId(id).hidden) return byId(id);
+    for (const id of OVERLAYS) if (!byId(id).hidden) return byId(id);
     return null;
   },
   pointerHome: () => {
@@ -1237,6 +1320,7 @@ function onEscape(): void {
 function runKeyAction(action: ActionId): void {
   const o = game.own.orders;
   const courseBase = () => (o.rudderDeg === null ? o.headingDeg : game.own.headingDeg);
+  // Which telegraph step is ordered now, so the keys can move one up or down.
   const step = TELEGRAPH.indexOf(o.speedKnots);
   switch (action) {
     case "speedUp":
@@ -1360,6 +1444,7 @@ buildControlsCard();
 
 // ---- hover text: every button with a key says which (built from keymap.ts) ----
 
+/** Which hover texts mention which keys: parts of the page on the left, the actions they do on the right. */
 const HOVER_KEYS: [string, ActionId[]][] = [
   ["#ping", ["ping"]],
   ["#mark", ["mark"]],
@@ -1415,9 +1500,14 @@ function planesText(deg: number): string {
   return whole === 0 ? "level" : `${Math.abs(whole)}° ${whole > 0 ? "dive" : "rise"}`;
 }
 
+/**
+ * Refresh every number and gauge outside the big displays. Called about 7 times a second, slow enough to
+ * read.
+ */
 function updateInstruments(): void {
   const { own, world, navigation } = game;
   const o = own.orders;
+  // The noise your boat is making, what that does to its own hearing, and the depth gauge.
   const noise = own.noiseSignature(world.water);
   const budget = game.array.noiseBudget();
   const gauge = game.depthGauge;
@@ -1482,6 +1572,7 @@ function updateInstruments(): void {
   setText("deafening", budget.selfDeafeningDb < 0.5 ? "none" : `+${budget.selfDeafeningDb.toFixed(0)} dB`);
   setText("rain", budget.rainDb < 0.5 ? "\u00a0" : `rain overhead +${budget.rainDb.toFixed(0)} dB`);
   setText("position", position(navigation));
+  // The latest echo-sounder reading, if there is one.
   const sounding = game.fathometer.history.at(-1);
   const underKeel = !game.fathometerOn ? "off" : sounding ? `${sounding.underKeelMetres.toFixed(0)} m` : "…";
   setText("under-keel", underKeel);
@@ -1519,11 +1610,13 @@ function updateInstruments(): void {
   byId("cav-light").classList.toggle("on", noise.cavitating);
   byId("deaf-meter").style.width = `${clamp(budget.selfDeafeningDb * 4, 0, 100)}%`;
   byId("aground").hidden = !own.grounded;
+  // The warnings: running aground, and getting close to the edge of the map.
   const edge = edgeWarning(navigation.x, navigation.y, world.terrain.sizeMetres, own.atMapEdge);
   const edgeAlert = byId("edge-alert");
   edgeAlert.hidden = edge.level === "none";
   edgeAlert.classList.toggle("caution", edge.level === "caution");
   setText("edge-alert", edge.text);
+  // Keep the buttons and sliders in step with the orders, whoever gave them (mouse, key or autopilot).
   for (const b of telegraphButtons) b.setAttribute("aria-pressed", String(Number(b.dataset.knots) === o.speedKnots));
   setCentredSlider(planesSlider, o.planesDeg ?? 0);
   if (!byId("side-contacts-view").hidden) contactsView.render();
@@ -1534,9 +1627,18 @@ function updateInstruments(): void {
 
 // ---- main loop -----------------------------------------------------------------------
 
+/** When the last screen refresh happened, in milliseconds. */
 let lastFrame = performance.now();
+/** When the gauges were last refreshed. */
 let lastInstruments = 0;
+/**
+ * One screen refresh, about 60 times a second: move the world on, draw what is in view, and ask the browser
+ * to call
+ * this again next time. Everything in the game hangs off this one loop.
+ */
 function frame(now: number): void {
+  // Real seconds since the last refresh. Capped at a quarter of a second, so coming back to a tab you left doesn't
+  // jump the game ahead.
   const realDt = clamp((now - lastFrame) / 1000, 0, 0.25);
   lastFrame = now;
   game.timeScale = timeScale;
@@ -1558,6 +1660,7 @@ function frame(now: number): void {
     planesGauge.draw();
   }
   chart.draw();
+  // Numbers that changed 60 times a second couldn't be read, so the gauges wait at least 150 thousandths of a second.
   const slowUpdate = now - lastInstruments > 150;
   if (slowUpdate) {
     lastInstruments = now;

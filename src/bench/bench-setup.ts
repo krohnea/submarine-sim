@@ -33,6 +33,7 @@ import type { MissionDefinition } from "../game/missions.ts";
 /** The kinds of contact the bench can create (all from src/world/hulls.ts). */
 export type ContactTypeId = "own-class-sub" | "enemy-sub" | "merchant" | "fishing";
 
+/** One kind of contact: its name, how it moves and how it sounds. */
 export interface ContactType {
   id: ContactTypeId;
   label: string;
@@ -44,6 +45,7 @@ export interface ContactType {
   fixedDepth?: number;
 }
 
+/** The four kinds on offer. */
 export const CONTACT_TYPES: Record<ContactTypeId, ContactType> = {
   "own-class-sub": {
     id: "own-class-sub",
@@ -86,6 +88,7 @@ export interface VesselStart {
   speedKnots: number;
 }
 
+/** A whole starting picture: you, the contact, and what kind of vessel it is. */
 export interface BenchSetup {
   own: VesselStart;
   contactType: ContactTypeId;
@@ -119,6 +122,7 @@ export function benchScenario(setup: BenchSetup): Scenario {
     name: "Audio test bench",
     vessels: [
       {
+        // Your own sub as in the missions, moved and set going as asked.
         ...own,
         x: setup.own.x,
         y: setup.own.y,

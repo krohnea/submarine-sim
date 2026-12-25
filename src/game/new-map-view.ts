@@ -36,6 +36,7 @@ export class NewMapView {
   private map: GeneratedMap | null = null;
   /** Its chart. Kept so that a change of colours can redraw it without surveying again. */
   private chart: Terrain | null = null;
+  /** What to do when the player presses Play This Map. */
   private readonly onPlay: (definition: MissionDefinition) => void;
 
   /** @param onPlay called with the finished mission when the player presses Play This Map. */

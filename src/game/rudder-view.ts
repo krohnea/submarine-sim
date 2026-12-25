@@ -25,14 +25,19 @@ import type { Game } from "./game.ts";
 const DIAL_LIMIT_DEG = 35;
 /** On screen, each degree of rudder swings the needle this many degrees. */
 const SWING_PER_DEG = 2;
+/** Degrees between marks on the dial. Clicks are rounded to the same step. */
 const STEP_DEG = 5;
 
+/** The rudder dial. It shows the ordered and actual rudder, and a click or drag on it orders a new angle. */
 export class RudderView {
+  /** The session it reads. Swapped when a new mission starts. */
   game: Game;
   /** Called with the rudder angle the user picked on the dial. */
   onOrder: (rudderDeg: number) => void = () => {};
+  /** The canvas it draws on, with its present size and drawing tools. */
   private readonly surface: SizedCanvas;
 
+  /** Attach the dial to its canvas and listen for the mouse or finger on it. */
   constructor(canvas: HTMLCanvasElement, game: Game) {
     this.game = game;
     this.surface = trackCanvasSize(canvas, () => this.draw());
@@ -40,6 +45,7 @@ export class RudderView {
     const pick = (e: PointerEvent) => this.onOrder(this.angleAt(e.offsetX, e.offsetY));
     canvas.addEventListener("pointerdown", (e) => {
       dragging = true;
+      // Keep following this finger or mouse even if it slides off the dial.
       canvas.setPointerCapture(e.pointerId);
       pick(e);
     });
@@ -65,6 +71,7 @@ export class RudderView {
   /** Rudder angle (rounded to 5°) for a point on the canvas. */
   private angleAt(x: number, y: number): number {
     const { cx, cy } = this.geometry();
+    // The angle of the click away from straight up, found from its distance across and up from the pivot.
     const screenDeg = (Math.atan2(x - cx, cy - y) * 180) / Math.PI;
     const rudder = Math.round(screenDeg / SWING_PER_DEG / STEP_DEG) * STEP_DEG;
     return clamp(rudder, -FULL_RUDDER_DEG, FULL_RUDDER_DEG);
@@ -77,6 +84,7 @@ export class RudderView {
     return [cx + Math.sin(a) * radius * fraction, cy - Math.cos(a) * radius * fraction];
   }
 
+  /** Draw the dial, the ordered mark and the needle. Called every frame. */
   draw(): void {
     const { ctx, width, height } = this.surface;
     const { cx, cy, radius } = this.geometry();

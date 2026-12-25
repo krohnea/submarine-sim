@@ -74,6 +74,7 @@ export interface KeyAction {
 /** The display tabs, in the order the number keys 1 to 8 open them. */
 export const TAB_ORDER = ["passive", "active", "narrowband", "fathometer", "chart", "plot", "helm", "water"] as const;
 
+/** The tabs' names for players, in the same order. */
 const TAB_NAMES = ["Passive", "Active", "Narrowband", "Fathometer", "Chart", "Plot", "Helm", "Water"];
 
 /** The full list. Order = the order of the Controls card. */
@@ -224,6 +225,7 @@ export const RESERVED_CODES: readonly string[] = [
 /** Every key of an action, in display order: left, right, number pad, extras. */
 export const allKeys = (a: KeyAction): string[] => [...a.left, ...a.right, ...a.pad, ...a.extra];
 
+/** Each key's action, for a quick look-up when a key is pressed. Built once from the list above. */
 const BY_CODE = new Map<string, ActionId>();
 for (const a of KEY_ACTIONS) for (const code of allKeys(a)) BY_CODE.set(code, a.id);
 
@@ -239,6 +241,7 @@ export function keyAction(id: ActionId): KeyAction {
   return a;
 }
 
+/** Names for keys whose code doesn't already say it. */
 const SPECIAL_NAMES: Record<string, string> = {
   ArrowUp: "↑",
   ArrowDown: "↓",

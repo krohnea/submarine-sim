@@ -1281,6 +1281,7 @@ export const SOURCES: readonly Source[] = [
   },
 ];
 
+/** The same list arranged for looking up by id, so finding one source doesn't mean reading through them all. */
 const BY_ID = new Map(SOURCES.map((s) => [s.id, s]));
 
 /** The source with this id, or undefined if there is none. */

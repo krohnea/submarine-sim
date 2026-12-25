@@ -17,10 +17,13 @@
 import { MISSIONS, type MissionId } from "../game/missions.ts";
 import { World, type Range, type Scenario, type Vessel, type VesselClass, vesselClassById } from "../world/index.ts";
 
+/** Find a part of the page by its id. */
 const byId = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+/** The page's controls: map, seed and speed. */
 const mapSelect = byId<HTMLSelectElement>("map");
 const seedInput = byId<HTMLInputElement>("seed");
 const speedSelect = byId<HTMLSelectElement>("speed");
+/** Where the ships' cards go. */
 const cards = byId<HTMLDivElement>("cards");
 
 /** Ticks or crosses a picked value against its range. */
@@ -37,6 +40,7 @@ function picksTable(v: Vessel, cls: VesselClass): string {
     ["Hiss at 5 kn", check(n.broadbandAt5KnotsDb, cls.broadbandAt5KnotsDb, 1, " dB")],
     ["Cavitation from", check(n.cavitationOnsetSurfaceKnots, cls.cavitationOnsetSurfaceKnots, 1, " kn")],
   ];
+  // Most shafts turn faster as the ship goes faster. Variable-pitch ships keep one shaft speed.
   if (cls.shaftSpeed.kind === "per-knot")
     rows.push(["Shaft rpm per knot", check(n.shaftRpmPerKnot, cls.shaftSpeed.rpmPerKnot, 2)]);
   else rows.push(["Constant shaft rpm", check(n.constantShaftRpm ?? 0, cls.shaftSpeed.rpm, 1)]);
@@ -67,8 +71,10 @@ function soundTable(world: World, v: Vessel): string {
   return `<table><tbody>${rows.map(([a, b]) => `<tr><th>${a}</th><td>${b}</td></tr>`).join("")}</tbody></table>`;
 }
 
+/** The hidden world built from the chosen map and seed. */
 let world: World;
 
+/** Make a card for every ship: what it picked from its class, and the sound it makes now. */
 function render(): void {
   const speed = speedSelect.value;
   cards.innerHTML = "";
@@ -78,6 +84,7 @@ function render(): void {
     if (speed !== "start") v.speedMps = (Number(speed) * 1852) / 3600;
     const card = document.createElement("section");
     card.className = "card";
+    // Only classes that can run quiet get the tick box.
     const quietBox =
       cls.quietFloorReductionDb > 0
         ? `<label style="flex-direction: row; gap: 6px; align-items: center"><input type="checkbox" ${v.quiet ? "checked" : ""} data-quiet="${v.id}" /> Quiet</label>`
@@ -89,6 +96,7 @@ function render(): void {
       `<p style="margin-top: 8px"><b>Sound now</b></p>${soundTable(world, v)}`;
     cards.appendChild(card);
   }
+  // Ticking a box switches that ship's quiet state and shows its new sound.
   for (const box of cards.querySelectorAll<HTMLInputElement>("[data-quiet]")) {
     box.addEventListener("change", () => {
       world.getVessel(box.dataset.quiet!).quiet = box.checked;

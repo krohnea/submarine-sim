@@ -26,20 +26,27 @@ import {
   World,
 } from "../world/index.ts";
 
+/** Find a part of the page by its id. */
 const byId = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+/** The page's controls: map, animal, minutes into the mission and depth. */
 const mapSelect = byId<HTMLSelectElement>("map");
 const animalSelect = byId<HTMLSelectElement>("animal");
 const minutesInput = byId<HTMLInputElement>("minutes");
 const depthInput = byId<HTMLInputElement>("depth");
+/** The map picture. */
 const chart = byId<HTMLCanvasElement>("chart");
 
+/** The sea-life layer as it is now. */
 const TEAL = "#5fd4c4";
+/** Lettering, and the old movement. */
 const MUTED = "#8fa6ad";
+/** The dot marking this moment. */
 const INK = "#e6eef0";
 
 /** One world and one drawn seafloor per map: building them takes a moment. */
 const worlds = new Map<MissionId, { world: World; seafloor: HTMLCanvasElement }>();
 
+/** Paint a map's seafloor once, small and darkened, to draw everything else on. */
 function drawSeafloor(world: World): HTMLCanvasElement {
   const n = 220;
   const canvas = document.createElement("canvas");
@@ -58,6 +65,7 @@ function drawSeafloor(world: World): HTMLCanvasElement {
   return canvas;
 }
 
+/** The chosen map, with its clock and animals moved to the chosen time. */
 function currentMap() {
   const id = mapSelect.value as MissionId;
   let entry = worlds.get(id);
@@ -77,6 +85,7 @@ function clock(hour: number): string {
   return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 }
 
+/** The map: seafloor, rain, an arrow for the current in each square, sea life, and your sub as a white dot. */
 function drawChart(world: World, seafloor: HTMLCanvasElement): void {
   const ctx = chart.getContext("2d")!;
   const { width, height } = chart;
@@ -90,6 +99,7 @@ function drawChart(world: World, seafloor: HTMLCanvasElement): void {
   const step = size / 12;
   for (let x = step / 2; x < size; x += step)
     for (let y = step / 2; y < size; y += step) {
+      // One arrow: it points where the water is going, and is longer where it is faster.
       const c = world.currentAt({ x, y, depth });
       const knots = mpsToKnots(Math.hypot(c.east, c.north));
       const [sx, sy] = toScreen({ x, y });
@@ -130,6 +140,7 @@ function drawCall(world: World): void {
     ctx.fillText("No sea life with a voice on this map.", 20, 40);
     return;
   }
+  // Shrimp and fish choruses have no single call to draw.
   if (animal.kind.sound.kind === "crowd") {
     const s = animal.noiseSignature();
     ctx.fillText(`${animal.name}: a steady crowd of calls, with no pitch or pattern to draw.`, 20, 40);
@@ -140,6 +151,7 @@ function drawCall(world: World): void {
   const left = 50;
   const floor = height - 26;
   const start = world.timeSeconds;
+  // Step through the minute in quarter seconds. Pitch runs across, time runs down, and loud is bright.
   const lines = 240;
   for (let i = 0; i < lines; i++) {
     animal.update(start + (i / lines) * 60, 12);
@@ -150,12 +162,14 @@ function drawCall(world: World): void {
       ctx.fillRect(left + (t.hz / top) * (width - left - 10), (i / lines) * floor, 6, floor / lines + 0.5);
     }
   }
+  // Put the animal's clock back to the chosen moment.
   animal.update(start, world.waterField.hourOfDay(start));
   ctx.fillStyle = MUTED;
   for (let s = 0; s < 60; s += 15) ctx.fillText(`${s} s`, 6, (s / 60) * floor + 14);
   for (let k = 0; k <= 4; k++) ctx.fillText(`${(top * k) / 4} Hz`, left + (k / 4) * (width - left - 70), height - 6);
 }
 
+/** The sea-life layer's depth through a day: solid as it is now, dashed as it was before v0.5.2. */
 function drawLayer(world: World): void {
   const canvas = byId<HTMLCanvasElement>("layer");
   const ctx = canvas.getContext("2d")!;
@@ -173,6 +187,7 @@ function drawLayer(world: World): void {
   for (let h = 0; h < 24; h += 6) ctx.fillText(clock(h), x(h) - 4, height - 6);
   // The movement before v0.5.2: 3 hours each way, the same middle.
   const slow = { ...spec, migrationMps: (spec.dayDepthM - spec.nightDepthM) / (3 * 3600) };
+  // Work out the depth every 3 minutes and join the points.
   const line = (s: typeof spec, colour: string, dash: number[], thick: number) => {
     ctx.strokeStyle = colour;
     ctx.setLineDash(dash);
@@ -191,6 +206,7 @@ function drawLayer(world: World): void {
   ctx.fill();
 }
 
+/** Work everything out again and redraw the whole page. */
 function render(): void {
   const { world, seafloor } = currentMap();
   const own = world.getVessel("player");
@@ -202,6 +218,7 @@ function render(): void {
   byId("summary").textContent =
     `Local time ${clock(hour)}, depth ${depthInput.value} m.` +
     (world.seaLife.length ? "" : " This mission has no sea life with a voice, no rain and one steady current.");
+  // The numbers for where your sub is.
   const c = world.currentAt(own);
   const toward = ((Math.atan2(c.east, c.north) * 180) / Math.PI + 360) % 360;
   const rain = world.rainAt(own.x, own.y);
@@ -245,6 +262,7 @@ function echoText(a: SeaLife): string {
     : `; ping echo ${echo.perSquareMetreDb.toFixed(1)} dB per m²`;
 }
 
+/** Change map: list its animals, then redraw. */
 function newMap(): void {
   const { world } = currentMap();
   animalSelect.innerHTML = world.seaLife.length

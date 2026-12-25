@@ -19,16 +19,22 @@ import { MISSIONS, type MissionId } from "../game/missions.ts";
 import { FATHOMETER, nearestEcho } from "../sensors/fathometer.ts";
 import { type Scenario, World } from "../world/index.ts";
 
+/** Find a part of the page by its id. */
 const byId = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+/** The page's controls: map, ready-made spot, position and keel depth. */
 const mapSelect = byId<HTMLSelectElement>("map");
 const presetSelect = byId<HTMLSelectElement>("preset");
 const xInput = byId<HTMLInputElement>("x");
 const yInput = byId<HTMLInputElement>("y");
 const keelInput = byId<HTMLInputElement>("keel");
+/** The drawing from above. */
 const plan = byId<HTMLCanvasElement>("plan");
+/** The drawing from the side. */
 const side = byId<HTMLCanvasElement>("side");
+/** How far the cone spreads sideways for each metre down. */
 const TAN_HALF = Math.tan(((FATHOMETER.beamWidthDeg / 2) * Math.PI) / 180);
 
+/** The chosen map's hidden world. */
 let world: World;
 
 /** Where to put the sub for a preset, and how deep its keel sits. */
@@ -68,6 +74,7 @@ function shade(depth: number, shallow: number, deep: number): string {
   return `rgb(${v - 30}, ${v}, ${v + 20})`;
 }
 
+/** Take one sounding and draw it from above and from the side, with the numbers below. */
 function render(): void {
   const x = Number(xInput.value);
   const y = Number(yInput.value);
@@ -91,10 +98,12 @@ function render(): void {
   const lo = Math.min(...samples);
   const hi = Math.max(...samples);
   const cell = size / cells;
+  // Squares shaded by depth: light is shallow.
   samples.forEach((d, k) => {
     pc.fillStyle = shade(d, lo, hi);
     pc.fillRect((k % cells) * cell, Math.floor(k / cells) * cell, cell + 1, cell + 1);
   });
+  // The wreck's outline, the beam's footprint, your sub in the middle, and the nearest echo.
   for (const w of world.wrecks) {
     pc.strokeStyle = "#ff8a7a";
     pc.lineWidth = 2;
@@ -126,6 +135,7 @@ function render(): void {
   // ---- side view along the line from the sub through the echo (or east if straight down) ----
   const sc = side.getContext("2d")!;
   const off = Math.hypot(r.echo.dx, r.echo.dy);
+  // The direction from the sub to the echo. The side view looks along it.
   const ux = off > 0.01 ? r.echo.dx / off : 1;
   const uy = off > 0.01 ? r.echo.dy / off : 0;
   const top = keel - 0.15 * (straightDown + 10);
@@ -137,6 +147,7 @@ function render(): void {
   sc.fillStyle = "#2c3b40";
   sc.beginPath();
   sc.moveTo(0, size);
+  // The seafloor's outline along that line, with the wreck standing on it.
   for (let k = 0; k <= 200; k++) {
     const d = -half + (k / 200) * 2 * half;
     const wreck = world.wrecks.find((w) => w.contains(x + ux * d, y + uy * d));
@@ -146,6 +157,7 @@ function render(): void {
   sc.lineTo(size, size);
   sc.closePath();
   sc.fill();
+  // The two edges of the cone, then the path of the nearest echo.
   sc.strokeStyle = "#5fd4c4";
   sc.setLineDash([6, 4]);
   sc.beginPath();
@@ -179,6 +191,7 @@ function render(): void {
   byId("numbers").innerHTML = rows.map(([a, b]) => `<tr><th>${a}</th><td>${b}</td></tr>`).join("");
 }
 
+/** Move the sub to the chosen ready-made spot. */
 function applyPreset(): void {
   const p = presetSpot(presetSelect.value);
   xInput.value = p.x.toFixed(0);
@@ -187,6 +200,7 @@ function applyPreset(): void {
   render();
 }
 
+/** Build the chosen map, and offer only the spots it has. */
 function rebuild(): void {
   const base: Scenario = MISSIONS[mapSelect.value as MissionId].scenario;
   world = new World(base);

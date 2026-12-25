@@ -15,7 +15,9 @@ import { MISSIONS, type MissionId } from "../game/missions.ts";
 import { PROBES, probeFallSeconds, WaterProbes, type ProbeKind, type ProbeReading } from "../sensors/water-probe.ts";
 import { createRandom, World, type WaterColumn } from "../world/index.ts";
 
+/** Find a part of the page by its id. */
 const byId = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+/** The page's controls: map, kind of probe, what to show, place, minutes into the mission and launch depth. */
 const mapSelect = byId<HTMLSelectElement>("map");
 const kindSelect = byId<HTMLSelectElement>("kind");
 const showSelect = byId<HTMLSelectElement>("show");
@@ -23,6 +25,7 @@ const xInput = byId<HTMLInputElement>("x");
 const yInput = byId<HTMLInputElement>("y");
 const minutesInput = byId<HTMLInputElement>("minutes");
 const depthInput = byId<HTMLInputElement>("depth");
+/** The graph. */
 const graph = byId<HTMLCanvasElement>("graph");
 
 /** Which probe of the box is launched: changes its random errors, repeatably. */
@@ -46,6 +49,7 @@ function launch(): { reading: ProbeReading; water: WaterColumn; seafloor: number
   return { reading, water: world.waterAt(own.x, own.y), seafloor: world.terrain.depthAt(own.x, own.y) };
 }
 
+/** Launch a probe and draw what it reported over the true water, with the numbers below. */
 function render(): void {
   const { reading, water, seafloor } = launch();
   const samples = reading.samples;
@@ -62,6 +66,7 @@ function render(): void {
   const low = Math.min(...measured, ...truth) - 1;
   const high = Math.max(...measured, ...truth) + 1;
   const bottom = samples.length;
+  // x() turns a value into a place across, y() a depth into a place down.
   const x = (v: number) => left + ((v - low) / (high - low)) * (width - left - 20);
   const y = (d: number) => 15 + (d / bottom) * (floor - 15);
   ctx.fillStyle = "#0b1a1e";
@@ -86,6 +91,7 @@ function render(): void {
     ctx.fillText(String(v), x(v) - 12, floor + 16);
   }
   ctx.fillText(temperature ? "Temperature (°C)" : "Sound speed (m/s)", width / 2 - 50, height - 6);
+  // The probe's report as a thick line, with the truth dashed on top of it.
   const line = (values: number[], colour: string, dash: number[], thick: number) => {
     ctx.strokeStyle = colour;
     ctx.setLineDash(dash);
@@ -97,6 +103,7 @@ function render(): void {
   };
   line(measured, "#5fd4c4", [], 4);
   line(truth, "#e6eef0", [6, 5], 1.5);
+  // The true layer depth.
   ctx.strokeStyle = "#c8e66f";
   ctx.lineWidth = 1.5;
   ctx.beginPath();

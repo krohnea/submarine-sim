@@ -52,6 +52,7 @@ const FLICKER_SEED = 11;
 
 // ---- shared scenes (built on first use) -------------------------------------------
 
+/** The passing-ship scene, once built. */
 let passingShip: Game | null = null;
 /** The passing-ship scene (carrier passes 1 km off), run for its full 5 minutes. */
 function passingShipGame(): Game {
@@ -62,6 +63,7 @@ function passingShipGame(): Game {
   return passingShip;
 }
 
+/** The fishing-boat scene, once built. */
 let fishingBoat: Game | null = null;
 /** A lone fishing boat under way, with the narrowband sonar trained on it, for 5 minutes. */
 function fishingBoatGame(): Game {
@@ -73,6 +75,7 @@ function fishingBoatGame(): Game {
   return fishingBoat;
 }
 
+/** The echoes scene, once built. */
 let echoes: Game | null = null;
 /** The echoes scene: one ping, run until its echoes are all back. */
 function echoesGame(): Game {
@@ -85,6 +88,7 @@ function echoesGame(): Game {
   return echoes;
 }
 
+/** The ridge scene, once built. */
 let ridge: Game | null = null;
 /** The ridge scene: five minutes at 8 knots with the fathometer sounding. */
 function ridgeGame(): Game {
@@ -96,7 +100,9 @@ function ridgeGame(): Game {
   return ridge;
 }
 
+/** The traced sound-path pictures, kept after the first tracing because tracing is slow. */
 const soundFields = new Map<string, SoundFieldPicture>();
+/** One traced sound-path picture, traced the first time it is asked for. */
 function soundField(id: "layer" | "deep" | "sand" | "mud"): SoundFieldPicture {
   let picture = soundFields.get(id);
   if (!picture) {
@@ -123,6 +129,7 @@ function diagram(art: HTMLElement, heightPx: number, draw: (s: SizedCanvas) => v
   draw(surface);
 }
 
+/** The lettering used on the plain diagrams. */
 const FONT = "12px 'IBM Plex Sans', system-ui, sans-serif";
 
 /** Each picture's id (as written in manual.md) and the code that draws it. */
@@ -278,6 +285,7 @@ function drawAbsorption(s: SizedCanvas): void {
   const lossBottom = 160;
   const x = (km: number) => pad.l + (km / maxKm) * (W - pad.l - pad.r);
   const y = (db: number) => pad.t + ((db - lossTop) / (lossBottom - lossTop)) * (H - pad.t - pad.b);
+  // x() turns a range into a place across the picture and y() a loss into a place down it.
   // Grid and axes.
   ctx.strokeStyle = rgba(con.ink, 0.1);
   ctx.fillStyle = rgba(con.muted);
@@ -295,6 +303,7 @@ function drawAbsorption(s: SizedCanvas): void {
     ctx.stroke();
     ctx.fillText(`${db} dB`, 4, y(db) + 4);
   }
+  // The four curves: spreading alone, then the same with the sea's absorption at three pitches.
   const lines: { absorption: number; color: string; label: string; dash: number[] }[] = [
     { absorption: 0, color: rgba(con.muted), label: "spreading only", dash: [5, 4] },
     ...(
@@ -315,6 +324,7 @@ function drawAbsorption(s: SizedCanvas): void {
     ctx.setLineDash(line.dash);
     ctx.lineWidth = 2;
     ctx.beginPath();
+    // Loss at each range: spreading (20 log of the distance in metres), plus absorption for each kilometre.
     for (let k = 1; k <= 200; k++) {
       const km = (k / 200) * maxKm;
       const loss = Math.min(lossBottom, 20 * Math.log10(km * 1000) + line.absorption * km);
@@ -394,6 +404,8 @@ function drawSonarBudget(s: SizedCanvas): void {
   const sourceDb = boat.noiseSignature(game.world.water).broadbandDb;
   const lossDb = transmissionLossDb(path);
   const noiseDb = game.sonar.noiseBudget().totalDb;
+  // The same sums the sonar does: what arrives, plus what the array and the averaging gain, against the
+  // noise.
   const received = sourceDb - lossDb;
   const afterGains = received + ACOUSTICS.arrayGainDb + ACOUSTICS.processingGainDb;
   const excess = afterGains - noiseDb;
@@ -401,6 +413,7 @@ function drawSonarBudget(s: SizedCanvas): void {
   const ctx = background(s);
   const { width: W, height: H } = s;
   const pad = { l: 14, r: 14, t: 26, b: 34 };
+  // Choose a scale, in round tens of decibels, that holds every bar.
   const top = Math.ceil((sourceDb + 10) / 10) * 10;
   const bottom = Math.floor((Math.min(received, noiseDb) - 10) / 10) * 10;
   const y = (db: number) => pad.t + ((top - db) / (top - bottom)) * (H - pad.t - pad.b);
@@ -415,6 +428,7 @@ function drawSonarBudget(s: SizedCanvas): void {
     },
     { label: `noise ${noiseDb.toFixed(0)} dB`, from: bottom, to: noiseDb, color: rgba(con.muted) },
   ];
+  // One bar for each step, side by side.
   const slot = (W - pad.l - pad.r) / steps.length;
   steps.forEach((step, i) => {
     const x0 = pad.l + i * slot + slot * 0.18;

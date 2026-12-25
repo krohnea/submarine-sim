@@ -14,14 +14,21 @@ import type { WreckSpec } from "./scenario.ts";
 import type { Terrain } from "./terrain.ts";
 import { degToRad } from "./units.ts";
 
+/** One sunken ship. It never moves; only the water above it gets deeper and shallower with the tide. */
 export class Wreck {
+  /** The wreck as the map's recipe describes it: place, size and which way it points. */
   readonly spec: WreckSpec;
   /** Depth of the seafloor the wreck rests on, below chart datum. */
   private readonly bottomBelowDatum: number;
+  /** The real seafloor, needed for the tide's present height. */
   private readonly terrain: Terrain;
   /** Unit vector along the hull (bow direction) in map x/y. */
   private readonly along: { x: number; y: number };
 
+  /**
+   * Lay the wreck on the seafloor: find the bottom's depth at its middle, and work out which way the hull
+   * points.
+   */
   constructor(spec: WreckSpec, terrain: Terrain) {
     this.spec = spec;
     this.terrain = terrain;
@@ -30,9 +37,11 @@ export class Wreck {
     this.along = { x: Math.sin(h), y: Math.cos(h) };
   }
 
+  /** Metres east of the map's south-west corner. */
   get x(): number {
     return this.spec.x;
   }
+  /** Metres north of the map's south-west corner. */
   get y(): number {
     return this.spec.y;
   }
@@ -47,6 +56,8 @@ export class Wreck {
 
   /** Position of a map point in the hull's own frame: metres along the hull and across it. */
   local(x: number, y: number): { along: number; across: number } {
+    // Offset from the wreck's middle, then turned so that one direction runs along the hull. (A dot product with
+    // the hull's direction gives the distance along it; with the direction at right angles, the distance across.)
     const dx = x - this.spec.x;
     const dy = y - this.spec.y;
     return { along: dx * this.along.x + dy * this.along.y, across: dx * this.along.y - dy * this.along.x };
@@ -74,6 +85,8 @@ export class Wreck {
     const b = this.spec.beamMetres / 2;
     const a = this.along;
     const across = { x: a.y, y: -a.x };
+    // Bow and stern, left and right: plus or minus half the length and half the width, turned to the hull's
+    // direction.
     return [
       [l, b],
       [l, -b],

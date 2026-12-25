@@ -26,6 +26,7 @@
 /** Period of the main lunar (M2) tide, seconds: 12.42 hours. */
 export const M2_PERIOD_SECONDS = 12.42 * 3600;
 
+/** One map's tide: how big it is, and where in its cycle the mission starts. Part of the map's recipe. */
 export interface TideSpec {
   /** Difference between high and low water, metres. */
   rangeMetres: number;
@@ -42,6 +43,7 @@ export function tideHeight(spec: TideSpec | undefined, timeSeconds: number): num
 
 /** "Rising" or "falling" at a mission time. */
 export function tideTrend(spec: TideSpec | undefined, timeSeconds: number): "rising" | "falling" | "none" {
+  // Compare the height now with the height a minute from now.
   if (!spec) return "none";
   return tideHeight(spec, timeSeconds + 60) > tideHeight(spec, timeSeconds) ? "rising" : "falling";
 }

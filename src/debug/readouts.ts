@@ -21,11 +21,13 @@ export interface PerformanceStats {
   worldBuildMs: number;
 }
 
+/** Put text in a part of the page. Skipped when nothing changed, which saves the browser work. */
 const set = (id: string, text: string) => {
   const el = document.getElementById(id);
   if (el && el.textContent !== text) el.textContent = text;
 };
 
+/** A compass direction the way sailors write it, always three digits: 7 becomes "007°". */
 const pad3 = (deg: number) => `${Math.round(deg) % 360}`.padStart(3, "0") + "°";
 
 /** Formats simulated seconds as h:mm:ss. */
@@ -36,6 +38,7 @@ export function formatClock(seconds: number): string {
   return `${h}:${String(m).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 }
 
+/** Refresh every panel. Called about 4 times a second. */
 export function updateReadouts(world: World, stats: PerformanceStats): void {
   for (const vessel of world.vessels) updateVessel(world, vessel);
   if (!world.vessels.some((v) => v.side === "enemy")) clearEnemy();
@@ -50,7 +53,9 @@ export function updateReadouts(world: World, stats: PerformanceStats): void {
   set("perf-build", `${stats.worldBuildMs.toFixed(0)} ms`);
 }
 
+/** One vessel's true numbers. The panels are named after its side: "player-depth", "enemy-depth" and so on. */
 function updateVessel(world: World, v: Vessel): void {
+  // The start of this vessel's panel names.
   const p = `${v.side}-`;
   const noise = v.noiseSignature(world.water);
   const floor = world.terrain.depthAt(v.x, v.y);
@@ -84,6 +89,7 @@ const ENEMY_FIELDS = [
   "enemy-hums",
   "enemy-status",
 ];
+/** The panel lines about the two subs together, blanked in the same way. */
 const BETWEEN_FIELDS = [
   "between-range",
   "between-bearing",
@@ -92,12 +98,14 @@ const BETWEEN_FIELDS = [
   "between-time",
   "between-sonar",
 ];
+/** Say "none on this map" in every enemy panel. */
 function clearEnemy(): void {
   for (const id of [...ENEMY_FIELDS, ...BETWEEN_FIELDS]) set(id, "none on this map");
   document.getElementById("between-terrain")?.classList.remove("alert");
   document.getElementById("enemy-status")?.classList.remove("alert");
 }
 
+/** Range, bearing and the state of the sound path between the two subs. */
 function updateBetween(world: World): void {
   const player = world.vessels.find((v) => v.side === "player");
   const enemy = world.vessels.find((v) => v.side === "enemy");
@@ -124,10 +132,12 @@ function updateBetween(world: World): void {
 /** Sonar used only to report what the player's sonar should hear (no random flicker). */
 const sonarChecks = new WeakMap<World, PassiveSonar>();
 
+/** How well the player's sonar should hear the enemy right now. 0 dB is only just detectable. */
 function updateSonarCheck(world: World): void {
   const player = world.vessels.find((v) => v.side === "player");
   const enemy = world.vessels.find((v) => v.side === "enemy");
   if (!player || !enemy) return;
+  // Make a sonar the first time this world is seen, and keep it for next time.
   let sonar = sonarChecks.get(world);
   if (!sonar) {
     sonar = new PassiveSonar(world, player.id, () => 0.5);
@@ -138,9 +148,11 @@ function updateSonarCheck(world: World): void {
   set("between-sonar", `${excess >= 0 ? "+" : ""}${excess.toFixed(1)} dB, ${verdict}`);
 }
 
+/** Weather, current, rain, layer, tide and seafloor. */
 function updateEnvironment(world: World): void {
   const s = world.surface;
   const player = world.vessels.find((v) => v.side === "player");
+  // The current at your sub if there is one, else the area's general current.
   const c = player ? world.currentAt(player) : world.water.currentVelocity;
   const toward = (Math.atan2(c.east, c.north) * 180) / Math.PI;
   set("env-sea", `${s.seaState} (${s.description}), waves ~${s.waveHeightM} m, wind ~${s.windKnots} kn`);
@@ -165,11 +177,13 @@ function updateEnvironment(world: World): void {
   );
 }
 
+/** The last 6 things that happened, newest first. The list is only rebuilt when it has changed. */
 function updateEvents(world: World): void {
   const list = document.getElementById("events");
   if (!list) return;
   const recent = world.events.slice(-6).reverse();
   const text = recent.map((e) => `${formatClock(e.timeSeconds)}  ${e.message}`);
+  // Compare with what is already on screen, and leave it alone if nothing is new.
   const current = Array.from(list.children).map((li) => li.textContent);
   if (text.join("\n") === current.join("\n")) return;
   list.replaceChildren(

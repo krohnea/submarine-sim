@@ -28,6 +28,10 @@
 
 import { rainNoiseDb, type Position, type SoundPathInfo, type World } from "../world/index.ts";
 
+/**
+ * The settings of your listening sonar: which pitches it hears, and how well it digs a contact out of the
+ * noise. In one place so they are easy to find.
+ */
 export const ACOUSTICS = {
   /** Our sonar listens over this band of pitches (hertz). */
   bandLowHz: 300,
@@ -92,11 +96,13 @@ export function rainRiseDb(world: World, at: Position, ambientDb: number): numbe
 /** Adds up a noise curve (dB per hertz) over the listening band. */
 function bandLevelDb(perHzDb: (hz: number) => number): number {
   const steps = 60;
+  // Each slice is a fixed ratio wider than the last, so low and high pitches are covered equally finely.
   const ratio = ACOUSTICS.bandHighHz / ACOUSTICS.bandLowHz;
   let power = 0;
   for (let i = 0; i < steps; i++) {
     const f0 = ACOUSTICS.bandLowHz * ratio ** (i / steps);
     const f1 = ACOUSTICS.bandLowHz * ratio ** ((i + 1) / steps);
+    // Noise per hertz, times the slice's width in hertz, is that slice's share of the total power.
     power += 10 ** (perHzDb((f0 + f1) / 2) / 10) * (f1 - f0);
   }
   return 10 * Math.log10(power);

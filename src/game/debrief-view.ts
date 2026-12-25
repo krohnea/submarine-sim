@@ -67,6 +67,7 @@ const IDS = {
   key: "debrief-key",
 } as const;
 
+/** Find a part of the page by its id. */
 function el<T extends HTMLElement = HTMLElement>(id: string): T {
   return document.getElementById(id) as T;
 }
@@ -77,22 +78,36 @@ function clockText(seconds: number): string {
   return `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 }
 
+/** The Debrief screen: the map, the replay controls and the table of contacts. */
 export class DebriefView {
+  /** The finished mission, or null before one is shown. */
   private game: Game | null = null;
+  /** The marks and search areas you drew. */
   private plot: PlotState | null = null;
+  /** What each of your contacts really was, worked out when the Debrief opens. */
   private truths: ContactTruth[] = [];
+  /** Your chart, or the true map. */
   mode: DebriefMode = "truth";
+  /** Colour the true map by what the seafloor is made of. */
   showBottomType = false;
   /** The replay moment, in mission seconds. */
   timeSeconds = 0;
+  /** When the mission ended, simulated seconds. */
   private endSeconds = 0;
+  /** Mission seconds replayed in each real second. */
   private speed: number = REPLAY_SPEEDS[1];
+  /** True while the replay is running. */
   private playing = false;
+  /** Real time of the last replay frame, milliseconds. */
   private lastFrame = 0;
+  /** The canvas it draws on, with its present size and drawing tools. */
   private readonly surface: SizedCanvas;
+  /** Picture of the charted seafloor, drawn once and reused. */
   private readonly chartImage = document.createElement("canvas");
+  /** Picture of the real seafloor, drawn once and reused. */
   private readonly truthImage = document.createElement("canvas");
 
+  /** Connect the buttons, slider and map to this screen. */
   constructor() {
     const canvas = el<HTMLCanvasElement>(IDS.canvas);
     this.surface = trackCanvasSize(canvas, () => this.draw());
@@ -104,6 +119,7 @@ export class DebriefView {
       this.renderTruth();
       this.draw();
     });
+    // Dragging the time slider stops the replay and jumps to that moment.
     el<HTMLInputElement>(IDS.time).addEventListener("input", (e) => {
       this.pause();
       this.setTime(Number((e.target as HTMLInputElement).value));
@@ -123,6 +139,7 @@ export class DebriefView {
     });
   }
 
+  /** Draw the charted seafloor into its picture. */
   private renderChartImage(): void {
     if (!this.game) return;
     renderBathymetry(this.chartImage, this.game.world.chartTerrain, {
@@ -158,6 +175,7 @@ export class DebriefView {
     el(IDS.play).textContent = "Play";
   }
 
+  /** Run the replay. Each screen frame moves the clock on by the real time passed, times the replay speed. */
   private play(): void {
     if (!this.game) return;
     // Playing from the end starts again from the beginning.
@@ -176,6 +194,7 @@ export class DebriefView {
     requestAnimationFrame(step);
   }
 
+  /** Move the replay to a moment: slider, clock and map together. */
   private setTime(t: number): void {
     this.timeSeconds = t;
     el<HTMLInputElement>(IDS.time).value = String(Math.round(t));
@@ -183,6 +202,7 @@ export class DebriefView {
     this.draw();
   }
 
+  /** Show your chart or the true map, and change the help line to suit. */
   private setMode(mode: DebriefMode): void {
     this.mode = mode;
     el(IDS.chartButton).setAttribute("aria-pressed", String(mode === "chart"));
@@ -211,6 +231,7 @@ export class DebriefView {
     }
   }
 
+  /** Draw the real seafloor into its picture. */
   private renderTruth(): void {
     if (!this.game) return;
     renderBathymetry(this.truthImage, this.game.world.terrain, {
@@ -232,6 +253,7 @@ export class DebriefView {
       box.append(p);
       return;
     }
+    // The heading row, then one row for each contact.
     const table = document.createElement("table");
     table.className = "debrief-table";
     const head = table.createTHead().insertRow();
@@ -246,6 +268,7 @@ export class DebriefView {
       const row = body.insertRow();
       row.insertCell().textContent = c.label;
       row.insertCell().textContent = c.classification;
+      // Three answers are possible: it matched a vessel, it matched nothing, or there were too few bearings to say.
       row.insertCell().textContent = truth?.vesselName
         ? `${truth.vesselName} (bearings within ${truth.medianMissDeg!.toFixed(1)}°)`
         : truth?.medianMissDeg != null
@@ -255,6 +278,7 @@ export class DebriefView {
     box.append(table);
   }
 
+  /** Map metres to canvas pixels. North is up, so the up-down direction is turned over. */
   private toScreen = (p: { x: number; y: number }): [number, number] => {
     const size = this.game!.world.terrain.sizeMetres;
     return [(p.x / size) * this.surface.width, (1 - p.y / size) * this.surface.height];
@@ -306,6 +330,7 @@ export class DebriefView {
     drawScaleAndNorth(ctx, width, size);
   }
 
+  /** Kilometre grid lines with their numbers. */
   private drawGrid(size: number): void {
     const { ctx, width, height } = this.surface;
     ctx.save();
@@ -313,6 +338,7 @@ export class DebriefView {
     ctx.fillStyle = ui.gridLabel;
     ctx.font = "11px system-ui, sans-serif";
     ctx.lineWidth = 1;
+    // Lines every 2 km, or every 4 km on a narrow screen.
     const stepKm = width < 420 ? 4 : 2;
     for (let km = stepKm; km < size / 1000; km += stepKm) {
       const [x, y] = this.toScreen({ x: km * 1000, y: km * 1000 });
@@ -397,6 +423,7 @@ export class DebriefView {
     ctx.setLineDash([5, 4]);
     this.polyline(path);
     ctx.setLineDash([]);
+    // The marker goes at your estimated position at this moment (or at the end of the line so far).
     const now =
       positionAt(dr, t) ?? (path.length ? { ...path[path.length - 1], headingDeg: game.own.headingDeg } : null);
     if (now) {
@@ -413,6 +440,7 @@ export class DebriefView {
     }
   }
 
+  /** One contact as you knew it at time t: its latest bearing line, and where your solution puts it. */
   private drawContactPlot(c: Contact, t: number, line: (x: number, y: number, b: number, len: number) => void): void {
     const { ctx } = this.surface;
     const heard = c.bearings.filter((r) => r.timeSeconds <= t);
@@ -422,6 +450,7 @@ export class DebriefView {
     ctx.strokeStyle = rgba(ui.teal, 0.8);
     ctx.fillStyle = rgba(ui.teal);
     ctx.lineWidth = 1.2;
+    // A bearing gives a direction but no range, so it is drawn as a line 3 km long, not a point.
     line(last.ownX, last.ownY, last.bearingDeg, 3_000);
     const b = (last.bearingDeg * Math.PI) / 180;
     const [lx, ly] = this.toScreen({ x: last.ownX + Math.sin(b) * 3_000, y: last.ownY + Math.cos(b) * 3_000 });
@@ -429,6 +458,7 @@ export class DebriefView {
     ctx.fillText(c.label, lx + 4, ly - 4);
     const s = c.solution;
     if (s && s.timeSeconds <= t) {
+      // A solution is measured from where you thought you were when you made it.
       const anchor = c.bearings.reduce((a, r) =>
         Math.abs(r.timeSeconds - s.timeSeconds) < Math.abs(a.timeSeconds - s.timeSeconds) ? r : a,
       );
@@ -453,6 +483,7 @@ export class DebriefView {
     };
     drawSeaLife(ctx, game.world, this.toScreen, perMetre, (id) => positionAt(trueTrack(game.world, id), t), labelled);
     for (const v of game.world.vessels) {
+      // The track so far, coloured by whose vessel it is.
       const track = trueTrack(game.world, v.id);
       const color = rgba(sideRgb(v.side));
       ctx.strokeStyle = rgba(sideRgb(v.side), 0.7);
@@ -460,6 +491,7 @@ export class DebriefView {
       this.polyline(trackUpTo(track, t));
       const p = positionAt(track, t);
       if (!p) continue;
+      // Add the labels you gave it, so you can see which of your contacts this was.
       const labels = this.truths.filter((tr) => tr.vesselId === v.id).map((tr) => tr.label);
       const name = v.side === "player" ? "You (really)" : v.name;
       const said = labels.length ? ` = ${labels.join(", ")}` : "";
@@ -488,6 +520,7 @@ export class DebriefView {
     }
   }
 
+  /** Draw a joined-up line through map points. */
   private polyline(points: { x: number; y: number }[]): void {
     if (points.length < 2) return;
     const { ctx } = this.surface;

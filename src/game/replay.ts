@@ -99,6 +99,7 @@ function bearing(a: { x: number; y: number }, b: { x: number; y: number }): numb
   return ((Math.atan2(b.x - a.x, b.y - a.y) * 180) / Math.PI + 360) % 360;
 }
 
+/** The middle value of a list. Unlike an average, a few wild values hardly move it. */
 function median(values: number[]): number {
   const s = [...values].sort((p, q) => p - q);
   const m = Math.floor(s.length / 2);
@@ -146,6 +147,7 @@ export function identifyContacts(contacts: readonly Contact[], world: World): Co
         const own = ownTrack ? positionAt(ownTrack, r.timeSeconds) : null;
         const them = positionAt(track, r.timeSeconds);
         if (!own || !them) continue;
+        // The miss, always the short way round the compass, so 359° and 001° are 2° apart.
         const d = Math.abs(((bearing(own, them) - r.bearingDeg + 540) % 360) - 180);
         misses.push(d);
         if (v instanceof SeaLife && v.radiusMetres > 0)
@@ -153,6 +155,7 @@ export function identifyContacts(contacts: readonly Contact[], world: World): Co
       }
       if (misses.length === 0) continue;
       const miss = median(misses);
+      // Keep the vessel with the smallest typical miss so far.
       if (!best || miss < best.miss) best = { id: v.id, name: v.name, miss };
       if (wideMisses.length > 0) {
         const wideMiss = median(wideMisses);
@@ -161,6 +164,7 @@ export function identifyContacts(contacts: readonly Contact[], world: World): Co
     }
     if (best && best.miss > MATCH_DEG && bestWide && bestWide.miss <= MATCH_DEG) best = bestWide;
     if (!best) return { label: c.label, vesselId: null, vesselName: null, medianMissDeg: null };
+    // Even the best one may be too far off to call it a match.
     const matched = best.miss <= MATCH_DEG;
     return {
       label: c.label,

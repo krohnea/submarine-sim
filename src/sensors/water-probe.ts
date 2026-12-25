@@ -30,6 +30,7 @@
 
 import { mackenzieSoundSpeed, type Vessel, type WaterColumn, type World } from "../world/index.ts";
 
+/** The two kinds of probe: one measures temperature, the other measures the speed of sound directly. */
 export type ProbeKind = "temperature" | "soundSpeed";
 
 /** Fixed facts about the probes. */
@@ -84,12 +85,14 @@ export interface ProbeReading {
 
 /** Depth (m) a probe has reached `t` seconds after leaving the surface. */
 export function probeDepthAt(t: number): number {
+  // Friction slows it a little as it unwinds its wire, which is what the second, subtracted part does.
   return PROBES.fallA * t - PROBES.fallB * t * t;
 }
 
 /** Seconds a probe takes to sink from the surface to `depth` metres. */
 export function probeFallSeconds(depth: number): number {
   const { fallA: a, fallB: b } = PROBES;
+  // The fall formula turned round (it is a quadratic equation) to give time from depth.
   return (a - Math.sqrt(a * a - 4 * b * depth)) / (2 * b);
 }
 
@@ -105,16 +108,22 @@ interface ProbeInWater {
   valueError: number;
 }
 
+/** The sub's stock of probes, the one in the water now, and everything measured so far. */
 export class WaterProbes {
   /** Probes left aboard. */
   readonly stock: Record<ProbeKind, number>;
   /** Every probe launched, oldest first. */
   readonly readings: ProbeReading[] = [];
+  /** The probe in the water now, or null. */
   private active: ProbeInWater | null = null;
+  /** The hidden world, for the true water. */
   private readonly world: World;
+  /** Your own sub, which launches them. */
   private readonly own: Vessel;
+  /** Where random numbers come from (for each probe's own error). Tests use a fixed sequence. */
   private readonly random: () => number;
 
+  /** Load the probes this map gives you, or the usual stock if it doesn't say. */
   constructor(world: World, own: Vessel, random: () => number = Math.random) {
     this.world = world;
     this.own = own;
@@ -151,6 +160,7 @@ export class WaterProbes {
       endedBy: null,
       samples: [],
     };
+    // The water is measured where the sub truly is. The label on the chart goes where the crew thinks it is.
     this.readings.push(reading);
     this.active = {
       reading,
@@ -184,6 +194,10 @@ export class WaterProbes {
     }
   }
 
+  /**
+   * What the probe reports at one depth. It reads the water where it really is, adds its own fixed error, and
+   * (for a temperature probe) works out the speed of sound from the temperature.
+   */
   private measure(p: ProbeInWater, depth: number, trueDepth: number): ProbeSample {
     if (p.reading.kind === "soundSpeed")
       return { depth, temperature: null, soundSpeed: p.column.soundSpeedAt(trueDepth) + p.valueError };
@@ -191,6 +205,7 @@ export class WaterProbes {
     return { depth, temperature, soundSpeed: mackenzieSoundSpeed(temperature, PROBES.assumedSalinity, depth) };
   }
 
+  /** Stop the probe: its wire ran out or it hit the bottom. The next one can now be launched. */
   private finish(p: ProbeInWater, why: "wire" | "seafloor"): void {
     p.reading.phase = "done";
     p.reading.endedBy = why;

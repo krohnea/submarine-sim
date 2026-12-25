@@ -49,6 +49,7 @@ export function showerCentre(s: ShowerSpec, timeSeconds: number): { x: number; y
 
 /** How hard it is raining at a map point, millimetres per hour. */
 export function rainRateAt(showers: readonly ShowerSpec[] | undefined, x: number, y: number, seconds: number): number {
+  // Overlapping showers simply add up. Each fades outward in a bell shape from its middle.
   let rate = 0;
   for (const s of showers ?? []) {
     const c = showerCentre(s, seconds);

@@ -7,7 +7,8 @@
  *   that no key does two things; that no key the browser or assistive
  *   tools need is taken; and that no action needs two keys at once. These
  *   tests read the one list of keys and fail if any promise is broken, and
- *   check that the Manual's Keyboard table still matches the list.
+ *   check that the Manual's Keyboard table still matches the list, and that
+ *   an open window keeps the keys away from the game behind it.
  */
 
 import { test } from "node:test";
@@ -130,4 +131,22 @@ test("the Manual's Keyboard table lists every action and every left- and right-h
     }
   }
   assert.ok(table.includes("1 to 8"), "Manual should list the number keys 1 to 8 for the tabs");
+});
+
+test("an open window takes the keys: every full-screen window is on the keyboard's list", async () => {
+  // A window left off the list lets keys reach the paused mission behind it, as the Random Map screen once did.
+  const page = await readFile("src/game/index.html", "utf8");
+  const code = await readFile("src/game/main.ts", "utf8");
+  const windows = [...page.matchAll(/<div class="overlay" id="([\w-]+)"/g)].map((m) => m[1]);
+  assert.ok(windows.length >= 5, "found the windows in the page");
+  const listed = code.match(/const OVERLAYS = \[([^\]]*)\]/)![1];
+  const keyboard = code.match(/openDialog: \(\) => \{([\s\S]*?)\n  \},/)![1];
+  assert.match(keyboard, /of OVERLAYS\)/, "the keyboard reads the shared list");
+  for (const id of windows) {
+    const known =
+      listed.includes(`"${id}"`) ||
+      keyboard.includes(`"${id}"`) ||
+      (id === "game-menu" && keyboard.includes("gameMenu"));
+    assert.ok(known, `the keyboard doesn't know about the "${id}" window`);
+  }
 });

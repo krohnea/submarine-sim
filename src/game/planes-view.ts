@@ -19,14 +19,19 @@ import { trackCanvasSize, type SizedCanvas } from "../ui/canvas.ts";
 import { con, rgba } from "../ui/theme.ts";
 import type { Game } from "./game.ts";
 
+/** Degrees between marks on the scale. */
 const STEP_DEG = 5;
 /** Space left above and below the scale, pixels, so the end labels fit. */
 const END_MARGIN = 10;
 
+/** The diving planes indicator: a scale, a lime mark for the ordered angle and a pointer for the actual one. */
 export class PlanesView {
+  /** The session it reads. Swapped when a new mission starts. */
   game: Game;
+  /** The canvas it draws on, with its present size and drawing tools. */
   private readonly surface: SizedCanvas;
 
+  /** Attach the indicator to its canvas, and redraw it whenever that changes size. */
   constructor(canvas: HTMLCanvasElement, game: Game) {
     this.game = game;
     this.surface = trackCanvasSize(canvas, () => this.draw());
@@ -39,6 +44,7 @@ export class PlanesView {
     return END_MARGIN + fraction * (height - 2 * END_MARGIN);
   }
 
+  /** Draw the scale, the ordered angle and the actual angle. Called every frame. */
   draw(): void {
     const { ctx, width, height } = this.surface;
     const own = this.game.own;

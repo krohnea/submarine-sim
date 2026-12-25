@@ -16,6 +16,7 @@ import { trackCanvasSize, type SizedCanvas } from "../ui/canvas.ts";
 import { sideColor } from "../ui/palette.ts";
 import { con, rgba } from "../ui/theme.ts";
 
+/** One of the three charts: its name, its unit, how to look a value up by depth, and its line colour. */
 interface Series {
   title: string;
   unit: string;
@@ -23,14 +24,19 @@ interface Series {
   color: string;
 }
 
+/** Empty space round the charts for the labels, in pixels. */
 const MARGIN = { left: 44, right: 10, top: 30, bottom: 22 };
 
+/** The three charts of the water, side by side. */
 export class WaterView {
   /** The world being shown. main.ts swaps in a fresh one on restart. */
   world: World;
+  /** The canvas it draws on, with its present size and drawing tools. */
   private readonly surface: SizedCanvas;
+  /** The three charts, left to right. */
   private readonly series: Series[];
 
+  /** Set up the three charts and connect them to the canvas. */
   constructor(canvas: HTMLCanvasElement, world: World) {
     this.world = world;
     this.series = [
@@ -41,11 +47,13 @@ export class WaterView {
     this.surface = trackCanvasSize(canvas, () => this.draw());
   }
 
+  /** Redraw all three. */
   draw(): void {
     const { ctx, width, height } = this.surface;
     ctx.clearRect(0, 0, width, height);
     const maxDepth = 600;
     const plotH = height - MARGIN.top - MARGIN.bottom;
+    // Turns a depth into pixels down the page.
     const sy = (d: number) => MARGIN.top + (d / maxDepth) * plotH;
     const gap = 14;
     const panelW = (width - MARGIN.left - MARGIN.right - gap * (this.series.length - 1)) / this.series.length;
@@ -57,6 +65,7 @@ export class WaterView {
 
     this.series.forEach((s, index) => {
       const x0 = MARGIN.left + index * (panelW + gap);
+      // Find the smallest and largest value, so the curve fills its panel. Then leave 8% of space at each side.
       let min = Infinity;
       let max = -Infinity;
       for (let d = 0; d <= maxDepth; d += 2) {
@@ -98,6 +107,7 @@ export class WaterView {
       ctx.stroke();
       ctx.lineWidth = 1;
 
+      // A dot on the curve at each vessel's depth.
       for (const vessel of this.world.vessels) {
         if (vessel.depth > maxDepth) continue;
         ctx.fillStyle = sideColor(vessel.side);

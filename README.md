@@ -5,14 +5,15 @@ is a real, simulated 3D ocean. Players never see it; sensors read from it.
 
 **Play it in your browser:** https://krohnea.github.io/submarine-sim/ (the
 front page always has the current version, a Play button and both
-downloads). Version 0.5.5, released 2026-12-25. Two builds of the same
+downloads). Version 0.5.6, released 2026-12-25. Two builds of the same
 game, both a single file that never connects to the internet:
 
 - **Standard font** (recommended; IBM Plex Sans built in, looks the same
-  everywhere; the front page's Play Now button opens it):
-  https://krohnea.github.io/submarine-sim/submarine-sonar-missions-v0.5.5-offline-standard-font.html
-- **Lite** (smallest, uses your computer's own fonts):
-  https://krohnea.github.io/submarine-sim/submarine-sonar-missions-v0.5.5-offline-lite.html
+  everywhere, and its code is fully explained inside the file; the front
+  page's Play Now button opens it):
+  https://krohnea.github.io/submarine-sim/submarine-sonar-missions-v0.5.6-offline-standard-font.html
+- **Lite** (smallest, uses your computer's own fonts, no notes in the code):
+  https://krohnea.github.io/submarine-sim/submarine-sonar-missions-v0.5.6-offline-lite.html
 
 The front page offers each build two ways: **Download .html** (ready to play)
 and **Download as Text** (the same file with a `.txt` ending, to keep or send
@@ -413,14 +414,38 @@ You need [Node.js](https://nodejs.org) 22 or newer. In a terminal, in this folde
 | `npm install`    | Downloads the build tools (once).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `npm test`       | Runs the automatic checks of the world's physics and behaviour.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `npm run check`  | Checks the code for type mistakes.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `npm run build`  | Makes `dist/submarine-sonar-missions-v<version>-offline-standard-font.html` (the main game file, with IBM Plex Sans built in; SIL Open Font License notice included), `...-offline-lite.html` (the game with your computer's fonts), a `.txt` copy of each of those two (same contents, for the front page's "Download as Text"), `dist/submarine-sonar-missions-v<version>-manual.html` (the game's Manual on its own page, built-in font), `...-manual.txt` (the Manual as readable plain text), `dist/proof-suite.html` (the Proofing and testing suite: World map, Sound paths, Vessels, Fathometer, Manual, Audio bench and Tests tabs, plus `dist/proof-suite.txt`, the same file as plain text) and `dist/index.html` (the website's front page). Version, release date and the feedback form link come from `package.json`. Each is one self-contained, minified file that makes no network connections (the front page's feedback button contacts Google only when clicked): open it in any browser, or share it. The game files include the Manual, built from `src/manual/manual.md`. |
+| `npm run build`  | Makes `dist/submarine-sonar-missions-v<version>-offline-standard-font.html` (the main game file, with IBM Plex Sans built in; SIL Open Font License notice included), `...-offline-lite.html` (the game with your computer's fonts), a `.txt` copy of each of those two (same contents, for the front page's "Download as Text"), `dist/submarine-sonar-missions-v<version>-manual.html` (the game's Manual on its own page, built-in font), `...-manual.txt` (the Manual as readable plain text), `dist/proof-suite.html` (the Proofing and testing suite: World map, Sound paths, Vessels, Fathometer, Manual, Audio bench and Tests tabs, plus `dist/proof-suite.txt`, the same file as plain text) and `dist/index.html` (the website's front page). Version, release date and the feedback form link come from `package.json`. Each is one self-contained file that makes no network connections (the front page's feedback button contacts Google only when clicked): open it in any browser, or share it. The game files include the Manual, built from `src/manual/manual.md`. |
 | `npm run bench`  | Measures how much computer time the simulation needs.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `npm run format` | Tidies code layout.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+
+### Notes in the downloaded game
+
+Players can read how the game works inside the file they download, as `.html`
+or as text.
+
+| File              | Code inside                                                                                                                         |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| **Standard font** | Every note and every real name kept, in the original order, with a START HERE guide at the top and a banner where each file begins. |
+| **Lite**          | Compact: short names, no notes, and one line at the top saying where the explained version is.                                      |
+| **Manual page**   | Compact, with the same line at the top. Its `.txt` is the Manual's words, with no code in it.                                       |
+| **Proof suite**   | Compact. Its notes are in this repository.                                                                                          |
+
+- `scripts/readable-script.mjs` makes the readable version: it translates each
+  file from TypeScript to JavaScript with its notes, turns the descriptions of
+  data (interfaces and types) into notes, and joins the files with Rollup.
+- `scripts/start-here.txt` is the START HERE guide. Update it if the way the
+  game is put together changes.
+- `tests/readable-build.test.ts` fails if a note is lost on the way into the
+  Standard font file.
+
+So the notes in `src/` are written for players as well as for developers. Give
+every function, type and setting a plain-language note directly above it that
+says what it does and why, and explain the steps inside longer ones.
 
 ## How the website updates (publishing)
 
 The game is published free with GitHub Pages at
-https://krohnea.github.io/submarine-sim/submarine-sonar-missions-v0.5.5-offline-standard-font.html
+https://krohnea.github.io/submarine-sim/submarine-sonar-missions-v0.5.6-offline-standard-font.html
 and ...-offline-lite.html (the file name carries the version, so those addresses change with each
 release). The front page, https://krohnea.github.io/submarine-sim/, is
 built from `src/site/index.html` and always points to the current files,

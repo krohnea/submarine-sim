@@ -44,6 +44,7 @@ export function drawUnchartedRocks(
     if (rock.charted) continue;
     const [x, y] = toScreen(rock);
     ctx.beginPath();
+    // True to scale, but never so small that it can't be seen.
     ctx.arc(x, y, Math.max(rock.radius * pixelsPerMetre, 5), 0, Math.PI * 2);
     ctx.stroke();
     ctx.fillText("uncharted rock", x + 8, y - 6);
@@ -60,6 +61,7 @@ export function drawWrecks(ctx: CanvasRenderingContext2D, world: World, toScreen
     ctx.fillStyle = rgba(ui.gold);
     ctx.strokeStyle = rgba(ui.halo, 0.9);
     ctx.beginPath();
+    // Push each corner three times further from the middle.
     corners.forEach(([x, y], i) => {
       const ex = cx + (x - cx) * 3;
       const ey = cy + (y - cy) * 3;
@@ -96,6 +98,7 @@ export function drawVesselMarker(
   ctx.strokeStyle = rgba(ui.halo, 0.9);
   ctx.lineWidth = 1.5;
   ctx.beginPath();
+  // An arrowhead with a notch at the back, pointing up. The turn above points it along the heading.
   ctx.moveTo(0, -11);
   ctx.lineTo(6, 7);
   ctx.lineTo(0, 3);
@@ -108,6 +111,7 @@ export function drawVesselMarker(
   if (!label) return;
   ctx.save();
   ctx.font = "600 12px system-ui, sans-serif";
+  // Put the label on the right, or on the left if it wouldn't fit.
   const w = ctx.measureText(label).width;
   const lx = x + 12 + w > canvasWidth ? x - 12 - w : x + 12;
   ctx.fillStyle = ui.labelBacking;
@@ -146,6 +150,7 @@ export function drawSeaLife(
     ctx.arc(x, y, Math.max(5, animal.radiusMetres * pixelsPerMetre), 0, Math.PI * 2);
     ctx.stroke();
     const label = labelOf(animal.id, animal.name) + (awayKm > 0 ? ` · ${awayKm.toFixed(1)} km off the map` : "");
+    // Keep the name inside the picture.
     const w = ctx.measureText(label).width;
     const lx = Math.max(4, Math.min(size * pixelsPerMetre - w - 6, x - w / 2));
     const ly = Math.min(size * pixelsPerMetre - 8, Math.max(18, y + 22));
@@ -173,6 +178,7 @@ export function drawRain(
   ctx.lineWidth = 2;
   ctx.font = "11px system-ui, sans-serif";
   for (const s of world.scenario.rain ?? []) {
+    // Showers drift, so ask where this one is now.
     const [x, y] = toScreen(showerCentre(s, timeSeconds));
     ctx.beginPath();
     ctx.arc(x, y, s.radiusMetres * pixelsPerMetre, 0, Math.PI * 2);
@@ -202,6 +208,7 @@ export function drawScaleAndNorth(ctx: CanvasRenderingContext2D, width: number, 
   ctx.font = "11px system-ui, sans-serif";
   ctx.fillText("2 km", x, y + 14);
   ctx.beginPath();
+  // The north arrow.
   ctx.moveTo(18, 14);
   ctx.lineTo(24, 30);
   ctx.lineTo(18, 26);
